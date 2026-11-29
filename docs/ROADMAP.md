@@ -2,7 +2,7 @@
 
 Living document owned by the technical lead. Update it whenever a phase completes: tick tasks, record decisions, and name the next phase.
 
-**Current phase:** Phase 6 — Search
+**Current phase:** Phase 7+ — Post-MVP (1.0.0 released)
 **Last updated:** 2026-11-29
 
 ---
@@ -114,10 +114,10 @@ Roadmap v3, approved 2026-11-19 ([spec](superpowers/specs/2026-11-19-phase-3-wor
 | --- | ------------------ | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | Foundation         | **Done**                                                                                | Secure app shell, typed IPC, tests, installer, CI                                                                                                               |
 | 2a  | Core scanner       | **Done** (merged in PR #1)                                                              | Scans a drive in a utilityProcess with live progress, cancel and unreadable folders listed                                                                      |
-| 3   | Analyzer workspace | **In progress** — [plan](superpowers/plans/2026-11-19-phase-3-workspace.md)             | Ribbon, Select menu, virtualized column tree, file-type treemap with legend (Level 0–5, hideable), Explorer context menu, status bar; 1M-file perf limits in CI |
+| 3   | Analyzer workspace | **Done** — [plan](superpowers/plans/2026-11-19-phase-3-workspace.md)                    | Ribbon, Select menu, virtualized column tree, file-type treemap with legend (Level 0–5, hideable), Explorer context menu, status bar; 1M-file perf limits in CI |
 | 4   | Side views         | **Done** — [plan](superpowers/plans/2026-11-28-phase-4-side-views.md)                   | Top files, file types, file age                                                                                                                                 |
 | 5   | Charts and export  | **Done** (0.4.0-beta.1) — [plan](superpowers/plans/2026-11-28-phase-5-charts-export.md) | Pie and bar charts; CSV and Excel export                                                                                                                        |
-| 6   | Delete and search  | **Done, unreleased** — [plan](superpowers/plans/2026-11-29-phase-6-search.md)           | Delete to Recycle Bin (shipped in 0.2.0-beta.2) and search (the Search tab with filters) complete the MVP and the first stable release, 1.0.0                   |
+| 6   | Delete and search  | **Done** (1.0.0) — [plan](superpowers/plans/2026-11-29-phase-6-search.md)               | Delete to Recycle Bin (shipped in 0.2.0-beta.2) and search (the Search tab with filters) complete the MVP and the first stable release, 1.0.0                   |
 | 7+  | Post-MVP           | Not started                                                                             | Honest totals (cloud-only files, hardlinks, real size of locked system files, reconciliation), duplicates, scan history, plain-language explanations, AI        |
 
 ### Phase 1 — Project Foundation (task checklist)
@@ -284,8 +284,8 @@ Not in this phase: regular expressions, matching on the full path, search histor
 
 Decided before the first public build; the MVP (Phase 6) is the first public release:
 
-- [ ] Custom app icon (`build/icon.ico`)
-- [ ] Code signing: SignPath Foundation application pending (the owner is applying; free signing for open-source projects); if declined, use Azure Trusted Signing. Until builds are signed, SmartScreen warns on first run
+- [x] Custom app icon (`build/icon.ico`)
+- [ ] Code signing: SignPath Foundation declined (2026-11-25). GitHub builds stay unsigned (SmartScreen warns on first run); a Microsoft Store (MSIX) build, signed by Microsoft, comes after 1.0.0
 - [ ] Official winget package under the StorageIQ name
 - [ ] Decide whether uninstall removes `%APPDATA%\StorageIQ` (kept by default today)
 - [ ] Decide whether the installer keeps `allowToChangeInstallationDirectory` (enabled today)
