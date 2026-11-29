@@ -128,7 +128,7 @@ describe('preload bridge', () => {
     expect(ipcRenderer.invoke).toHaveBeenCalledWith('clipboard:copy-text', 'a,b\r\n')
   })
 
-  it('the side-view calls send only ids and the Mode', async () => {
+  it('the side-view calls send only ids, the Mode and the search criteria', async () => {
     const { ipcRenderer } = await import('electron')
     const call = (name: string, ...args: unknown[]) =>
       (exposed[name] as unknown as (...a: unknown[]) => Promise<unknown>)(...args)
@@ -138,6 +138,9 @@ describe('preload bridge', () => {
     expect(ipcRenderer.invoke).toHaveBeenCalledWith('side:types', 'scan-1', 'd1')
     await call('getAgeBreakdown', 'scan-1', 'f2')
     expect(ipcRenderer.invoke).toHaveBeenCalledWith('side:age', 'scan-1', 'f2')
+    const criteria = { text: 'a', minBytes: 0, category: 'all', olderThanDays: 0, show: 'all' }
+    await call('searchNodes', 'scan-1', 'd1', 'size', criteria)
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('side:search', 'scan-1', 'd1', 'size', criteria)
   })
 
   it('the export calls send ids and a format, never a path', async () => {

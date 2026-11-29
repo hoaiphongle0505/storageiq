@@ -1,5 +1,6 @@
 import { useWorkspace } from '../stores/workspace-store-context'
 import { AgeView } from './AgeView'
+import { SearchView } from './SearchView'
 import { TopFilesView } from './TopFilesView'
 import { TreemapPane } from './TreemapPane'
 import { TypesView } from './TypesView'
@@ -14,6 +15,8 @@ export function PaneView({ height }: { height: number }) {
       return <TypesView height={height} />
     case 'age':
       return <AgeView height={height} />
+    case 'search':
+      return <SearchView height={height} />
     case 'treemap':
     default:
       return <TreemapPane height={height} />

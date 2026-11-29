@@ -8,6 +8,7 @@ import type {
   ScanVolume,
 } from '@shared/scanner-protocol'
 import { EXPORT_FORMATS, MAX_PATH_QUERY_IDS, type ExportFormat } from '@shared/scanner-protocol'
+import { parseSearchCriteria } from '@shared/search-criteria'
 import { SIZE_MODES, SORT_KEYS, type SizeMode, type SortKey } from '@shared/tree-types'
 import {
   ChildSorter,
@@ -129,6 +130,13 @@ function parseQuery(value: unknown): ScannerQuery | null {
       return str(nodeId) ? { kind: 'types', scanId, nodeId } : null
     case 'age':
       return str(nodeId) ? { kind: 'age', scanId, nodeId } : null
+    case 'search': {
+      const { mode } = value
+      const criteria = parseSearchCriteria(value['criteria'])
+      return str(nodeId) && SIZE_MODES.includes(mode as SizeMode) && criteria !== null
+        ? { kind: 'search', scanId, nodeId, mode: mode as SizeMode, criteria }
+        : null
+    }
     case 'export': {
       const { format, filePath } = value
       if (!str(nodeId) || !EXPORT_FORMATS.includes(format as ExportFormat)) return null
@@ -302,6 +310,8 @@ export function createScannerHost(deps: ScannerHostDeps): ScannerHost {
         return sideViews.types(query.nodeId)
       case 'age':
         return sideViews.age(query.nodeId)
+      case 'search':
+        return sideViews.search(query.nodeId, query.mode, query.criteria)
       case 'export':
         return exportTree(store, sideViews, query.nodeId, query.format, query.filePath)
       case 'totals':

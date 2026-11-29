@@ -32,6 +32,8 @@ import {
   ROOT_NODE_ID,
   type AgeRow,
   type NodeId,
+  type SearchCriteria,
+  type SearchResult,
   type SizeMode,
   type SortDir,
   type SortKey,
@@ -40,6 +42,7 @@ import {
   type TreemapLayout,
   type TypeRow,
 } from '@shared/tree-types'
+import { EMPTY_SEARCH } from '@shared/search-criteria'
 import { formatCount, type SizeUnit } from '../lib/format'
 import { dropDescendants, type Selection, single } from '../lib/selection'
 import {
@@ -59,7 +62,7 @@ export type ColumnId = 'name' | 'size' | 'allocated' | 'files' | 'folders' | 'pe
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error'
 
 /** The views of the bottom pane: the treemap and the three side views. */
-export type PaneTab = 'treemap' | 'top' | 'types' | 'age'
+export type PaneTab = 'treemap' | 'top' | 'types' | 'age' | 'search'
 
 export interface ScanTotals {
   files: number
@@ -172,6 +175,10 @@ export interface WorkspaceState {
   treemapVisible: boolean
   /** The view the bottom pane shows. */
   paneTab: PaneTab
+  /** What the Search tab looks for; reset by a new scan. */
+  search: SearchCriteria
+  /** Set by `openSearch` (Ctrl+F); the Search view focuses its text box. */
+  searchFocusPending: boolean
   /** Whether the Types and Age views show their chart (in memory, like `paneTab`). */
   chartVisible: boolean
   treemapDepth: number
@@ -226,10 +233,13 @@ export interface WorkspaceState {
    * Does nothing while a scan runs, and announces the rows it skips.
    */
   deleteSelection(permanent: boolean): Promise<void>
+  deleteIds(ids: NodeId[], permanent: boolean): Promise<void>
   /** Lays out the treemap of `treemapRootId` for a canvas of `width` × `height` CSS px. */
   fetchTreemap(width: number, height: number): Promise<TreemapLayout | null>
   /** The biggest files below `treemapRootId`, ranked by the Mode; null when it is gone. */
   fetchTopFiles(): Promise<TopFileRow[] | null>
+  /** Files and folders below `treemapRootId` that match; null when that folder is gone. */
+  fetchSearch(criteria: SearchCriteria): Promise<SearchResult | null>
   /** Bytes per file extension below `treemapRootId`; null when it is gone. */
   fetchTypes(): Promise<TypeRow[] | null>
   /** Bytes per modification-age bucket below `treemapRootId`; null when it is gone. */
@@ -251,6 +261,9 @@ export interface WorkspaceState {
   setPaneTab(tab: PaneTab): void
   /** The ribbon's Pane buttons: show that view, or hide the pane when it already shows it. */
   togglePane(tab: PaneTab): void
+  setSearch(patch: Partial<SearchCriteria>): void
+  openSearch(): void
+  consumeSearchFocus(): void
   /** The "Chart" button of the Types and Age views. */
   toggleChart(): void
   dismissBanner(): void
@@ -514,6 +527,8 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
       revision: 0,
       treemapVisible: true,
       paneTab: 'treemap',
+      search: EMPTY_SEARCH,
+      searchFocusPending: false,
       chartVisible: true,
       treemapDepth: DEFAULT_TREEMAP_DEPTH,
       treemapRootId: null,
@@ -573,6 +588,7 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
           expanded: new Set([ROOT_NODE_ID]),
           selectedId: ROOT_NODE_ID,
           selectedIds: new Set([ROOT_NODE_ID]),
+          search: EMPTY_SEARCH,
           anchorId: ROOT_NODE_ID,
           scrollTarget: null,
           treemapRootId: ROOT_NODE_ID,
@@ -790,11 +806,16 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
       },
 
       async deleteSelection(permanent) {
-        const { scanId, phase, selectedId, selectedIds } = get()
-        // A request is still on its way (a held or repeated key): drop this one.
-        if (scanId === null || phase === 'scanning' || deleteInFlight) return
+        const { selectedId, selectedIds } = get()
         const selection =
           selectedIds.size > 0 ? [...selectedIds] : selectedId === null ? [] : [selectedId]
+        await get().deleteIds(selection, permanent)
+      },
+
+      async deleteIds(selection, permanent) {
+        const { scanId, phase } = get()
+        // A request is still on its way (a held or repeated key): drop this one.
+        if (scanId === null || phase === 'scanning' || deleteInFlight) return
         if (selection.length === 0) return
         // The root and "[N files]" rows are never deleted, not even alone (actionIds only drops
         // them from a multi-row selection).
@@ -853,6 +874,12 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
         const { scanId, treemapRootId, mode } = get()
         if (scanId === null || treemapRootId === null) return null
         return await api.getTopFiles(scanId, treemapRootId, mode)
+      },
+
+      async fetchSearch(criteria) {
+        const { scanId, treemapRootId, mode } = get()
+        if (scanId === null || treemapRootId === null) return null
+        return await api.searchNodes(scanId, treemapRootId, mode, criteria)
       },
 
       async fetchTypes() {
@@ -938,6 +965,18 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
         const { treemapVisible, paneTab } = get()
         if (treemapVisible && paneTab === tab) set({ treemapVisible: false })
         else set({ paneTab: tab, treemapVisible: true })
+      },
+
+      setSearch(patch) {
+        set({ search: { ...get().search, ...patch } })
+      },
+
+      openSearch() {
+        set({ paneTab: 'search', treemapVisible: true, searchFocusPending: true })
+      },
+
+      consumeSearchFocus() {
+        set({ searchFocusPending: false })
       },
 
       toggleChart() {

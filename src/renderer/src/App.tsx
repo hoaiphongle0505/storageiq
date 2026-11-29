@@ -9,6 +9,7 @@ import { TreeGrid } from './components/TreeGrid'
 import { PaneView } from './components/PaneView'
 import { UpdateBanner } from './components/UpdateBanner'
 import { WhatsNewDialog } from './components/WhatsNewDialog'
+import { useSearchShortcut } from './lib/use-search-shortcut'
 import { useAppStore } from './stores/app-store-context'
 import { useWorkspace } from './stores/workspace-store-context'
 
@@ -30,6 +31,7 @@ export function App() {
   const [treemapHeight, setTreemapHeight] = useState(TREEMAP_DEFAULT_HEIGHT)
   const [aboutOpen, setAboutOpen] = useState(false)
   const [windowHeight, setWindowHeight] = useState(() => window.innerHeight)
+  useSearchShortcut()
 
   useEffect(() => {
     const onResize = () => setWindowHeight(window.innerHeight)

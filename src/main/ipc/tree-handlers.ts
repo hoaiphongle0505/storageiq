@@ -6,6 +6,7 @@ import {
   expandArgs,
   nodeArgs,
   scanNodeArgs,
+  searchArgs,
   topFilesArgs,
   treemapArgs,
 } from './parse-args'
@@ -20,6 +21,7 @@ export type TreeHandlers = Pick<
   | 'tree:refresh'
   | 'treemap:layout'
   | 'side:top-files'
+  | 'side:search'
   | 'side:types'
   | 'side:age'
 >
@@ -139,6 +141,11 @@ export function createTreeHandlers(deps: {
     'side:age': {
       parseArgs: scanNodeArgs,
       handle: (_event, scanId, nodeId) => scanService.query({ kind: 'age', scanId, nodeId }),
+    },
+    'side:search': {
+      parseArgs: searchArgs,
+      handle: (_event, scanId, nodeId, mode, criteria) =>
+        scanService.query({ kind: 'search', scanId, nodeId, mode, criteria }),
     },
   }
 }

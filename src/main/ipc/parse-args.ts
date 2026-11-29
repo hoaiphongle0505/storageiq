@@ -1,5 +1,6 @@
 import { type AboutLink, MAX_CLIPBOARD_TEXT } from '@shared/ipc-contract'
 import { EXPORT_FORMATS, type ExportFormat } from '@shared/scanner-protocol'
+import { parseSearchCriteria } from '@shared/search-criteria'
 import {
   MAX_PAGE_ROWS,
   MAX_TREEMAP_DEPTH,
@@ -7,6 +8,7 @@ import {
   SIZE_MODES,
   SORT_KEYS,
   type NodeId,
+  type SearchCriteria,
   type SizeMode,
   type SortDir,
   type SortKey,
@@ -167,6 +169,14 @@ export function treemapArgs(
 export function topFilesArgs(args: readonly unknown[]): [string, NodeId, SizeMode] {
   expectCount(args, 3)
   return [scanIdArg(args[0]), nodeIdArg(args[1]), sizeModeArg(args[2])]
+}
+
+/** `side:search`: `[scanId, nodeId, mode, criteria]`; the criteria are checked value by value. */
+export function searchArgs(args: readonly unknown[]): [string, NodeId, SizeMode, SearchCriteria] {
+  expectCount(args, 4)
+  const criteria = parseSearchCriteria(args[3])
+  if (criteria === null) throw new InvalidIpcArgumentsError('expected search criteria')
+  return [scanIdArg(args[0]), nodeIdArg(args[1]), sizeModeArg(args[2]), criteria]
 }
 
 /** `export:run`: `[scanId, nodeId, format]` */

@@ -1,7 +1,15 @@
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { AGE_BUCKETS } from '@shared/tree-types'
-import { ageBreakdown, rankByOf, SideViews, topFiles, typeBreakdown } from './side-views'
+import { AGE_BUCKETS, type SearchCriteria } from '@shared/tree-types'
+import {
+  ageBreakdown,
+  globMatch,
+  rankByOf,
+  searchNodes,
+  SideViews,
+  topFiles,
+  typeBreakdown,
+} from './side-views'
 import { TreeStore } from './tree-store'
 
 const ROOT = 'C:\\Data'
@@ -189,5 +197,154 @@ describe('SideViews', () => {
     const second = views.topFiles('d0', 'size')
     expect(second).not.toBe(first)
     expect(second?.[0]?.name).toBe('new.bin')
+  })
+})
+
+const BASE: SearchCriteria = {
+  text: '',
+  minBytes: 0,
+  category: 'all',
+  olderThanDays: 0,
+  show: 'all',
+}
+const search = (
+  store: TreeStore,
+  over: Partial<SearchCriteria>,
+  limit = 100,
+  folder = 0,
+  rankBy: 'size' | 'allocated' = 'size',
+) => searchNodes(store, folder, { ...BASE, ...over }, rankBy, limit, NOW)
+
+describe('globMatch', () => {
+  it('matches the whole name with * and ?', () => {
+    expect(globMatch('*.jpg', 'mid.jpg')).toBe(true)
+    expect(globMatch('mi?.jpg', 'mid.jpg')).toBe(true)
+    expect(globMatch('mi?', 'mid.jpg')).toBe(false)
+    expect(globMatch('*', '')).toBe(true)
+    expect(globMatch('a*b*c', 'axxbyyc')).toBe(true)
+    expect(globMatch('a*b*c', 'axxbyy')).toBe(false)
+  })
+
+  it('stays fast on a pattern built to make a regular expression backtrack', () => {
+    const started = performance.now()
+    expect(globMatch('*a*a*a*a*a*a*a*a*a*a*b', 'a'.repeat(200))).toBe(false)
+    expect(performance.now() - started).toBeLessThan(50)
+  })
+})
+
+describe('searchNodes', () => {
+  it('matches a substring ignoring case, for files and folders', () => {
+    const { store } = sample()
+    expect(ids(search(store, { text: 'MID' }).rows)).toEqual(['f1'])
+    expect(ids(search(store, { text: 'jpg' }).rows)).toEqual(['f1', 'f2'])
+    expect(ids(search(store, { text: 'b' }).rows)).toEqual(['d2', 'f0', 'f4'])
+  })
+
+  it('treats * and ? as a wildcard over the whole name', () => {
+    const { store } = sample()
+    expect(ids(search(store, { text: '*.JPG' }).rows)).toEqual(['f1', 'f2'])
+    expect(ids(search(store, { text: 'big.mp?' }).rows)).toEqual(['f0'])
+    expect(search(store, { text: 'mi?' }).rows).toEqual([])
+  })
+
+  it('takes every other character literally', () => {
+    const store = new TreeStore(ROOT, 1024)
+    store.file(0, 10, 'a+b(1).txt', NOW)
+    store.file(0, 20, 'aab.txt', NOW)
+    store.file(0, 30, 'x[1].txt', NOW)
+    expect(ids(search(store, { text: 'a+b' }).rows)).toEqual(['f0'])
+    expect(ids(search(store, { text: '(1)' }).rows)).toEqual(['f0'])
+    expect(ids(search(store, { text: '[1]' }).rows)).toEqual(['f2'])
+    expect(ids(search(store, { text: 'a.b' }).rows)).toEqual([])
+    expect(ids(search(store, { text: 'x[?].txt' }).rows)).toEqual(['f2'])
+  })
+
+  it('filters by size in the ranking size, and ranks by it', () => {
+    const { store } = sample()
+    expect(ids(search(store, { minBytes: 1048576 }).rows)).toEqual([])
+    const big = new TreeStore(ROOT, 4096)
+    big.file(0, 2 * 1048576, 'a.bin', NOW)
+    big.file(0, 100, 'b.bin', NOW) // 4096 allocated
+    expect(ids(search(big, { minBytes: 1048576 }).rows)).toEqual(['f0'])
+    expect(ids(search(big, {}, 100, 0, 'allocated').rows)).toEqual(['f0', 'f1'])
+    const clustered = new TreeStore(ROOT, 1048576)
+    clustered.file(0, 100, 'c.bin', NOW) // 1 MB allocated
+    expect(ids(search(clustered, { minBytes: 1048576 }, 100, 0, 'size').rows)).toEqual([])
+    expect(ids(search(clustered, { minBytes: 1048576 }, 100, 0, 'allocated').rows)).toEqual(['f0'])
+  })
+
+  it('filters by type (files only) and by Show', () => {
+    const { store } = sample()
+    expect(ids(search(store, { category: 'image' }).rows)).toEqual(['f1', 'f2'])
+    expect(ids(search(store, { category: 'video', show: 'folders' }).rows)).toEqual([])
+    expect(ids(search(store, { show: 'folders' }).rows)).toEqual(['d1', 'd2', 'd3'])
+    expect(ids(search(store, { show: 'files', minBytes: 0 }).rows)).toEqual([
+      'f0',
+      'f4',
+      'f1',
+      'f2',
+      'f3',
+    ])
+  })
+
+  it('puts folders before files of the same size and ties by scan order', () => {
+    const { store } = sample()
+    const all = search(store, {}).rows
+    expect(ids(all)).toEqual(['d1', 'd2', 'f0', 'f4', 'f1', 'f2', 'd3', 'f3'])
+    expect(all.filter((row) => row.isFolder).map((row) => row.name)).toEqual(['A', 'B', 'C'])
+  })
+
+  it('filters by age with the unknown date counting as oldest', () => {
+    const store = new TreeStore(ROOT, 1024)
+    store.file(0, 10, 'new.txt', NOW - 5 * DAY)
+    store.file(0, 20, 'mid.txt', NOW - 100 * DAY)
+    store.file(0, 30, 'old.txt', NOW - 800 * DAY)
+    store.file(0, 40, 'unknown.txt', 0)
+    expect(ids(search(store, { olderThanDays: 30 }).rows)).toEqual(['f3', 'f2', 'f1'])
+    expect(ids(search(store, { olderThanDays: 182 }).rows)).toEqual(['f3', 'f2'])
+    expect(ids(search(store, { olderThanDays: 1826 }).rows)).toEqual(['f3'])
+  })
+
+  it('combines filters and searches only below the folder, not the folder itself', () => {
+    const { store, a } = sample()
+    expect(ids(search(store, {}, 100, a).rows)).toEqual(['d2', 'f0', 'f1', 'f2'])
+    expect(ids(search(store, { text: 'jpg', minBytes: 0, show: 'files' }, 100, a).rows)).toEqual([
+      'f1',
+      'f2',
+    ])
+  })
+
+  it('caps the rows and still counts every match', () => {
+    const { store } = sample()
+    const result = search(store, { show: 'files' }, 2)
+    expect(ids(result.rows)).toEqual(['f0', 'f4'])
+    expect(result.total).toBe(5)
+    expect(search(store, { show: 'files' }, 0)).toEqual({ rows: [], total: 5 })
+  })
+
+  it('fills the row fields of a file and of a folder', () => {
+    const { store } = sample()
+    const rows = search(store, { text: 'big' }).rows
+    expect(rows[0]).toMatchObject({
+      id: 'f0',
+      name: 'big.MP4',
+      folder: path.join(ROOT, 'A'),
+      size: 3000,
+      isFolder: false,
+    })
+    const folder = search(store, { text: 'A', show: 'folders' }).rows[0]
+    expect(folder).toMatchObject({ id: 'd1', name: 'A', folder: ROOT, size: 6000, isFolder: true })
+  })
+})
+
+describe('SideViews.search', () => {
+  it('answers through the cache and gives null for a node that is gone', () => {
+    const { store } = sample()
+    const views = new SideViews(store, () => NOW)
+    const first = views.search('d0', 'size', { ...BASE, text: 'jpg' })
+    expect(first?.total).toBe(2)
+    expect(views.search('d0', 'size', { ...BASE, text: 'jpg' })).toBe(first)
+    expect(views.search('d0', 'size', { ...BASE, text: 'tiny' })?.total).toBe(1)
+    expect(views.search('d99', 'size', BASE)).toBeNull()
   })
 })
