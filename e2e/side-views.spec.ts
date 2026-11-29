@@ -1,3 +1,4 @@
+import path from 'node:path'
 import { type ElectronApplication, expect, type Page, test } from '@playwright/test'
 import { allocated, createScanFixture, type ScanFixture } from './support/fixture'
 import { consoleErrors, launchApp } from './support/launch'
@@ -38,13 +39,14 @@ async function scanFixture(): Promise<{ fixture: ScanFixture; cluster: number }>
 const tab = (name: string) => page.getByRole('tab', { name, exact: true })
 const readClipboard = () => app!.evaluate(({ clipboard }) => clipboard.readText())
 
-test('the bottom pane has four tabs, and the View tab follows them', async () => {
+test('the bottom pane has five tabs, and the View tab follows them', async () => {
   await scanFixture()
   await expect(page.getByRole('tablist', { name: 'Pane views' }).getByRole('tab')).toHaveText([
     'Treemap',
     'Top files',
     'Types',
     'Age',
+    'Search',
   ])
   await expect(tab('Treemap')).toHaveAttribute('aria-selected', 'true')
   await tab('Top files').click()
@@ -135,4 +137,59 @@ test('Copy as CSV puts the whole list on the clipboard through main', async () =
   expect(lines).toHaveLength(f.expected.files + 1)
   expect(lines[1]).toMatch(/^file-\d\.[a-z0-9]+,.*folder-12.*,12000,/)
   expect(await consoleErrors(app!)).toEqual([])
+})
+
+const deleteRequests = () =>
+  app!.evaluate(() =>
+    (
+      globalThis as unknown as {
+        __storageiqDeleteRequests: () => Array<{ paths: string[]; permanent: boolean }>
+      }
+    ).__storageiqDeleteRequests(),
+  )
+
+test('Ctrl+F opens Search with the text box focused', async () => {
+  await scanFixture()
+  await expect(tab('Treemap')).toHaveAttribute('aria-selected', 'true')
+  await page.keyboard.press('Control+f')
+  await expect(tab('Search')).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('textbox', { name: 'Search by name' })).toBeFocused()
+  await expect(page.getByText('Type a name or choose a filter to search this folder.')).toBeVisible()
+})
+
+test('Search finds files and folders and deletes a result from the Search tab', async () => {
+  const { fixture: f } = await scanFixture()
+  await tab('Search').click()
+  const region = page.getByRole('region', { name: 'Search' })
+  const box = region.getByRole('textbox', { name: 'Search by name' })
+
+  // A file by name: the root file, 777 bytes.
+  await box.fill('root-file')
+  await expect(region.getByRole('status')).toHaveText('1 match')
+  await expect(region.getByRole('row', { name: /root-file\.txt/ })).toHaveCount(1)
+
+  // A folder by name, folders only.
+  await box.fill('folder-12')
+  await region.getByRole('combobox', { name: 'Show' }).selectOption('folders')
+  const row = region.getByRole('row', { name: /^folder-12 / })
+  await expect(row).toHaveCount(1)
+  await expect(region.getByRole('status')).toHaveText('1 match')
+
+  // A wildcard over the whole name, files only: every folder-12 file is below it.
+  await region.getByRole('combobox', { name: 'Show' }).selectOption('files')
+  await box.fill('file-?.*')
+  await expect(region.getByRole('status')).toContainText('matches')
+
+  // Delete a result: the request names the folder's real path; nothing is deleted.
+  await box.fill('folder-12')
+  await region.getByRole('combobox', { name: 'Show' }).selectOption('folders')
+  await expect(region.getByRole('status')).toHaveText('1 match')
+  await expect(row).toHaveCount(1)
+  await row.click()
+  await page.keyboard.press('Delete')
+  await expect.poll(async () => (await deleteRequests()).length).toBe(1)
+  expect((await deleteRequests())[0]).toEqual({
+    paths: [path.join(f.root, 'folder-12')],
+    permanent: false,
+  })
 })
