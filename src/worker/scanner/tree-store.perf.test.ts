@@ -4,7 +4,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { TOP_FILES_LIMIT, TYPE_ROWS_LIMIT } from '@shared/tree-types'
 import { exportTree } from './export-tree'
-import { ageBreakdown, SideViews, topFiles, typeBreakdown } from './side-views'
+import { ageBreakdown, searchNodes, SideViews, topFiles, typeBreakdown } from './side-views'
 import { ChildSorter, childrenPage } from './tree-queries'
 import { TreeStore } from './tree-store'
 import { treemapLayout } from './treemap'
@@ -20,6 +20,8 @@ export const PERF_LIMITS = {
   maxTreemapMs: 100,
   /** Phase 4 spec §3.1: each side view of the root, one walk over every file. */
   maxSideViewMs: 300,
+  /** Phase 6 spec §5: one search over a 2M-file store. */
+  maxSearchMs: 500,
   /** Phase 5 spec §5: exporting the whole 1M-file tree to a file. */
   maxCsvExportMs: 10_000,
   maxXlsxExportMs: 20_000,
@@ -224,5 +226,38 @@ describe('export (1M files)', () => {
     const { summary, ms } = await exportMs('xlsx')
     expect(summary).toEqual({ rows: ROWS, truncated: false })
     expect(ms).toBeLessThanOrEqual(PERF_LIMITS.maxXlsxExportMs)
+  }, 120_000)
+})
+
+describe('search (2M files)', () => {
+  it('searches the root with a wildcard, a size filter and the cap inside the limit', () => {
+    const store = new TreeStore('C:\\', 4096, 50 * 1024 ** 3)
+    let file = 0
+    for (let a = 0; a < 200; a += 1) {
+      const top = store.folder(0, `Top folder ${a}`, 1_700_000_000_000)
+      for (let b = 0; b < 100; b += 1) {
+        const sub = store.folder(top, `Subfolder ${a}-${b}`, 1_700_000_000_000)
+        for (let c = 0; c < 100; c += 1) {
+          store.file(sub, 1 + (file % 9973) * 1000, flat(`document-${file}.dat`), 1_700_000_000_000)
+          file += 1
+        }
+      }
+    }
+    expect(file).toBe(2_000_000)
+    let total = 0
+    const ms = medianMs(() => {
+      const result = searchNodes(
+        store,
+        0,
+        { text: 'document-1*9.dat', minBytes: 1048576, category: 'all', olderThanDays: 30, show: 'all' },
+        'size',
+        TOP_FILES_LIMIT,
+        1_800_000_000_000,
+      )
+      total = result.total
+    })
+    console.log(`[perf] ${JSON.stringify({ searchMs: ms })}`)
+    expect(total).toBeGreaterThan(0)
+    expect(ms).toBeLessThanOrEqual(PERF_LIMITS.maxSearchMs)
   }, 120_000)
 })

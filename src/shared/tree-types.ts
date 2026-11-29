@@ -207,6 +207,31 @@ export interface TopFileRow {
   modifiedMs: number
 }
 
+/** What the Search view asks for. */
+export interface SearchCriteria {
+  /** At most 260 characters. Matched against the name, ignoring case; `*` and `?` make a wildcard. */
+  text: string
+  /** Smallest size in bytes (0 = any), in the current size mode. */
+  minBytes: 0 | 1048576 | 10485760 | 104857600 | 1073741824
+  /** A type other than `all` matches files only. */
+  category: FileCategory | 'all'
+  /** Modified more than this many days ago (0 = any). Edges match `AGE_EDGES_DAYS`. */
+  olderThanDays: 0 | 30 | 91 | 182 | 365 | 730 | 1826
+  show: 'all' | 'files' | 'folders'
+}
+
+/** One row of the Search view: a file or a folder. */
+export interface SearchRow extends TopFileRow {
+  isFolder: boolean
+}
+
+export interface SearchResult {
+  /** Up to `TOP_FILES_LIMIT` rows, biggest first. */
+  rows: SearchRow[]
+  /** Every match, also the ones past the cap. */
+  total: number
+}
+
 /** `extension`: files with that extension; `none`: files without one; `other`: the rest. */
 export type TypeRowKind = 'extension' | 'none' | 'other'
 

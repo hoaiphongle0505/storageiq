@@ -6,6 +6,9 @@ import {
   TYPE_ROWS_LIMIT,
   type AgeRow,
   type NodeId,
+  type SearchCriteria,
+  type SearchResult,
+  type SearchRow,
   type SizeMode,
   type TopFileRow,
   type TypeRow,
@@ -40,18 +43,29 @@ function forEachFile(store: TreeStore, folder: number, visit: (file: number) => 
 }
 
 /**
- * The `limit` biggest files below `folder`, biggest first; equal sizes keep the file that was
- * scanned first. A min-heap of `limit` files holds the best so far, so memory stays small.
+ * Calls `visit` for every folder below `folder` (not `folder` itself). The root loops over all
+ * folders instead of walking.
  */
-export function topFiles(
-  store: TreeStore,
-  folder: number,
-  rankBy: 'size' | 'allocated',
-  limit: number,
-): TopFileRow[] {
-  if (limit <= 0) return []
-  const value = (file: number) =>
-    rankBy === 'allocated' ? store.fileAllocated(file) : store.fileSize(file)
+function forEachFolder(store: TreeStore, folder: number, visit: (folder: number) => void): void {
+  if (folder === 0) {
+    for (let index = 1; index < store.folderLength; index += 1) {
+      if (store.isLiveFolder(index)) visit(index)
+    }
+    return
+  }
+  const pending = [...store.childFolders(folder)]
+  for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+    visit(next)
+    for (const child of store.childFolders(next)) pending.push(child)
+  }
+}
+
+/**
+ * A min-heap of the `limit` best items (bigger `value` is better; equal values keep the smaller
+ * item number, which is the one scanned first), so memory stays small however many are offered.
+ * `sorted()` gives them best first.
+ */
+function topN(limit: number, value: (item: number) => number) {
   /** True when `a` ranks below `b`. */
   const worse = (a: number, b: number) => {
     const diff = value(a) - value(b)
@@ -64,7 +78,7 @@ export function topFiles(
     heap[j] = held
   }
   const siftUp = (from: number) => {
-    for (let i = from; i > 0;) {
+    for (let i = from; i > 0; ) {
       const parent = (i - 1) >> 1
       if (!worse(heap[i] as number, heap[parent] as number)) return
       swap(i, parent)
@@ -72,7 +86,7 @@ export function topFiles(
     }
   }
   const siftDown = (from: number) => {
-    for (let i = from; ;) {
+    for (let i = from; ; ) {
       let lowest = i
       const left = 2 * i + 1
       const right = left + 1
@@ -84,33 +98,165 @@ export function topFiles(
       i = lowest
     }
   }
-  forEachFile(store, folder, (file) => {
-    if (heap.length < limit) {
-      heap.push(file)
-      siftUp(heap.length - 1)
-    } else if (worse(heap[0] as number, file)) {
-      heap[0] = file
-      siftDown(0)
-    }
-  })
-  heap.sort((a, b) => (worse(a, b) ? 1 : worse(b, a) ? -1 : 0))
+  return {
+    offer(item: number): void {
+      if (limit <= 0) return
+      if (heap.length < limit) {
+        heap.push(item)
+        siftUp(heap.length - 1)
+      } else if (worse(heap[0] as number, item)) {
+        heap[0] = item
+        siftDown(0)
+      }
+    },
+    sorted(): number[] {
+      return heap.sort((a, b) => (worse(a, b) ? 1 : worse(b, a) ? -1 : 0))
+    },
+  }
+}
+
+/** The row of one file; `folders` caches folder paths between calls. */
+function fileRow(store: TreeStore, file: number, folders: Map<number, string>): TopFileRow {
+  const parent = store.fileParent(file)
+  let path = folders.get(parent)
+  if (path === undefined) {
+    path = store.folderPath(parent)
+    folders.set(parent, path)
+  }
+  return {
+    id: `f${file}`,
+    name: store.fileName(file),
+    folder: path,
+    size: store.fileSize(file),
+    allocated: store.fileAllocated(file),
+    modifiedMs: store.fileModified(file),
+  }
+}
+
+/**
+ * The `limit` biggest files below `folder`, biggest first; equal sizes keep the file that was
+ * scanned first.
+ */
+export function topFiles(
+  store: TreeStore,
+  folder: number,
+  rankBy: 'size' | 'allocated',
+  limit: number,
+): TopFileRow[] {
+  const best = topN(limit, (file) =>
+    rankBy === 'allocated' ? store.fileAllocated(file) : store.fileSize(file),
+  )
+  forEachFile(store, folder, best.offer)
   const folders = new Map<number, string>()
-  return heap.map((file) => {
-    const parent = store.fileParent(file)
-    let path = folders.get(parent)
-    if (path === undefined) {
-      path = store.folderPath(parent)
-      folders.set(parent, path)
-    }
+  return best.sorted().map((file) => fileRow(store, file, folders))
+}
+
+/**
+ * Whether `name` fits `pattern`, where `*` is any run of characters and `?` one character. Both
+ * are already lower case. Walks the name once with one saved star, so a pattern full of stars
+ * cannot make it backtrack for long (a regular expression could).
+ */
+export function globMatch(pattern: string, name: string): boolean {
+  let p = 0
+  let n = 0
+  let star = -1
+  let mark = 0
+  while (n < name.length) {
+    const c = pattern[p]
+    if (c === '*') {
+      star = p
+      p += 1
+      mark = n
+    } else if (c !== undefined && (c === '?' || c === name[n])) {
+      p += 1
+      n += 1
+    } else if (star !== -1) {
+      p = star + 1
+      mark += 1
+      n = mark
+    } else return false
+  }
+  while (pattern[p] === '*') p += 1
+  return p === pattern.length
+}
+
+/**
+ * Every folder and file below `folder` that passes all of `criteria`: the `limit` biggest in
+ * `rankBy` size (folders before files of the same size, then scan order) and the number of all
+ * matches. A folder's age is its rolled-up modified time; an unknown time (0) counts as oldest.
+ */
+export function searchNodes(
+  store: TreeStore,
+  folder: number,
+  criteria: SearchCriteria,
+  rankBy: 'size' | 'allocated',
+  limit: number,
+  nowMs: number,
+): SearchResult {
+  const lower = criteria.text.toLowerCase()
+  const wildcard = lower.includes('*') || lower.includes('?')
+  const nameFits = (name: string) => {
+    if (lower === '') return true
+    const folded = name.toLowerCase()
+    return wildcard ? globMatch(lower, folded) : folded.includes(lower)
+  }
+  const allocated = rankBy === 'allocated'
+  const oldestMs = nowMs - criteria.olderThanDays * DAY_MS
+  const oldEnough = (modifiedMs: number) =>
+    criteria.olderThanDays === 0 || modifiedMs === 0 || modifiedMs <= oldestMs
+  const categoryIndex =
+    criteria.category === 'all' ? -1 : FILE_CATEGORIES.indexOf(criteria.category)
+  // Files are numbered after the folders, so both fit one heap and folders win a tie.
+  const offset = store.folderLength
+  const sizeOf = (item: number) =>
+    item < offset
+      ? allocated
+        ? store.folderAllocated(item)
+        : store.folderSize(item)
+      : allocated
+        ? store.fileAllocated(item - offset)
+        : store.fileSize(item - offset)
+  const best = topN(limit, sizeOf)
+  let total = 0
+  if (criteria.show !== 'files' && criteria.category === 'all') {
+    forEachFolder(store, folder, (index) => {
+      if (
+        sizeOf(index) < criteria.minBytes ||
+        !oldEnough(store.folderModified(index)) ||
+        !nameFits(store.folderName(index))
+      )
+        return
+      total += 1
+      best.offer(index)
+    })
+  }
+  if (criteria.show !== 'folders') {
+    forEachFile(store, folder, (file) => {
+      if (
+        sizeOf(offset + file) < criteria.minBytes ||
+        (categoryIndex !== -1 && store.fileCategoryOf(file) !== categoryIndex) ||
+        !oldEnough(store.fileModified(file)) ||
+        !nameFits(store.fileName(file))
+      )
+        return
+      total += 1
+      best.offer(offset + file)
+    })
+  }
+  const folders = new Map<number, string>()
+  const rows = best.sorted().map((item): SearchRow => {
+    if (item >= offset) return { ...fileRow(store, item - offset, folders), isFolder: false }
     return {
-      id: `f${file}`,
-      name: store.fileName(file),
-      folder: path,
-      size: store.fileSize(file),
-      allocated: store.fileAllocated(file),
-      modifiedMs: store.fileModified(file),
+      id: `d${item}`,
+      name: store.folderName(item),
+      folder: store.folderPath(store.folderParent(item)),
+      size: store.folderSize(item),
+      allocated: store.folderAllocated(item),
+      modifiedMs: store.folderModified(item),
+      isFolder: true,
     }
   })
+  return { rows, total }
 }
 
 /**
@@ -176,7 +322,7 @@ export function ageBreakdown(store: TreeStore, folder: number, nowMs: number): A
 }
 
 /**
- * The three side views of one tree, with their last results kept until the tree changes
+ * The side views of one tree, with their last results kept until the tree changes
  * (`store.version`), the way the treemap layout is kept. A node that is gone gives `null`; a
  * file or "[N files]" row stands for its folder.
  */
@@ -204,6 +350,13 @@ export class SideViews {
 
   age(nodeId: NodeId): AgeRow[] | null {
     return this.answer(nodeId, 'age', (folder) => ageBreakdown(this.store, folder, this.nowMs()))
+  }
+
+  search(nodeId: NodeId, mode: SizeMode, criteria: SearchCriteria): SearchResult | null {
+    const rankBy = rankByOf(mode)
+    return this.answer(nodeId, `search:${rankBy}:${JSON.stringify(criteria)}`, (folder) =>
+      searchNodes(this.store, folder, criteria, rankBy, TOP_FILES_LIMIT, this.nowMs()),
+    )
   }
 
   private answer<T>(nodeId: NodeId, kind: string, compute: (folder: number) => T): T | null {
