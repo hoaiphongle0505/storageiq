@@ -356,7 +356,13 @@ describe('createScannerHost', () => {
     const t = setup({}, tree(), { wallClock: () => 1_000_000 })
     t.host.handle({ type: 'start', scanId: 's1', root: ROOT, volume: VOLUME })
     await t.host.idle()
-    const criteria = { text: '', minBytes: 0, category: 'all', olderThanDays: 0, show: 'all' } as const
+    const criteria = {
+      text: '',
+      minBytes: 0,
+      category: 'all',
+      olderThanDays: 0,
+      show: 'all',
+    } as const
     expect(
       await t.query({ kind: 'search', scanId: 's1', nodeId: 'd0', mode: 'size', criteria }),
     ).toEqual({ rows: expect.any(Array), total: expect.any(Number) })

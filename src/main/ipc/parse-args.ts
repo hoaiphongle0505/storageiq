@@ -172,9 +172,7 @@ export function topFilesArgs(args: readonly unknown[]): [string, NodeId, SizeMod
 }
 
 /** `side:search`: `[scanId, nodeId, mode, criteria]`; the criteria are checked value by value. */
-export function searchArgs(
-  args: readonly unknown[],
-): [string, NodeId, SizeMode, SearchCriteria] {
+export function searchArgs(args: readonly unknown[]): [string, NodeId, SizeMode, SearchCriteria] {
   expectCount(args, 4)
   const criteria = parseSearchCriteria(args[3])
   if (criteria === null) throw new InvalidIpcArgumentsError('expected search criteria')
