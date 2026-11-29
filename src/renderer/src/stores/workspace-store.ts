@@ -177,7 +177,7 @@ export interface WorkspaceState {
   paneTab: PaneTab
   /** What the Search tab looks for; reset by a new scan. */
   search: SearchCriteria
-  /** Set by `openSearch` (Ctrl+F); the Search view focuses its text box and clears it. */
+  /** Set by `openSearch` (Ctrl+F); the Search view focuses its text box. */
   searchFocusPending: boolean
   /** Whether the Types and Age views show their chart (in memory, like `paneTab`). */
   chartVisible: boolean

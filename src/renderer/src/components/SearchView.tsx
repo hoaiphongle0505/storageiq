@@ -168,7 +168,10 @@ export function SearchView({ height }: { height: number }) {
   const actionIds = (): NodeId[] => {
     const selected = ids.filter((id) => selection.ids.has(id))
     if (selected.length > 0) return selected
-    return selection.activeId === null ? [] : [selection.activeId]
+    // A row that left the results is never acted on, even if it is still the active one.
+    return selection.activeId !== null && ids.includes(selection.activeId)
+      ? [selection.activeId]
+      : []
   }
   const edit = (patch: Partial<SearchCriteria>) => setSearch(patch)
 

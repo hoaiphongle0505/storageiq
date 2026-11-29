@@ -174,11 +174,26 @@ describe('<SearchView />', () => {
     expect(workspace.getState().search).toEqual(EMPTY_SEARCH)
   })
 
-  it('openSearch (Ctrl+F) focuses the text box, but opening the tab by click does not', async () => {
+  it('openSearch (Ctrl+F) focuses the text box once, and the box is not focused before', async () => {
     const { workspace } = await renderView()
     expect(box()).not.toHaveFocus()
     act(() => workspace.getState().openSearch())
     await waitFor(() => expect(box()).toHaveFocus())
     expect(workspace.getState().searchFocusPending).toBe(false)
+  })
+
+  it('never deletes a row that has left the results', async () => {
+    const api = createFakeApi()
+    await renderView(api)
+    act(() => api.emitScanDone(makeDone()))
+    type('mov')
+    fireEvent.click(await screen.findByRole('row', { name: /movie\.mp4/ }))
+    vi.mocked(api.searchNodes).mockResolvedValue(result(['other.txt']))
+    type('oth')
+    const other = await screen.findByRole('row', { name: /other\.txt/ })
+    fireEvent.keyDown(other, { key: 'Delete' })
+    fireEvent.keyDown(other, { key: 'Delete', shiftKey: true })
+    await act(() => Promise.resolve())
+    expect(api.deleteNodes).not.toHaveBeenCalled()
   })
 })
