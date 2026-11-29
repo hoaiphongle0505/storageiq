@@ -2,8 +2,8 @@
 
 Living document owned by the technical lead. Update it whenever a phase completes: tick tasks, record decisions, and name the next phase.
 
-**Current phase:** Phase 5 — Charts and Export
-**Last updated:** 2026-11-28
+**Current phase:** Phase 6 — Search
+**Last updated:** 2026-11-29
 
 ---
 
@@ -117,7 +117,7 @@ Roadmap v3, approved 2026-11-19 ([spec](superpowers/specs/2026-11-19-phase-3-wor
 | 3   | Analyzer workspace | **In progress** — [plan](superpowers/plans/2026-11-19-phase-3-workspace.md)     | Ribbon, Select menu, virtualized column tree, file-type treemap with legend (Level 0–5, hideable), Explorer context menu, status bar; 1M-file perf limits in CI |
 | 4   | Side views         | **Done** — [plan](superpowers/plans/2026-11-28-phase-4-side-views.md)           | Top files, file types, file age                                                                                                                                 |
 | 5   | Charts and export  | **In progress** — [plan](superpowers/plans/2026-11-28-phase-5-charts-export.md) | Pie and bar charts; CSV and Excel export                                                                                                                        |
-| 6   | Actions            | Not started                                                                     | Delete to Recycle Bin with confirmation, search — **MVP complete; first GitHub release**                                                                        |
+| 6   | Actions            | **In progress** — [plan](superpowers/plans/2026-11-29-phase-6-search.md)        | Delete to Recycle Bin with confirmation, search — **MVP complete; first GitHub release**                                                                        |
 | 7+  | Post-MVP           | Not started                                                                     | Honest totals (cloud-only files, hardlinks, real size of locked system files, reconciliation), duplicates, scan history, plain-language explanations, AI        |
 
 ### Phase 1 — Project Foundation (task checklist)
@@ -266,6 +266,19 @@ Spec: [Phase 5 — Charts and Export design](superpowers/specs/2026-11-28-phase-
 - [x] T9 E2E (save dialog stubbed), docs
 
 Decisions: see the plan's "Decisions made while planning". Not in this phase: choosing export columns or depth, exporting a selection, other chart types, printing, charts inside the workbook.
+
+### Phase 6 — Search (task checklist)
+
+Spec: [Phase 6 — Search design](superpowers/specs/2026-11-29-phase-6-search-design.md). Plan: [Phase 6 plan](superpowers/plans/2026-11-29-phase-6-search.md).
+
+- [ ] T1 Scanner search (name, size, type, age, files/folders) on a shared top-N heap; 2M-file perf case (limit 500 ms)
+- [ ] T2 Query `search`, channel `side:search` with validated criteria, preload `searchNodes`
+- [ ] T3 Workspace store (`search` criteria, `deleteIds`) and the Search view
+- [ ] T4 Search tab and Ctrl+F
+- [ ] T5 E2E (search a fixture, delete a result)
+- [ ] T6 Docs
+
+Not in this phase: regular expressions, matching on the full path, search history, filtering the tree in place, a separate export of search results. The next release after this phase is 1.0.0.
 
 ### Release checklist (before first public release, not tied to a phase)
 

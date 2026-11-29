@@ -2,6 +2,12 @@
 
 All notable changes to StorageIQ are listed here, newest first. The format follows Keep a Changelog and the versions follow Semantic Versioning.
 
+## [Unreleased]
+
+### Added
+
+- A Search tab in the bottom pane finds files and folders below the folder you are looking at. Type part of a name (case does not matter; `*` and `?` work as wildcards) and narrow the list by minimum size, file type, age or files and folders. Results are listed biggest first, up to 1,000, with the number of matches above them. Right-click, Delete, Shift+Delete and Copy as CSV work on the results as they do in Top files. Ctrl+F opens the tab and puts the cursor in the search box.
+
 ## [0.4.0-beta.1] - 2026-11-28
 
 ### Added
