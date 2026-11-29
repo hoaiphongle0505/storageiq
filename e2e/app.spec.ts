@@ -78,6 +78,7 @@ test('launches a locked-down renderer with the StorageIQ bridge', async () => {
     'openNotices',
     'quit',
     'refreshFolder',
+    'searchNodes',
     'selectFolder',
     'setAutoUpdate',
     'setExplorerMenu',

@@ -352,6 +352,16 @@ describe('createScannerHost', () => {
     ).toBeNull()
   })
 
+  it('answers a search query with rows and the total', async () => {
+    const t = setup({}, tree(), { wallClock: () => 1_000_000 })
+    t.host.handle({ type: 'start', scanId: 's1', root: ROOT, volume: VOLUME })
+    await t.host.idle()
+    const criteria = { text: '', minBytes: 0, category: 'all', olderThanDays: 0, show: 'all' } as const
+    expect(
+      await t.query({ kind: 'search', scanId: 's1', nodeId: 'd0', mode: 'size', criteria }),
+    ).toEqual({ rows: expect.any(Array), total: expect.any(Number) })
+  })
+
   it('exports the tree to the file main chose, and answers null for a node that is gone', async () => {
     const t = setup()
     t.host.handle({ type: 'start', scanId: 's1', root: ROOT, volume: VOLUME })
@@ -570,6 +580,17 @@ describe('parseScannerRequest', () => {
     },
     { type: 'query', requestId: 1, query: { kind: 'types', scanId: 's1', nodeId: 7 } },
     { type: 'query', requestId: 1, query: { kind: 'age', scanId: 's1' } },
+    {
+      type: 'query',
+      requestId: 1,
+      query: {
+        kind: 'search',
+        scanId: 's1',
+        nodeId: 'd0',
+        mode: 'size',
+        criteria: { text: '', minBytes: 0, category: 'all', olderThanDays: 0, show: 'x' },
+      },
+    },
     {
       type: 'query',
       requestId: 1,

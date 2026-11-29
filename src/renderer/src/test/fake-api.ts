@@ -25,6 +25,8 @@ import {
   AGE_BUCKETS,
   type AgeRow,
   type NodeId,
+  type SearchResult,
+  type SearchRow,
   type SortDir,
   type SortKey,
   type TopFileRow,
@@ -197,6 +199,28 @@ export const TEST_TOP_FILES: TopFileRow[] = [
     size: 12 * MB,
     allocated: 12 * MB + 4096,
     modifiedMs: Date.UTC(2024, 5, 1, 12),
+  },
+]
+
+/** The rows the Search view shows for the sample tree: a folder and a file that match. */
+export const TEST_SEARCH_ROWS: SearchRow[] = [
+  {
+    id: 'd4',
+    name: 'Videos',
+    folder: 'D:\\',
+    size: 0.6 * GB,
+    allocated: 0.6 * GB,
+    modifiedMs: Date.UTC(2026, 10, 19, 12),
+    isFolder: true,
+  },
+  {
+    id: 'f1',
+    name: 'movie.mp4',
+    folder: 'D:\\Videos',
+    size: 0.5 * GB,
+    allocated: 0.5 * GB,
+    modifiedMs: Date.UTC(2026, 10, 19, 12),
+    isFolder: false,
   },
 ]
 
@@ -386,6 +410,12 @@ export function createFakeApi(overrides: Partial<StorageIQApi> = {}): FakeApi {
     getTopFiles: vi.fn(async (): Promise<TopFileRow[] | null> => TEST_TOP_FILES),
     getTypeBreakdown: vi.fn(async (): Promise<TypeRow[] | null> => TEST_TYPES),
     getAgeBreakdown: vi.fn(async (): Promise<AgeRow[] | null> => TEST_AGE),
+    searchNodes: vi.fn(
+      async (): Promise<SearchResult | null> => ({
+        rows: TEST_SEARCH_ROWS,
+        total: TEST_SEARCH_ROWS.length,
+      }),
+    ),
     exportTree: vi.fn(async (): Promise<ExportResult> => ({
       status: 'done',
       rows: 3,

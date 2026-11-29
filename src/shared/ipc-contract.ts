@@ -12,6 +12,8 @@ import type { ExportFormat, ExportSummary } from './scanner-protocol'
 import type {
   AgeRow,
   NodeId,
+  SearchCriteria,
+  SearchResult,
   SizeMode,
   SortDir,
   SortKey,
@@ -189,6 +191,10 @@ export interface IpcContract {
   }
   'side:types': { args: [scanId: string, nodeId: NodeId]; result: TypeRow[] | null }
   'side:age': { args: [scanId: string, nodeId: NodeId]; result: AgeRow[] | null }
+  'side:search': {
+    args: [scanId: string, nodeId: NodeId, mode: SizeMode, criteria: SearchCriteria]
+    result: SearchResult | null
+  }
   'export:run': {
     args: [scanId: string, nodeId: NodeId, format: ExportFormat]
     result: ExportResult
@@ -298,6 +304,13 @@ export interface StorageIQApi {
   getTypeBreakdown(scanId: string, nodeId: NodeId): Promise<TypeRow[] | null>
   /** Bytes per modification-age bucket below a folder (always 8 rows); null when gone. */
   getAgeBreakdown(scanId: string, nodeId: NodeId): Promise<AgeRow[] | null>
+  /** Files and folders below a folder matching the criteria, biggest first; null when gone. */
+  searchNodes(
+    scanId: string,
+    nodeId: NodeId,
+    mode: SizeMode,
+    criteria: SearchCriteria,
+  ): Promise<SearchResult | null>
   /**
    * Exports the whole tree below a folder to a CSV or Excel file: main shows the save dialog and
    * the scanner writes the file, so the renderer never sees a path until it is written.

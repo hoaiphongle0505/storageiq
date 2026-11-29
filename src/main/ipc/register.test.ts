@@ -18,6 +18,7 @@ import {
   scanNodeArgs,
   scanNodesArgs,
   exportArgs,
+  searchArgs,
   topFilesArgs,
   treemapArgs,
 } from './parse-args'
@@ -56,6 +57,7 @@ function createHandlers(overrides: Partial<IpcHandlerMap> = {}): IpcHandlerMap {
     'tree:refresh': { parseArgs: scanNodeArgs, handle: () => null },
     'treemap:layout': { parseArgs: treemapArgs, handle: () => null },
     'side:top-files': { parseArgs: topFilesArgs, handle: () => null },
+    'side:search': { parseArgs: searchArgs, handle: () => null },
     'side:types': { parseArgs: scanNodeArgs, handle: () => null },
     'side:age': { parseArgs: scanNodeArgs, handle: () => null },
     'export:run': { parseArgs: exportArgs, handle: () => ({ status: 'cancelled' }) },
@@ -174,6 +176,7 @@ describe('registerIpcHandlers', () => {
       'shell:open-in-explorer',
       'shell:show-export',
       'side:age',
+      'side:search',
       'side:top-files',
       'side:types',
       'tree:children',

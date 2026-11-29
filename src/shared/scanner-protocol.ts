@@ -2,6 +2,8 @@ import type { ScanDone, ScanFailed, ScanProgress } from './scan-types'
 import type {
   AgeRow,
   NodeId,
+  SearchCriteria,
+  SearchResult,
   SizeMode,
   SortDir,
   SortKey,
@@ -63,6 +65,8 @@ export type ScannerQuery =
   | { kind: 'top-files'; scanId: string; nodeId: NodeId; mode: SizeMode }
   | { kind: 'types'; scanId: string; nodeId: NodeId }
   | { kind: 'age'; scanId: string; nodeId: NodeId }
+  /** Files and folders below a folder that match the criteria, biggest first (see `rankByOf`). */
+  | { kind: 'search'; scanId: string; nodeId: NodeId; mode: SizeMode; criteria: SearchCriteria }
   /** Writes the whole tree below a folder to `filePath` (main's save dialog chose it). */
   | { kind: 'export'; scanId: string; nodeId: NodeId; format: ExportFormat; filePath: string }
   | { kind: 'refresh'; scanId: string; nodeId: NodeId }
@@ -78,6 +82,7 @@ export interface ScannerQueryResults {
   'top-files': TopFileRow[] | null
   types: TypeRow[] | null
   age: AgeRow[] | null
+  search: SearchResult | null
   export: ExportSummary | null
   refresh: TreeNodeDetails | null
   totals: TreeTotals | null
