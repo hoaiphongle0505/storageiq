@@ -9,12 +9,16 @@ import { PANE_PANEL_ID, SideViewTabs } from './SideViewTabs'
 const tabs = () => screen.getAllByRole('tab')
 
 describe('<SideViewTabs />', () => {
-  it('offers Treemap, Top files, Types and Age as tabs of one tab list', () => {
+  it('offers Treemap, Top files, Types, Age and Search as tabs of one tab list', () => {
     renderWithStores(<SideViewTabs />)
     expect(screen.getByRole('tablist', { name: 'Pane views' })).toBeInTheDocument()
-    expect(tabs().map((tab) => tab.textContent)).toEqual(['Treemap', 'Top files', 'Types', 'Age'])
+    expect(tabs().map((tab) => tab.textContent)).toEqual(['Treemap', 'Top files', 'Types',
+      'Age',
+      'Search',
+    ])
     expect(tabs().map((tab) => tab.getAttribute('aria-selected'))).toEqual([
       'true',
+      'false',
       'false',
       'false',
       'false',
@@ -61,11 +65,11 @@ describe('<SideViewTabs />', () => {
     expect(screen.getByRole('tab', { name: 'Top files' })).toHaveFocus()
     expect(workspace.getState().paneTab).toBe('top')
     await user.keyboard('{End}')
-    expect(workspace.getState().paneTab).toBe('age')
+    expect(workspace.getState().paneTab).toBe('search')
     await user.keyboard('{ArrowRight}')
     expect(workspace.getState().paneTab).toBe('treemap')
     await user.keyboard('{ArrowLeft}')
-    expect(workspace.getState().paneTab).toBe('age')
+    expect(workspace.getState().paneTab).toBe('search')
     await user.keyboard('{Home}')
     expect(workspace.getState().paneTab).toBe('treemap')
   })
@@ -74,6 +78,6 @@ describe('<SideViewTabs />', () => {
     const { workspace } = renderWithStores(<SideViewTabs />)
     await act(() => workspace.getState().startScan('D:\\'))
     act(() => workspace.getState().setPaneTab('types'))
-    expect(tabs().map((tab) => tab.tabIndex)).toEqual([-1, -1, 0, -1])
+    expect(tabs().map((tab) => tab.tabIndex)).toEqual([-1, -1, 0, -1, -1])
   })
 })

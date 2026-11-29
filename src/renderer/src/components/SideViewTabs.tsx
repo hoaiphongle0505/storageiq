@@ -8,6 +8,7 @@ export const PANE_TABS: ReadonlyArray<{ id: PaneTab; label: string }> = [
   { id: 'top', label: 'Top files' },
   { id: 'types', label: 'Types' },
   { id: 'age', label: 'Age' },
+  { id: 'search', label: 'Search' },
 ]
 
 /** The one tab panel of the bottom pane: whichever view is shown. */
