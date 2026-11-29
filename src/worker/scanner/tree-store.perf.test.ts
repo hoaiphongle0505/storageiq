@@ -249,7 +249,13 @@ describe('search (2M files)', () => {
       const result = searchNodes(
         store,
         0,
-        { text: 'document-1*9.dat', minBytes: 1048576, category: 'all', olderThanDays: 30, show: 'all' },
+        {
+          text: 'document-1*9.dat',
+          minBytes: 1048576,
+          category: 'all',
+          olderThanDays: 30,
+          show: 'all',
+        },
         'size',
         TOP_FILES_LIMIT,
         1_800_000_000_000,

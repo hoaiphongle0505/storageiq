@@ -26,28 +26,30 @@ Spec: [Phase 6: Search design](../specs/2026-11-29-phase-6-search-design.md). St
 
 ## File Structure
 
-| File | Change |
-|---|---|
-| `src/shared/tree-types.ts` | add `SearchCriteria`, `SearchRow`, `SearchResult` |
-| `src/shared/search-criteria.ts` (new) | option lists, `EMPTY_SEARCH`, `hasSearchCriteria`, `parseSearchCriteria` (one validator for worker and main) |
-| `src/worker/scanner/side-views.ts` | shared top-N heap, `searchNodes`, `SideViews.search` |
-| `src/shared/scanner-protocol.ts`, `src/worker/scanner/scanner-host.ts` | `search` query |
-| `src/shared/ipc-contract.ts`, `src/main/ipc/parse-args.ts`, `src/main/ipc/tree-handlers.ts`, `src/preload/index.ts` | `side:search`, `searchNodes` |
-| `src/renderer/src/stores/workspace-store.ts` | `PaneTab` + `'search'`, `search` criteria, `openSearch`, `fetchSearch`, `deleteIds` |
-| `src/renderer/src/components/SearchView.tsx` (new) | the view |
-| `src/renderer/src/lib/use-search-shortcut.ts` (new) | Ctrl+F |
-| `SideViewTabs.tsx`, `PaneView.tsx`, `App.tsx` | wiring |
+| File                                                                                                                | Change                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `src/shared/tree-types.ts`                                                                                          | add `SearchCriteria`, `SearchRow`, `SearchResult`                                                            |
+| `src/shared/search-criteria.ts` (new)                                                                               | option lists, `EMPTY_SEARCH`, `hasSearchCriteria`, `parseSearchCriteria` (one validator for worker and main) |
+| `src/worker/scanner/side-views.ts`                                                                                  | shared top-N heap, `searchNodes`, `SideViews.search`                                                         |
+| `src/shared/scanner-protocol.ts`, `src/worker/scanner/scanner-host.ts`                                              | `search` query                                                                                               |
+| `src/shared/ipc-contract.ts`, `src/main/ipc/parse-args.ts`, `src/main/ipc/tree-handlers.ts`, `src/preload/index.ts` | `side:search`, `searchNodes`                                                                                 |
+| `src/renderer/src/stores/workspace-store.ts`                                                                        | `PaneTab` + `'search'`, `search` criteria, `openSearch`, `fetchSearch`, `deleteIds`                          |
+| `src/renderer/src/components/SearchView.tsx` (new)                                                                  | the view                                                                                                     |
+| `src/renderer/src/lib/use-search-shortcut.ts` (new)                                                                 | Ctrl+F                                                                                                       |
+| `SideViewTabs.tsx`, `PaneView.tsx`, `App.tsx`                                                                       | wiring                                                                                                       |
 
 ---
 
 ### Task 1: Worker search and shared top-N heap (complete code, Haiku)
 
 **Files:**
+
 - Modify: `src/shared/tree-types.ts` (after `TopFileRow`, about line 210)
 - Modify: `src/worker/scanner/side-views.ts`
 - Test: `src/worker/scanner/side-views.test.ts`, `src/worker/scanner/tree-store.perf.test.ts`
 
 **Interfaces:**
+
 - Produces (`tree-types.ts`):
   `SearchCriteria`, `SearchRow` (extends `TopFileRow`, adds `isFolder: boolean`; id is `d<n>` or `f<n>`), `SearchResult { rows: SearchRow[]; total: number }`.
 - Produces (`side-views.ts`):
@@ -294,7 +296,7 @@ function topN(limit: number, value: (item: number) => number) {
     heap[j] = held
   }
   const siftUp = (from: number) => {
-    for (let i = from; i > 0; ) {
+    for (let i = from; i > 0;) {
       const parent = (i - 1) >> 1
       if (!worse(heap[i] as number, heap[parent] as number)) return
       swap(i, parent)
@@ -302,7 +304,7 @@ function topN(limit: number, value: (item: number) => number) {
     }
   }
   const siftDown = (from: number) => {
-    for (let i = from; ; ) {
+    for (let i = from; ;) {
       let lowest = i
       const left = 2 * i + 1
       const right = left + 1
@@ -420,7 +422,8 @@ export function searchNodes(
   const oldestMs = nowMs - criteria.olderThanDays * DAY_MS
   const oldEnough = (modifiedMs: number) =>
     criteria.olderThanDays === 0 || modifiedMs === 0 || modifiedMs <= oldestMs
-  const categoryIndex = criteria.category === 'all' ? -1 : FILE_CATEGORIES.indexOf(criteria.category)
+  const categoryIndex =
+    criteria.category === 'all' ? -1 : FILE_CATEGORIES.indexOf(criteria.category)
   // Files are numbered after the folders, so both fit one heap and folders win a tie.
   const offset = store.folderLength
   const sizeOf = (item: number) =>
@@ -485,6 +488,7 @@ export function searchNodes(
     )
   }
 ```
+
 and change the class doc comment "The three side views" to "The side views".
 
 - [ ] **Step 5: Run the worker tests**
@@ -517,7 +521,13 @@ describe('search (2M files)', () => {
       const result = searchNodes(
         store,
         0,
-        { text: 'document-1*9.dat', minBytes: 1048576, category: 'all', olderThanDays: 30, show: 'all' },
+        {
+          text: 'document-1*9.dat',
+          minBytes: 1048576,
+          category: 'all',
+          olderThanDays: 30,
+          show: 'all',
+        },
         'size',
         TOP_FILES_LIMIT,
         1_800_000_000_000,
@@ -549,11 +559,13 @@ git commit -m "feat(worker): search by name, size, type and age with a shared to
 ### Task 2: Protocol, IPC, validation and preload (complete code, Haiku)
 
 **Files:**
+
 - Create: `src/shared/search-criteria.ts`, `src/main/ipc/search-args.test.ts`
 - Modify: `src/shared/scanner-protocol.ts`, `src/worker/scanner/scanner-host.ts`, `src/shared/ipc-contract.ts`, `src/main/ipc/parse-args.ts`, `src/main/ipc/tree-handlers.ts`, `src/preload/index.ts`, `src/renderer/src/test/fake-api.ts`
 - Test: `src/main/ipc/register.test.ts`, `src/preload/index.test.ts`, `src/worker/scanner/scanner-host.test.ts`, `e2e/app.spec.ts`
 
 **Interfaces:**
+
 - Consumes (Task 1): `SearchCriteria`, `SearchResult`, `SideViews.search`.
 - Produces:
   `parseSearchCriteria(value: unknown): SearchCriteria | null` and `MAX_SEARCH_TEXT`, `MIN_BYTES_OPTIONS`, `OLDER_THAN_OPTIONS`, `SHOW_OPTIONS`, `EMPTY_SEARCH`, `hasSearchCriteria(c: SearchCriteria): boolean` from `@shared/search-criteria`.
@@ -613,9 +625,9 @@ describe('searchArgs', () => {
     expect(() => searchArgs(['scan-1', 'd1', 'size', { ...ok, show: 'x' }])).toThrow(
       InvalidIpcArgumentsError,
     )
-    expect(() =>
-      searchArgs(['scan-1', 'd1', 'size', { ...ok, text: 'x'.repeat(261) }]),
-    ).toThrow(InvalidIpcArgumentsError)
+    expect(() => searchArgs(['scan-1', 'd1', 'size', { ...ok, text: 'x'.repeat(261) }])).toThrow(
+      InvalidIpcArgumentsError,
+    )
   })
 })
 ```
@@ -682,9 +694,7 @@ In `src/main/ipc/parse-args.ts`: add `import { parseSearchCriteria } from '@shar
 
 ```ts
 /** `side:search`: `[scanId, nodeId, mode, criteria]`; the criteria are checked value by value. */
-export function searchArgs(
-  args: readonly unknown[],
-): [string, NodeId, SizeMode, SearchCriteria] {
+export function searchArgs(args: readonly unknown[]): [string, NodeId, SizeMode, SearchCriteria] {
   expectCount(args, 4)
   const criteria = parseSearchCriteria(args[3])
   if (criteria === null) throw new InvalidIpcArgumentsError('expected search criteria')
@@ -700,6 +710,7 @@ export function searchArgs(
   /** Files and folders below a folder that match the criteria, biggest first (see `rankByOf`). */
   | { kind: 'search'; scanId: string; nodeId: NodeId; mode: SizeMode; criteria: SearchCriteria }
 ```
+
 and to `ScannerQueryResults`: `search: SearchResult | null`.
 
 `src/worker/scanner/scanner-host.ts`: add `import { parseSearchCriteria } from '@shared/search-criteria'`. In the parser `switch`, after `case 'age':`:
@@ -713,20 +724,25 @@ and to `ScannerQueryResults`: `search: SearchResult | null`.
         : null
     }
 ```
+
 In the query executor `switch`, after `case 'age':`:
+
 ```ts
       case 'search':
         return sideViews.search(query.nodeId, query.mode, query.criteria)
 ```
 
 `src/shared/ipc-contract.ts`: import `SearchCriteria`, `SearchResult` from tree-types; after `'side:age'` add
+
 ```ts
   'side:search': {
     args: [scanId: string, nodeId: NodeId, mode: SizeMode, criteria: SearchCriteria]
     result: SearchResult | null
   }
 ```
+
 and in `StorageIqApi` after `getAgeBreakdown`:
+
 ```ts
   searchNodes(
     scanId: string,
@@ -737,6 +753,7 @@ and in `StorageIqApi` after `getAgeBreakdown`:
 ```
 
 `src/main/ipc/tree-handlers.ts`: import `searchArgs` next to `topFilesArgs`; add `'side:search'` to the channel-name union next to `'side:top-files'` (line ~22); add after the `'side:age'` handler:
+
 ```ts
     'side:search': {
       parseArgs: searchArgs,
@@ -746,6 +763,7 @@ and in `StorageIqApi` after `getAgeBreakdown`:
 ```
 
 `src/preload/index.ts`, after `getTopFiles`/the age entry:
+
 ```ts
   searchNodes: (scanId, nodeId, mode, criteria) =>
     invoke('side:search', scanId, nodeId, mode, criteria),
@@ -756,14 +774,15 @@ and in `StorageIqApi` after `getAgeBreakdown`:
 - `src/main/ipc/register.test.ts`: add `searchArgs` to the `parse-args` import, add `'side:search': { parseArgs: searchArgs, handle: () => null },` after the `'side:top-files'` stub (line ~58), and `'side:search',` to the sorted channel list between `'side:age'` and `'side:top-files'` (line ~176).
 - `src/preload/index.test.ts`, inside "the side-view calls send only ids and the Mode" (line ~140), add:
   ```ts
-      const criteria = { text: 'a', minBytes: 0, category: 'all', olderThanDays: 0, show: 'all' }
-      await call('searchNodes', 'scan-1', 'd1', 'size', criteria)
-      expect(ipcRenderer.invoke).toHaveBeenCalledWith('side:search', 'scan-1', 'd1', 'size', criteria)
+  const criteria = { text: 'a', minBytes: 0, category: 'all', olderThanDays: 0, show: 'all' }
+  await call('searchNodes', 'scan-1', 'd1', 'size', criteria)
+  expect(ipcRenderer.invoke).toHaveBeenCalledWith('side:search', 'scan-1', 'd1', 'size', criteria)
   ```
   and rename the test to "...send only ids, the Mode and the search criteria".
 - `e2e/app.spec.ts` (list of exposed API names near line 45): add `'searchNodes'` (keep the list's existing order style; if it is alphabetical, insert alphabetically).
 - `src/worker/scanner/scanner-host.test.ts`: find the existing `'top-files'` query test (`grep -n "top-files" src/worker/scanner/scanner-host.test.ts`) and add a sibling case that sends `{ kind: 'search', scanId, nodeId: 'd0', mode: 'size', criteria: { text: '', minBytes: 0, category: 'all', olderThanDays: 0, show: 'all' } }` and expects `{ rows: expect.any(Array), total: expect.any(Number) }`, plus a case with `criteria: { ...same, show: 'x' }` expecting the same rejection the file already expects for a malformed `top-files` query (copy its assertion).
 - `src/renderer/src/test/fake-api.ts`: import `SearchResult`, `SearchRow`; export after `TEST_TOP_FILES`:
+
   ```ts
   export const TEST_SEARCH_ROWS: SearchRow[] = [
     {
@@ -786,7 +805,9 @@ and in `StorageIqApi` after `getAgeBreakdown`:
     },
   ]
   ```
+
   and next to `getTopFiles` in the api object:
+
   ```ts
     searchNodes: vi.fn(
       async (): Promise<SearchResult | null> => ({
@@ -812,10 +833,12 @@ git commit -m "feat(ipc): side:search channel with validated criteria"
 ### Task 3: Store state and the SearchView component (integration, Sonnet)
 
 **Files:**
+
 - Create: `src/renderer/src/components/SearchView.tsx`, `src/renderer/src/components/SearchView.test.tsx`
 - Modify: `src/renderer/src/stores/workspace-store.ts`
 
 **Interfaces:**
+
 - Consumes (Tasks 1 and 2): `SearchCriteria`, `SearchResult`, `SearchRow`, `EMPTY_SEARCH`, `hasSearchCriteria`, `MAX_SEARCH_TEXT`, `MIN_BYTES_OPTIONS`, `OLDER_THAN_OPTIONS`, `SHOW_OPTIONS`, `api.searchNodes`, `TEST_SEARCH_ROWS`, existing `topFilesCsv(rows)` (a `SearchRow` is a `TopFileRow`), `PaneShell`, `CopyCsvButton`, `ScanningNote`, `SideViewTable`, `SideViewError`, `PaneMessage`, `FileIcon`, selection helpers, `GONE_MESSAGE`.
 - Produces (store `WorkspaceState`):
   `PaneTab = 'treemap' | 'top' | 'types' | 'age' | 'search'`
@@ -975,12 +998,10 @@ describe('<SearchView />', () => {
     expect(api.searchNodes).not.toHaveBeenCalled()
     await screen.findByRole('row', { name: /movie\.mp4/ })
     expect(api.searchNodes).toHaveBeenCalledTimes(1)
-    expect(api.searchNodes).toHaveBeenCalledWith(
-      expect.any(String),
-      expect.any(String),
-      'size',
-      { ...EMPTY_SEARCH, text: 'mov' },
-    )
+    expect(api.searchNodes).toHaveBeenCalledWith(expect.any(String), expect.any(String), 'size', {
+      ...EMPTY_SEARCH,
+      text: 'mov',
+    })
     expect(workspace.getState().search.text).toBe('mov')
     expect(screen.getByRole('row', { name: /Videos/ })).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('2 matches')
@@ -992,12 +1013,10 @@ describe('<SearchView />', () => {
       target: { value: '10485760' },
     })
     await waitFor(() => expect(api.searchNodes).toHaveBeenCalledTimes(1))
-    expect(api.searchNodes).toHaveBeenCalledWith(
-      expect.any(String),
-      expect.any(String),
-      'size',
-      { ...EMPTY_SEARCH, minBytes: 10485760 },
-    )
+    expect(api.searchNodes).toHaveBeenCalledWith(expect.any(String), expect.any(String), 'size', {
+      ...EMPTY_SEARCH,
+      minBytes: 10485760,
+    })
     for (const [name, value] of [
       ['Type', 'image'],
       ['Age', '365'],
@@ -1295,7 +1314,9 @@ export function SearchView({ height }: { height: number }) {
 
   const openMenuForActive = () => {
     if (selection.activeId === null) return
-    const rect = document.getElementById(searchRowDomId(selection.activeId))?.getBoundingClientRect()
+    const rect = document
+      .getElementById(searchRowDomId(selection.activeId))
+      ?.getBoundingClientRect()
     void showContextMenu(actionIds(), (rect?.left ?? 0) + 32, rect?.bottom ?? 0, false)
   }
 
@@ -1386,7 +1407,9 @@ export function SearchView({ height }: { height: number }) {
                 }}
                 onContextMenu={(event) => onRowContextMenu(row.id, event)}
                 className={`h-[30px] cursor-default select-none ${
-                  selected ? 'bg-selection shadow-[inset_2px_0_0_var(--accent)]' : 'hover:bg-row-hover'
+                  selected
+                    ? 'bg-selection shadow-[inset_2px_0_0_var(--accent)]'
+                    : 'hover:bg-row-hover'
                 }`}
               >
                 <td className="max-w-0 px-3">
@@ -1455,7 +1478,9 @@ export function SearchView({ height }: { height: number }) {
             <select
               aria-label="Type"
               value={criteria.category}
-              onChange={(event) => edit({ category: event.target.value as SearchCriteria['category'] })}
+              onChange={(event) =>
+                edit({ category: event.target.value as SearchCriteria['category'] })
+              }
               className={CONTROL_CLASS}
             >
               <option value="all">All</option>
@@ -1515,6 +1540,7 @@ export function SearchView({ height }: { height: number }) {
 ```
 
 Implementation notes for the implementer:
+
 - `PaneShell`'s `actions` slot sits in the header. If the header does not wrap and the five controls overflow, add `flex-wrap`/`min-w-0` to the header container in `PaneShell.tsx` (only if needed; check with the e2e screenshot or by running the app).
 - Copy the exact `React.ReactNode` import style used elsewhere (`import type { ReactNode } from 'react'`) instead of the `React.` namespace if lint complains.
 - `Select the single item` text: use `SINGLE_ITEM_MESSAGE` exported by `./TreeGrid` instead of the literal `'Select a single item first.'` (as `TopFilesView` does), and import it.
@@ -1539,11 +1565,13 @@ git commit -m "feat(renderer): Search view with debounce, stale-answer guard and
 ### Task 4: Tab, pane and Ctrl+F wiring (integration, Sonnet)
 
 **Files:**
+
 - Create: `src/renderer/src/lib/use-search-shortcut.ts`, `src/renderer/src/lib/use-search-shortcut.test.tsx`
 - Modify: `src/renderer/src/components/SideViewTabs.tsx`, `src/renderer/src/components/PaneView.tsx`, `src/renderer/src/App.tsx`
 - Test: `src/renderer/src/components/SideViewTabs.test.tsx` (and any other test that lists the tabs)
 
 **Interfaces:**
+
 - Consumes (Task 3): `PaneTab` with `'search'`, `openSearch()`, `SearchView`.
 - Produces: `useSearchShortcut(): void`; `PANE_TABS` has a fifth entry `{ id: 'search', label: 'Search' }`.
 
@@ -1634,6 +1662,7 @@ export function useSearchShortcut(): void {
 `SideViewTabs.tsx`: append `{ id: 'search', label: 'Search' },` to `PANE_TABS` and change the doc comment text "arrow keys move between the tabs" unchanged.
 
 `PaneView.tsx`: `import { SearchView } from './SearchView'` and add before `case 'treemap':`
+
 ```tsx
     case 'search':
       return <SearchView height={height} />
@@ -1657,9 +1686,11 @@ git commit -m "feat(renderer): Search tab and Ctrl+F"
 ### Task 5: End-to-end (integration, Sonnet)
 
 **Files:**
+
 - Modify: `e2e/side-views.spec.ts`
 
 **Interfaces:**
+
 - Consumes: the fixture of `createScanFixture` (`folder-01`..`folder-12`, each with `nested/`, files `file-<n>.<ext>`, `root-file.txt` of 777 bytes), `scanFixture()`, `tab()` helpers already in the spec, and main's recorded delete requests (`__storageiqDeleteRequests`, as in `e2e/workspace.spec.ts`; nothing is really deleted).
 
 - [ ] **Step 1: Update the tab-count test**
@@ -1686,7 +1717,9 @@ test('Ctrl+F opens Search with the text box focused', async () => {
   await page.keyboard.press('Control+f')
   await expect(tab('Search')).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByRole('textbox', { name: 'Search by name' })).toBeFocused()
-  await expect(page.getByText('Type a name or choose a filter to search this folder.')).toBeVisible()
+  await expect(
+    page.getByText('Type a name or choose a filter to search this folder.'),
+  ).toBeVisible()
 })
 
 test('Search finds files and folders and deletes a result from the Search tab', async () => {
@@ -1744,6 +1777,7 @@ git commit -m "test(e2e): search a fixture and delete a result"
 ### Task 6: Docs (complete code, Haiku)
 
 **Files:**
+
 - Modify: `CHANGELOG.md`, `docs/ROADMAP.md`, `README.md`
 
 - [ ] **Step 1: CHANGELOG**
@@ -1756,7 +1790,6 @@ In `CHANGELOG.md`, insert above `## [0.4.0-beta.1] - 2026-11-28`:
 ### Added
 
 - A Search tab in the bottom pane finds files and folders below the folder you are looking at. Type part of a name (case does not matter; `*` and `?` work as wildcards) and narrow the list by minimum size, file type, age or files and folders. Results are listed biggest first, up to 1,000, with the number of matches above them. Right-click, Delete, Shift+Delete and Copy as CSV work on the results as they do in Top files. Ctrl+F opens the tab and puts the cursor in the search box.
-
 ```
 
 - [ ] **Step 2: ROADMAP**
@@ -1776,7 +1809,6 @@ Spec: [Phase 6 — Search design](superpowers/specs/2026-11-29-phase-6-search-de
 - [ ] T6 Docs
 
 Not in this phase: regular expressions, matching on the full path, search history, filtering the tree in place, a separate export of search results. The next release after this phase is 1.0.0.
-
 ```
 
 - [ ] **Step 3: README**

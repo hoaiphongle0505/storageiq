@@ -154,7 +154,9 @@ test('Ctrl+F opens Search with the text box focused', async () => {
   await page.keyboard.press('Control+f')
   await expect(tab('Search')).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByRole('textbox', { name: 'Search by name' })).toBeFocused()
-  await expect(page.getByText('Type a name or choose a filter to search this folder.')).toBeVisible()
+  await expect(
+    page.getByText('Type a name or choose a filter to search this folder.'),
+  ).toBeVisible()
 })
 
 test('Search finds files and folders and deletes a result from the Search tab', async () => {

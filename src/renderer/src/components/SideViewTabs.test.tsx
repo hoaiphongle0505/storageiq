@@ -12,7 +12,10 @@ describe('<SideViewTabs />', () => {
   it('offers Treemap, Top files, Types, Age and Search as tabs of one tab list', () => {
     renderWithStores(<SideViewTabs />)
     expect(screen.getByRole('tablist', { name: 'Pane views' })).toBeInTheDocument()
-    expect(tabs().map((tab) => tab.textContent)).toEqual(['Treemap', 'Top files', 'Types',
+    expect(tabs().map((tab) => tab.textContent)).toEqual([
+      'Treemap',
+      'Top files',
+      'Types',
       'Age',
       'Search',
     ])

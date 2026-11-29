@@ -43,8 +43,13 @@ interface SearchCriteria {
   olderThanDays: 0 | 30 | 91 | 182 | 365 | 730 | 1826
   show: 'all' | 'files' | 'folders'
 }
-interface SearchRow extends TopFileRow { isFolder: boolean } // id is d<n> or f<n>
-interface SearchResult { rows: SearchRow[]; total: number }
+interface SearchRow extends TopFileRow {
+  isFolder: boolean
+} // id is d<n> or f<n>
+interface SearchResult {
+  rows: SearchRow[]
+  total: number
+}
 ```
 
 **Protocol and IPC:** a `search` request in [scanner-protocol.ts](../../../src/shared/scanner-protocol.ts), and a `side:search` channel in [ipc-contract.ts](../../../src/shared/ipc-contract.ts) plus preload, returning `SearchResult | null`. Main validates the criteria at the IPC boundary: text length, and every select value in its allowed set. Invalid criteria are rejected like other bad IPC input.

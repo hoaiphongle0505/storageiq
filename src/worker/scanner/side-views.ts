@@ -78,7 +78,7 @@ function topN(limit: number, value: (item: number) => number) {
     heap[j] = held
   }
   const siftUp = (from: number) => {
-    for (let i = from; i > 0; ) {
+    for (let i = from; i > 0;) {
       const parent = (i - 1) >> 1
       if (!worse(heap[i] as number, heap[parent] as number)) return
       swap(i, parent)
@@ -86,7 +86,7 @@ function topN(limit: number, value: (item: number) => number) {
     }
   }
   const siftDown = (from: number) => {
-    for (let i = from; ; ) {
+    for (let i = from; ;) {
       let lowest = i
       const left = 2 * i + 1
       const right = left + 1

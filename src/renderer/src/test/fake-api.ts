@@ -410,12 +410,10 @@ export function createFakeApi(overrides: Partial<StorageIQApi> = {}): FakeApi {
     getTopFiles: vi.fn(async (): Promise<TopFileRow[] | null> => TEST_TOP_FILES),
     getTypeBreakdown: vi.fn(async (): Promise<TypeRow[] | null> => TEST_TYPES),
     getAgeBreakdown: vi.fn(async (): Promise<AgeRow[] | null> => TEST_AGE),
-    searchNodes: vi.fn(
-      async (): Promise<SearchResult | null> => ({
-        rows: TEST_SEARCH_ROWS,
-        total: TEST_SEARCH_ROWS.length,
-      }),
-    ),
+    searchNodes: vi.fn(async (): Promise<SearchResult | null> => ({
+      rows: TEST_SEARCH_ROWS,
+      total: TEST_SEARCH_ROWS.length,
+    })),
     exportTree: vi.fn(async (): Promise<ExportResult> => ({
       status: 'done',
       rows: 3,
