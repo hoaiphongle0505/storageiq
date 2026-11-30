@@ -2,6 +2,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { DEFAULT_SETTINGS } from '@shared/app-settings'
 import type { ExportResult } from '@shared/ipc-contract'
 import { createFakeApi } from '../test/fake-api'
 import { renderWithStores } from '../test/render'
@@ -447,5 +448,30 @@ describe('<Ribbon /> Delete', () => {
     await act(() => workspace.getState().startScan('D:\\'))
     expect(command('Delete')).toHaveAttribute('aria-disabled', 'true')
     expect(command('Delete')).not.toHaveAttribute('disabled')
+  })
+})
+
+describe('<Ribbon /> in Vietnamese', () => {
+  const vietnamese = () =>
+    createFakeApi({
+      initialSettings: { settings: { ...DEFAULT_SETTINGS, language: 'vi' }, systemLocale: 'en-US' },
+    })
+
+  it('shows the tab names, the Scan group and the Select menu in Vietnamese', () => {
+    renderWithStores(<Ribbon onAbout={() => undefined} />, vietnamese())
+    for (const name of ['Tệp', 'Trang chủ', 'Quét', 'Xem', 'Tùy chọn', 'Trợ giúp']) {
+      expect(screen.getByRole('tab', { name })).toBeInTheDocument()
+    }
+    expect(screen.getByRole('button', { name: 'Dừng' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Chọn/ })).toBeInTheDocument()
+    expect(screen.getByRole('toolbar', { name: 'Lệnh trên tab Trang chủ' })).toBeInTheDocument()
+  })
+
+  it('names the Recycle Bin the way Windows does', () => {
+    renderWithStores(<Ribbon onAbout={() => undefined} />, vietnamese())
+    expect(screen.getByRole('button', { name: 'Xóa' })).toHaveAttribute(
+      'title',
+      'Chuyển các mục đã chọn vào Thùng rác (Delete)',
+    )
   })
 })

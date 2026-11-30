@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { formatBytes, formatCount, formatSize } from '../lib/format'
 import { IconWarning } from '../lib/icons'
+import { useT } from '../lib/use-t'
 import { selectionTotal } from '../lib/selection'
 import { rowIndexOf } from '../lib/tree-view-model'
 import { ANNOUNCE_INTERVAL_MS, useThrottledAnnouncement } from '../lib/use-throttled-announcement'
 import { useAppStore } from '../stores/app-store-context'
-import { EXPORTING_MESSAGE } from '../stores/workspace-store'
 import { useWorkspace } from '../stores/workspace-store-context'
 import { Dialog } from './Dialog'
 import { UnreadableList, unreadableSummary } from './UnreadableList'
@@ -22,6 +22,7 @@ function Divider() {
  * list, and the cluster size with the file system. Progress is announced at most every 5 s.
  */
 export function StatusBar() {
+  const t = useT()
   const phase = useWorkspace((s) => s.phase)
   const totals = useWorkspace((s) => s.totals)
   const errors = useWorkspace((s) => s.errors)
@@ -39,10 +40,10 @@ export function StatusBar() {
     phase === 'empty'
       ? ''
       : scanning
-        ? `${formatCount(totals.files)} files found so far.`
+        ? t.status.filesFoundSoFar(formatCount(totals.files))
         : phase === 'failed'
-          ? 'The scan stopped.'
-          : `Scan finished: ${formatCount(totals.files)} files.`
+          ? t.status.scanStopped
+          : t.status.scanFinished(formatCount(totals.files))
   const announced = useThrottledAnnouncement(progressText, ANNOUNCE_INTERVAL_MS)
 
   // Several rows: how many, and their total Size (rows inside a selected folder are not added
@@ -51,8 +52,8 @@ export function StatusBar() {
     if (selectedIds.size < 2) return ''
     const rows = rowIndexOf(lists)
     const { count, bytes, unknown } = selectionTotal(selectedIds, (id) => rows.get(id) ?? null)
-    return `${formatCount(count)} items selected, total size ${unknown > 0 ? 'at least ' : ''}${formatSize(bytes, unit)}`
-  }, [selectedIds, lists, unit])
+    return t.status.selected(formatCount(count), unknown > 0, formatSize(bytes, unit))
+  }, [selectedIds, lists, unit, t])
   const announcedSelection = useThrottledAnnouncement(selectionText, SELECTION_ANNOUNCE_INTERVAL_MS)
   const excluded = totals.errorCount
 
@@ -80,12 +81,12 @@ export function StatusBar() {
             />
           </span>
           <span>
-            Free space: {formatBytes(drive.freeBytes)} of {formatBytes(drive.totalBytes)}
+            {t.status.freeSpace(formatBytes(drive.freeBytes), formatBytes(drive.totalBytes))}
           </span>
         </span>
       )}
       {drive !== null && phase !== 'empty' && <Divider />}
-      {phase !== 'empty' && <span>{formatCount(totals.files)} files found</span>}
+      {phase !== 'empty' && <span>{t.status.filesFound(formatCount(totals.files))}</span>}
       {phase !== 'empty' && <Divider />}
       {phase !== 'empty' &&
         (excluded > 0 && phase !== 'scanning' ? (
@@ -95,19 +96,19 @@ export function StatusBar() {
             className="flex min-h-6 items-center gap-1 rounded-control px-1.5 text-ink underline underline-offset-2 transition-colors duration-[120ms] hover:bg-row-hover"
           >
             <IconWarning aria-hidden="true" focusable={false} />
-            {formatCount(excluded)} excluded
+            {t.status.excluded(formatCount(excluded))}
           </button>
         ) : (
-          <span>{formatCount(excluded)} excluded</span>
+          <span>{t.status.excluded(formatCount(excluded))}</span>
         ))}
       {exporting !== null && <Divider />}
-      {exporting !== null && <span>{EXPORTING_MESSAGE}</span>}
+      {exporting !== null && <span>{t.status.exporting}</span>}
       {selectionText !== '' && <Divider />}
       {selectionText !== '' && <span>{selectionText}</span>}
       {drive !== null && <Divider />}
       {drive !== null && (
         <span>
-          {formatCount(drive.clusterBytes)} bytes per cluster
+          {t.status.bytesPerCluster(formatCount(drive.clusterBytes))}
           {drive.fileSystem !== '' ? ` (${drive.fileSystem})` : ''}
         </span>
       )}

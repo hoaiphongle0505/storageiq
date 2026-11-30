@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { IconAbout } from '../lib/icons'
+import { renderWithStores as render } from '../test/render'
 import { RibbonButton } from './RibbonButton'
 
 describe('<RibbonButton />', () => {

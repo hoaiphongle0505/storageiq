@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { renderWithStores as render } from '../test/render'
 import { Splitter, SPLITTER_STEP } from './Splitter'
 
 describe('<Splitter />', () => {

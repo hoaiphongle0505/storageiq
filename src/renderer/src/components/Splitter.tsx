@@ -1,4 +1,5 @@
 import { type KeyboardEvent, type PointerEvent, useRef } from 'react'
+import { useT } from '../lib/use-t'
 
 export const SPLITTER_STEP = 16
 
@@ -17,6 +18,7 @@ export function Splitter({
   max: number
   onChange(value: number): void
 }) {
+  const t = useT()
   const drag = useRef<{ startY: number; startValue: number } | null>(null)
   const clamp = (next: number) => Math.max(min, Math.min(max, Math.round(next)))
 
@@ -53,7 +55,7 @@ export function Splitter({
     <div
       role="separator"
       aria-orientation="horizontal"
-      aria-label="Resize treemap"
+      aria-label={t.levels.resize}
       aria-valuenow={value}
       aria-valuemin={min}
       aria-valuemax={max}
