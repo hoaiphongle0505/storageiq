@@ -1,3 +1,5 @@
+import type { AppSettings, SettingChange } from './app-settings'
+import type { InitialSettings } from './initial-settings'
 import type {
   DriveDetails,
   DriveInfo,
@@ -230,6 +232,8 @@ export interface IpcContract {
   'options:get-auto-update': { args: []; result: boolean }
   'options:set-auto-update': { args: [enabled: boolean]; result: boolean }
   'launch:take-request': { args: []; result: LaunchRequest | null }
+  'settings:get': { args: []; result: AppSettings }
+  'settings:set': { args: [change: SettingChange]; result: AppSettings }
 }
 
 export type IpcChannel = keyof IpcContract
@@ -383,6 +387,11 @@ export interface StorageIQApi {
   /** What Windows has for the two Options switches (read from the registry on every call). */
   getOptionsState(): Promise<OptionsState>
   /** Whether StorageIQ checks for updates by itself (on by default). */
+  /** The settings and the Windows UI language as main read them before the window loaded. */
+  readonly initialSettings: InitialSettings
+  getSettings(): Promise<AppSettings>
+  /** Saves one setting; resolves with the settings now in effect (the old ones when saving failed). */
+  setSetting(change: SettingChange): Promise<AppSettings>
   getAutoUpdate(): Promise<boolean>
   /** Turns the automatic check on or off; resolves with the value now in effect. */
   setAutoUpdate(enabled: boolean): Promise<boolean>

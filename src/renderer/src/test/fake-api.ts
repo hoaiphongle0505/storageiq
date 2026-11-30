@@ -1,4 +1,5 @@
 import { vi } from 'vitest'
+import { type AppSettings, DEFAULT_SETTINGS, type SettingChange } from '@shared/app-settings'
 import type {
   AppInfo,
   ChangelogEntry,
@@ -445,6 +446,12 @@ export function createFakeApi(overrides: Partial<StorageIQApi> = {}): FakeApi {
     openLink: vi.fn(async () => undefined),
     getWhatsNewDue: vi.fn(async () => null),
     markWhatsNewSeen: vi.fn(async () => undefined),
+    initialSettings: { settings: DEFAULT_SETTINGS, systemLocale: 'en-US' },
+    getSettings: vi.fn(async (): Promise<AppSettings> => DEFAULT_SETTINGS),
+    setSetting: vi.fn(async (change: SettingChange): Promise<AppSettings> => ({
+      ...DEFAULT_SETTINGS,
+      [change.key]: change.value,
+    })),
     getAutoUpdate: vi.fn(async () => true),
     setAutoUpdate: vi.fn(async (enabled: boolean) => enabled),
     getOptionsState: vi.fn(async (): Promise<OptionsState> => TEST_OPTIONS_STATE),

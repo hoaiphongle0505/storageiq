@@ -48,6 +48,8 @@ import { findScanArgument, parseSecondInstanceData } from './launch/launch-args'
 import { createLaunchCoordinator } from './launch/launch-coordinator'
 import { watchRendererLifecycle } from './launch/renderer-lifecycle'
 import { createAppSettingsStore } from './options/app-settings-store'
+import { createSettingsService } from './options/settings-service'
+import { createSettingsHandlers } from './ipc/settings-handlers'
 import { createOptionsService } from './options/options-service'
 import { createWinRegistry } from './registry/win-registry'
 import { createRecentScans, listPlaces, RECENT_SCANS_FILE } from './places/places'
@@ -473,17 +475,17 @@ if (process.argv.includes(SELF_TEST_FLAG)) {
     .then(async () => {
       app.setAppUserModelId(APP_USER_MODEL_ID)
       // StorageIQ's own settings (userData/settings.json). Read now, answered from memory after.
-      const appSettings = createAppSettingsStore({
-        filePath: path.join(app.getPath('userData'), 'settings.json'),
-        readFile: (file) => readFile(file, 'utf8'),
-        writeFile: (file, text) => writeFile(file, text, 'utf8'),
-        rename,
+      const settings = createSettingsService({
+        store: createAppSettingsStore({
+          filePath: path.join(app.getPath('userData'), 'settings.json'),
+          readFile: (file) => readFile(file, 'utf8'),
+          writeFile: (file, text) => writeFile(file, text, 'utf8'),
+          rename,
+          log: (message, error) => console.warn(message, error),
+        }),
         log: (message, error) => console.warn(message, error),
       })
-      let autoUpdate = true
-      const autoUpdateLoaded = appSettings.readAutoUpdate().then((value) => {
-        autoUpdate = value
-      })
+      await settings.load() // before the window: the preload hands these to the first paint
       if (app.isPackaged) {
         Menu.setApplicationMenu(null)
       }
@@ -546,13 +548,11 @@ if (process.argv.includes(SELF_TEST_FLAG)) {
           log: (message, error) => console.warn(message, error),
         }),
         ...createOptionsHandlers(options, {
-          get: () => autoUpdate,
-          set: async (enabled) => {
-            autoUpdate = enabled
-            await appSettings.writeAutoUpdate(enabled)
-            return autoUpdate
-          },
+          get: () => settings.get().autoUpdate,
+          set: async (enabled) =>
+            (await settings.set({ key: 'autoUpdate', value: enabled })).autoUpdate,
         }),
+        ...createSettingsHandlers(settings),
         ...createLaunchHandlers(launch),
         ...createScanHandlers({
           scanService,
@@ -641,6 +641,10 @@ if (process.argv.includes(SELF_TEST_FLAG)) {
         rendererRoot,
         devServerUrl,
         iconPath: devIconPath,
+        initialSettings: {
+          settings: settings.get(),
+          systemLocale: app.getPreferredSystemLanguages()[0] ?? app.getLocale(),
+        },
         isQuitting: () => quitting,
         onRendererReload: () => scanService.cancelActive(),
       })
@@ -653,10 +657,9 @@ if (process.argv.includes(SELF_TEST_FLAG)) {
       // The install folder may have changed (update, moved app): point the menu at this exe.
       if (app.isPackaged) options.repairExplorerMenu()
 
-      await autoUpdateLoaded
       updater = createUpdater({
         autoUpdater,
-        autoCheck: () => autoUpdate,
+        autoCheck: () => settings.get().autoUpdate,
         isPackaged: app.isPackaged,
         selfTest: process.argv.includes(SELF_TEST_FLAG),
         version: app.getVersion(),

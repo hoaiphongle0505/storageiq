@@ -1,3 +1,4 @@
+import { parseSettingChange, type SettingChange } from '@shared/app-settings'
 import { type AboutLink, MAX_CLIPBOARD_TEXT } from '@shared/ipc-contract'
 import { EXPORT_FORMATS, type ExportFormat } from '@shared/scanner-protocol'
 import { parseSearchCriteria } from '@shared/search-criteria'
@@ -290,4 +291,12 @@ export function aboutLinkArg(args: readonly unknown[]): [AboutLink] {
     throw new InvalidIpcArgumentsError('expected a known link')
   }
   return [value as AboutLink]
+}
+
+/** `parseArgs` for `settings:set`: exactly one `{ key, value }` with a known key and an allowed value. */
+export function settingChangeArgs(args: readonly unknown[]): [SettingChange] {
+  expectCount(args, 1)
+  const change = parseSettingChange(args[0])
+  if (change === null) throw new InvalidIpcArgumentsError('not a valid setting change')
+  return [change]
 }

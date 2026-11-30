@@ -6,6 +6,8 @@ export const WINDOW_BACKGROUND = { light: '#f5f3ef', dark: '#151a21' } as const
 export function createMainWindowOptions(input: {
   preloadPath: string
   dark: boolean
+  /** `--storageiq-initial=…`: the settings the preload hands to the first paint. */
+  initialSettingsArg: string
   /** The window icon for unpackaged runs; a packaged build uses the icon embedded in the exe. */
   iconPath?: string
 }): BrowserWindowConstructorOptions {
@@ -28,6 +30,7 @@ export function createMainWindowOptions(input: {
       webviewTag: false,
       nodeIntegrationInSubFrames: false,
       spellcheck: false,
+      additionalArguments: [input.initialSettingsArg],
     },
   }
 }

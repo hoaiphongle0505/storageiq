@@ -1,5 +1,6 @@
 import type { IpcMainInvokeEvent } from 'electron'
 import { describe, expect, it, vi } from 'vitest'
+import { DEFAULT_SETTINGS } from '@shared/app-settings'
 import type { AppInfo } from '@shared/ipc-contract'
 import {
   childrenArgs,
@@ -16,6 +17,7 @@ import {
   oneBoolean,
   oneString,
   scanNodeArgs,
+  settingChangeArgs,
   scanNodesArgs,
   exportArgs,
   searchArgs,
@@ -103,6 +105,8 @@ function createHandlers(overrides: Partial<IpcHandlerMap> = {}): IpcHandlerMap {
     'options:get-auto-update': { parseArgs: noArgs, handle: () => true },
     'options:set-auto-update': { parseArgs: oneBoolean, handle: () => false },
     'launch:take-request': { parseArgs: noArgs, handle: () => null },
+    'settings:get': { parseArgs: noArgs, handle: () => DEFAULT_SETTINGS },
+    'settings:set': { parseArgs: settingChangeArgs, handle: () => DEFAULT_SETTINGS },
     'shell:open-in-explorer': { parseArgs: scanNodeArgs, handle: () => undefined },
     'shell:context-menu': { parseArgs: contextMenuArgs, handle: () => ({ kind: 'dismissed' }) },
     'shell:delete': { parseArgs: deleteArgs, handle: () => ({ kind: 'dismissed' }) },
@@ -171,6 +175,8 @@ describe('registerIpcHandlers', () => {
       'places:list',
       'scan:cancel',
       'scan:start',
+      'settings:get',
+      'settings:set',
       'shell:context-menu',
       'shell:delete',
       'shell:open-in-explorer',
