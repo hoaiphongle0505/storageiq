@@ -43,6 +43,9 @@ import {
   type TypeRow,
 } from '@shared/tree-types'
 import { EMPTY_SEARCH } from '@shared/search-criteria'
+import type { AppSettings, SettingChange } from '@shared/app-settings'
+import { type Language, resolveLanguage } from '@shared/i18n'
+import { applyDocumentSettings } from '../lib/apply-settings'
 import { formatCount, type SizeUnit } from '../lib/format'
 import { dropDescendants, type Selection, single } from '../lib/selection'
 import {
@@ -141,6 +144,12 @@ export function driveRootOf(target: string): string | null {
 }
 
 export interface WorkspaceState {
+  /** StorageIQ's settings as main has them (initially the preload's `initialSettings`). */
+  settings: AppSettings
+  /** The interface language in effect (`settings.language`, with `system` resolved). */
+  language: Language
+  /** Saves one setting; true when it is now in effect. */
+  changeSetting(change: SettingChange): Promise<boolean>
   phase: ScanPhase
   /** The drive or folder being scanned, or scanned last. */
   target: string | null
@@ -373,6 +382,11 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
     }
   }
 
+  const initial = api.initialSettings
+  const systemLocale = initial.systemLocale
+  const languageOf = (settings: AppSettings) => resolveLanguage(settings.language, systemLocale)
+  applyDocumentSettings(initial.settings, languageOf(initial.settings))
+
   const store = createStore<WorkspaceState>()((set, get) => {
     const fail = (error: unknown) => set({ banner: { tone: 'error', message: actionError(error) } })
 
@@ -504,6 +518,20 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
     }
 
     return {
+      settings: initial.settings,
+      language: languageOf(initial.settings),
+      async changeSetting(change) {
+        let saved: AppSettings
+        try {
+          saved = await api.setSetting(change)
+        } catch {
+          return false
+        }
+        const language = languageOf(saved)
+        applyDocumentSettings(saved, language)
+        set({ settings: saved, language })
+        return saved[change.key] === change.value
+      },
       phase: 'empty',
       target: null,
       scanId: null,

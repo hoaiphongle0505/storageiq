@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { DEFAULT_SETTINGS } from '@shared/app-settings'
 import type { DriveDetails, ScanStartResult } from '@shared/scan-types'
 import type { ContextMenuOutcome, UpdateState } from '@shared/ipc-contract'
 import { createFakeApi, TEST_DRIVE_DETAILS, TEST_DRIVES, TEST_PLACES } from '../test/fake-api'
@@ -1083,5 +1084,45 @@ describe('multi-select', () => {
       await expect(store.getState().changeExplorerMenu(true)).resolves.toBeNull()
       await expect(store.getState().changeRunAsAdmin(true)).resolves.toBeNull()
     })
+  })
+})
+
+describe('settings and language', () => {
+  it('starts from the bridge initialSettings, resolving the system language', () => {
+    const api = createFakeApi({
+      initialSettings: {
+        settings: { ...DEFAULT_SETTINGS, theme: 'dark' },
+        systemLocale: 'vi-VN',
+      },
+    })
+    const store = createWorkspaceStore(api)
+    expect(store.getState().settings.theme).toBe('dark')
+    expect(store.getState().language).toBe('vi')
+  })
+
+  it('changeSetting saves through the bridge and updates the language', async () => {
+    const api = createFakeApi()
+    const store = createWorkspaceStore(api)
+    expect(store.getState().language).toBe('en')
+    await expect(store.getState().changeSetting({ key: 'language', value: 'vi' })).resolves.toBe(
+      true,
+    )
+    expect(api.setSetting).toHaveBeenCalledWith({ key: 'language', value: 'vi' })
+    expect(store.getState().language).toBe('vi')
+    expect(store.getState().settings.language).toBe('vi')
+  })
+
+  it('a save that main refused or a bridge failure leaves the settings alone', async () => {
+    const refusing = createFakeApi({ setSetting: vi.fn(async () => DEFAULT_SETTINGS) })
+    const a = createWorkspaceStore(refusing)
+    await expect(a.getState().changeSetting({ key: 'theme', value: 'dark' })).resolves.toBe(false)
+    expect(a.getState().settings.theme).toBe('system')
+    const failing = createFakeApi({
+      setSetting: vi.fn(async () => {
+        throw new Error('x')
+      }),
+    })
+    const b = createWorkspaceStore(failing)
+    await expect(b.getState().changeSetting({ key: 'theme', value: 'dark' })).resolves.toBe(false)
   })
 })

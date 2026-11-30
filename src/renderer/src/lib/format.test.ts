@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import {
+  activeMessages,
   filesRowName,
   formatBytes,
   formatCount,
@@ -11,6 +12,7 @@ import {
   middleTruncate,
   percentOf,
   rowName,
+  setFormatLanguage,
   shareOfParent,
 } from './format'
 
@@ -120,5 +122,28 @@ describe('middleTruncate', () => {
     expect(text).toHaveLength(15)
     expect(text.startsWith('C:\\a-v')).toBe(true)
     expect(text.endsWith('le.txt')).toBe(true)
+  })
+})
+
+describe('Vietnamese formats', () => {
+  afterEach(() => setFormatLanguage('en'))
+
+  it('uses vi-VN grouping, decimals and dates', () => {
+    setFormatLanguage('vi')
+    expect(formatCount(2_024_136)).toBe('2.024.136')
+    expect(formatBytes(1536)).toBe('1,5 KB')
+    expect(formatBytes(0)).toBe('0 byte')
+    expect(formatBytes(1)).toBe('1 byte')
+    expect(formatShare(0.599)).toBe('59,9%')
+    expect(formatDate(Date.UTC(2026, 10, 30, 12))).toBe('30/11/2026')
+    expect(filesRowName(3)).toBe('[3 tệp]')
+    expect(activeMessages().fmt.oneByte).toBe('1 byte')
+  })
+
+  it('goes back to en-US', () => {
+    setFormatLanguage('vi')
+    setFormatLanguage('en')
+    expect(formatCount(2_024_136)).toBe('2,024,136')
+    expect(formatDate(Date.UTC(2026, 10, 30, 12))).toBe('11/30/2026')
   })
 })
