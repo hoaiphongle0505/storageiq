@@ -8,6 +8,7 @@ import type {
   ScanVolume,
 } from '@shared/scanner-protocol'
 import { EXPORT_FORMATS, MAX_PATH_QUERY_IDS, type ExportFormat } from '@shared/scanner-protocol'
+import { LANGUAGES, type Language } from '@shared/i18n'
 import { parseSearchCriteria } from '@shared/search-criteria'
 import { SIZE_MODES, SORT_KEYS, type SizeMode, type SortKey } from '@shared/tree-types'
 import {
@@ -143,7 +144,10 @@ function parseQuery(value: unknown): ScannerQuery | null {
       const { format, filePath } = value
       if (!str(nodeId) || !EXPORT_FORMATS.includes(format as ExportFormat)) return null
       if (!str(filePath) || !path.isAbsolute(filePath)) return null
-      return { kind: 'export', scanId, nodeId, format: format as ExportFormat, filePath }
+      const language = LANGUAGES.some((l) => l.code === value['language'])
+        ? (value['language'] as Language)
+        : 'en'
+      return { kind: 'export', scanId, nodeId, format: format as ExportFormat, filePath, language }
     }
     case 'paths': {
       const ids = value['nodeIds']
@@ -315,7 +319,15 @@ export function createScannerHost(deps: ScannerHostDeps): ScannerHost {
       case 'search':
         return sideViews.search(query.nodeId, query.mode, query.criteria)
       case 'export':
-        return exportTree(store, sideViews, query.nodeId, query.format, query.filePath)
+        return exportTree(
+          store,
+          sideViews,
+          query.nodeId,
+          query.format,
+          query.filePath,
+          undefined,
+          query.language,
+        )
       case 'totals':
         return store.totals()
     }

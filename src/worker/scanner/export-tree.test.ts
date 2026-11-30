@@ -192,3 +192,23 @@ describe('exportTree to Excel', () => {
     expect(() => readFileSync(file)).toThrow()
   })
 })
+
+describe('export in Vietnamese', () => {
+  it('writes the CSV header in Vietnamese and keeps the values', async () => {
+    const { store, views } = sample()
+    const file = path.join(dir, 'vi.csv')
+    await exportTree(store, views, 'd0', 'csv', file, undefined, 'vi')
+    const text = readFileSync(file, 'utf8')
+    expect(text.startsWith('﻿Đường dẫn,Tên,Loại,Phần mở rộng,Kích thước (byte),')).toBe(true)
+    expect(text).toContain(',File,mp4,3000,')
+  })
+
+  it('names the Excel sheets in Vietnamese', async () => {
+    const { store, views } = sample()
+    const file = path.join(dir, 'vi.xlsx')
+    await exportTree(store, views, 'd0', 'xlsx', file, undefined, 'vi')
+    expect(unzip(readFileSync(file)).get('xl/workbook.xml')).toMatch(
+      /name="Cây".*name="Tệp lớn nhất".*name="Loại tệp".*name="Độ tuổi"/,
+    )
+  })
+})

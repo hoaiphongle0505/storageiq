@@ -8,6 +8,7 @@ import {
   exportFileName,
   type ExportHandlerDeps,
 } from './export-handlers'
+import { setMainLanguage } from '../i18n'
 import { InvalidIpcArgumentsError } from './parse-args'
 import { fakeTreeService, SCAN } from './test/fake-tree-service'
 import { NOT_IN_SCAN_MESSAGE, SCAN_RUNNING_MESSAGE } from './tree-handlers'
@@ -90,8 +91,24 @@ describe('export:run', () => {
         nodeId: 'd1',
         format: 'csv',
         filePath: 'C:\\Out\\Photos - StorageIQ.csv',
+        language: 'en',
       },
     ])
+  })
+
+  it('sends the active language to the scanner and titles the dialog in it', async () => {
+    setMainLanguage('vi')
+    try {
+      const { handlers, exportQueries, showSaveDialog } = setup()
+      await handlers['export:run'].handle(event, SCAN, 'd1', 'csv')
+      expect(exportQueries[0]).toMatchObject({ language: 'vi' })
+      expect(showSaveDialog).toHaveBeenCalledWith(
+        window,
+        expect.objectContaining({ title: 'Xuất ra CSV' }),
+      )
+    } finally {
+      setMainLanguage('en')
+    }
   })
 
   it('offers an Excel filter and name for xlsx', async () => {

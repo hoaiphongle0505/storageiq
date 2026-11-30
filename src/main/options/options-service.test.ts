@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { setMainLanguage } from '../i18n'
 import { createFakeRegistry } from '../registry/fake-registry'
 import { enableExplorerMenu, EXPLORER_KEY_ROOTS, explorerCommand } from './explorer-menu'
 import { createOptionsService } from './options-service'
@@ -114,5 +115,26 @@ describe('createOptionsService', () => {
     expect(service.setRunAsAdmin(false).state.runAsAdmin).toBe(false)
     registry.seed('HKLM', LAYERS_KEY, EXE, '~ RUNASADMIN')
     expect(service.getState()).toMatchObject({ runAsAdmin: true, runAsAdminLocked: true })
+  })
+})
+
+describe('relabelExplorerMenu', () => {
+  afterEach(() => setMainLanguage('en'))
+
+  it('rewrites the installed verb in the active language', () => {
+    const { registry, service } = setup()
+    enableExplorerMenu(registry, EXE)
+    setMainLanguage('vi')
+    service.relabelExplorerMenu()
+    for (const root of EXPLORER_KEY_ROOTS) {
+      expect(registry.getString('HKCU', root, 'MUIVerb')).toBe('Quét bằng StorageIQ')
+    }
+  })
+
+  it('an unpackaged service does not touch the registry', () => {
+    const { registry, service } = setup({ isPackaged: false })
+    setMainLanguage('vi')
+    service.relabelExplorerMenu()
+    expect(registry.writes).toEqual([])
   })
 })

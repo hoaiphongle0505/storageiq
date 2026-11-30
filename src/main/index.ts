@@ -50,6 +50,9 @@ import { watchRendererLifecycle } from './launch/renderer-lifecycle'
 import { createAppSettingsStore } from './options/app-settings-store'
 import { createSettingsService } from './options/settings-service'
 import { createSettingsHandlers } from './ipc/settings-handlers'
+import { resolveLanguage } from '@shared/i18n'
+import { mainMessages, setMainLanguage } from './i18n'
+import { createSettingsEffects } from './options/settings-effects'
 import { createOptionsService } from './options/options-service'
 import { createWinRegistry } from './registry/win-registry'
 import { createRecentScans, listPlaces, RECENT_SCANS_FILE } from './places/places'
@@ -365,7 +368,7 @@ function focusMainWindow(): void {
 }
 
 function reportStartupError(error: unknown): void {
-  dialog.showErrorBox('StorageIQ could not start', String(error))
+  dialog.showErrorBox(mainMessages().main.startFailedTitle, String(error))
   app.quit()
 }
 
@@ -474,6 +477,13 @@ if (process.argv.includes(SELF_TEST_FLAG)) {
     .whenReady()
     .then(async () => {
       app.setAppUserModelId(APP_USER_MODEL_ID)
+      const options = createOptionsService({
+        registry: createWinRegistry(),
+        exePath: process.execPath,
+        isPackaged: app.isPackaged,
+        warn: (message, error) => console.warn(message, error),
+      })
+      const systemLocale = app.getPreferredSystemLanguages()[0] ?? app.getLocale()
       // StorageIQ's own settings (userData/settings.json). Read now, answered from memory after.
       const settings = createSettingsService({
         store: createAppSettingsStore({
@@ -484,8 +494,14 @@ if (process.argv.includes(SELF_TEST_FLAG)) {
           log: (message, error) => console.warn(message, error),
         }),
         log: (message, error) => console.warn(message, error),
+        apply: createSettingsEffects({
+          systemLocale,
+          setLanguage: setMainLanguage,
+          relabelExplorerMenu: () => options.relabelExplorerMenu(),
+        }),
       })
       await settings.load() // before the window: the preload hands these to the first paint
+      setMainLanguage(resolveLanguage(settings.get().language, systemLocale))
       if (app.isPackaged) {
         Menu.setApplicationMenu(null)
       }
@@ -517,12 +533,6 @@ if (process.argv.includes(SELF_TEST_FLAG)) {
             ),
           recent,
         })
-      const options = createOptionsService({
-        registry: createWinRegistry(),
-        exePath: process.execPath,
-        isPackaged: app.isPackaged,
-        warn: (message, error) => console.warn(message, error),
-      })
       const refreshFolder = createFolderRefresher(scanService, sendEvent, volumeFor)
 
       const handlers = {
@@ -648,7 +658,7 @@ if (process.argv.includes(SELF_TEST_FLAG)) {
         iconPath: devIconPath,
         initialSettings: {
           settings: settings.get(),
-          systemLocale: app.getPreferredSystemLanguages()[0] ?? app.getLocale(),
+          systemLocale,
         },
         isQuitting: () => quitting,
         onRendererReload: () => scanService.cancelActive(),
@@ -660,7 +670,10 @@ if (process.argv.includes(SELF_TEST_FLAG)) {
       watchRendererLifecycle(mainWindow.webContents, () => launch.rendererGone())
       void launch.handleArgv(process.argv)
       // The install folder may have changed (update, moved app): point the menu at this exe.
-      if (app.isPackaged) options.repairExplorerMenu()
+      if (app.isPackaged) {
+        options.repairExplorerMenu()
+        options.relabelExplorerMenu() // a language chosen earlier
+      }
 
       updater = createUpdater({
         autoUpdater,

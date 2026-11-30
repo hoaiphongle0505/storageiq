@@ -375,7 +375,14 @@ describe('createScannerHost', () => {
     const dir = mkdtempSync(path.join(os.tmpdir(), 'storageiq-host-export-'))
     try {
       const filePath = path.join(dir, 'out.csv')
-      const query = { kind: 'export', scanId: 's1', nodeId: 'd0', format: 'csv', filePath } as const
+      const query = {
+        kind: 'export',
+        scanId: 's1',
+        nodeId: 'd0',
+        format: 'csv',
+        filePath,
+        language: 'en',
+      } as const
       expect(await t.query(query)).toEqual({ rows: 6, truncated: false })
       expect(readFileSync(filePath, 'utf8').split('\r\n')).toHaveLength(1 + 6 + 1)
       expect(await t.query({ ...query, nodeId: 'd99' })).toBeNull()
@@ -413,6 +420,7 @@ describe('createScannerHost', () => {
         nodeId: 'd0',
         format: 'csv',
         filePath,
+        language: 'en',
       })
       const refreshed = t.query({ kind: 'refresh', scanId: 's1', nodeId: photosId })
       expect(await exported).toEqual({ rows: 6, truncated: false })

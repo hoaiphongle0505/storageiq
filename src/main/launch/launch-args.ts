@@ -1,5 +1,7 @@
 import path from 'node:path'
+import { en } from '@shared/i18n/en'
 import type { LaunchRequest } from '@shared/ipc-contract'
+import { mainMessages } from '../i18n'
 import { DRIVE_ABSOLUTE, isNetworkRoot } from '../ipc/scan-handlers'
 
 export const SCAN_FLAG = '--scan'
@@ -7,10 +9,10 @@ export const MAX_LAUNCH_PATH_CHARS = 1024
 
 export type LaunchStat = (path: string) => Promise<{ isDirectory(): boolean }>
 
-const MESSAGE_INVALID = 'That path is too long or not a valid location.'
-const MESSAGE_NETWORK = 'StorageIQ scans local folders and drives. Network paths are not supported.'
-const MESSAGE_RELATIVE = 'Choose a full path such as C:\\Folder.'
-const MESSAGE_NOT_FOUND = 'That folder could not be found.'
+export const MESSAGE_INVALID = en.main.launchInvalid
+export const MESSAGE_NETWORK = en.main.launchNetwork
+export const MESSAGE_RELATIVE = en.main.launchRelative
+export const MESSAGE_NOT_FOUND = en.main.launchNotFound
 
 /**
  * `"C:\"` reaches Chromium's argv as `C:"` (the `\"` is an escaped quote), swallowing later
@@ -74,16 +76,16 @@ export async function resolveLaunchRequest(
   if (value === null) return null
   const invalid = (message: string): LaunchRequest => ({ kind: 'invalid', message })
   if (value.length < 3 || value.length > MAX_LAUNCH_PATH_CHARS || CONTROL_CHARS.test(value)) {
-    return invalid(MESSAGE_INVALID)
+    return invalid(mainMessages().main.launchInvalid)
   }
-  if (isNetworkRoot(value)) return invalid(MESSAGE_NETWORK)
-  if (!DRIVE_ABSOLUTE.test(value)) return invalid(MESSAGE_RELATIVE)
+  if (isNetworkRoot(value)) return invalid(mainMessages().main.launchNetwork)
+  if (!DRIVE_ABSOLUTE.test(value)) return invalid(mainMessages().main.launchRelative)
   let isDirectory: boolean
   try {
     isDirectory = (await stat(value)).isDirectory()
   } catch {
     isDirectory = false
   }
-  if (!isDirectory) return invalid(MESSAGE_NOT_FOUND)
+  if (!isDirectory) return invalid(mainMessages().main.launchNotFound)
   return { kind: 'scan', path: path.win32.normalize(value) }
 }

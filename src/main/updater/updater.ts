@@ -1,4 +1,5 @@
 import type { ReleaseNotes, UpdateState } from '@shared/ipc-contract'
+import { mainMessages } from '../i18n'
 import { htmlToPlainText } from '../about/release-notes'
 
 /** First update check after start, so the check never competes with startup work. */
@@ -7,10 +8,6 @@ export const UPDATE_FIRST_CHECK_DELAY_MS = 10_000
 export const UPDATE_CHECK_INTERVAL_MS = 21_600_000
 /** A check that has not answered after this long is treated as failed. */
 export const UPDATE_CHECK_TIMEOUT_MS = 60_000
-
-const CHECK_ERROR = 'Could not check for updates. Check your connection and try again.'
-const DOWNLOAD_ERROR = 'Could not download the update. Try again.'
-const UNAVAILABLE = 'Updates are available in the installed app.'
 
 /** The part of electron-updater's `autoUpdater` that StorageIQ uses (lets tests fake it). */
 export interface UpdaterLike {
@@ -108,9 +105,13 @@ export function createUpdater(deps: UpdaterDeps): Updater {
     deps.log('Update failed', error)
     if (state.kind === 'checking') {
       clearTimeoutGuard()
-      setState(manual ? { kind: 'error', message: CHECK_ERROR, during: 'check' } : { kind: 'idle' })
+      setState(
+        manual
+          ? { kind: 'error', message: mainMessages().main.checkError, during: 'check' }
+          : { kind: 'idle' },
+      )
     } else if (state.kind === 'downloading') {
-      setState({ kind: 'error', message: DOWNLOAD_ERROR, during: 'download' })
+      setState({ kind: 'error', message: mainMessages().main.downloadError, during: 'download' })
     }
   }
 
@@ -176,7 +177,7 @@ export function createUpdater(deps: UpdaterDeps): Updater {
 
     checkNow() {
       if (!deps.isPackaged || deps.selfTest) {
-        setState({ kind: 'unavailable', message: UNAVAILABLE })
+        setState({ kind: 'unavailable', message: mainMessages().main.updatesUnavailable })
         return state
       }
       if (state.kind === 'checking') {

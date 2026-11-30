@@ -1,16 +1,18 @@
+import { en } from '@shared/i18n/en'
 import type { OptionsChangeResult, OptionsState } from '@shared/ipc-contract'
+import { mainMessages } from '../i18n'
 import type { RegistryAdapter } from '../registry/registry-adapter'
 import {
   disableExplorerMenu,
   enableExplorerMenu,
   explorerMenuState,
   explorerMenuTraces,
+  relabelExplorerMenu,
 } from './explorer-menu'
 import { disableRunAsAdmin, enableRunAsAdmin, readRunAsAdmin } from './run-as-admin'
 
-export const UNAVAILABLE_MESSAGE = 'Available in the installed app'
-export const CHANGE_REFUSED_MESSAGE =
-  'Windows did not allow that change. Your settings are unchanged.'
+export const UNAVAILABLE_MESSAGE = en.main.optionsUnavailable
+export const CHANGE_REFUSED_MESSAGE = en.main.optionsChangeRefused
 
 export interface OptionsService {
   getState(): OptionsState
@@ -18,6 +20,8 @@ export interface OptionsService {
   setRunAsAdmin(enabled: boolean): OptionsChangeResult
   /** Startup: when the menu is on but a key is missing or points at another exe, rewrite all three. Never throws. */
   repairExplorerMenu(): void
+  /** After a language change: rewrites the label of an installed verb; never throws. */
+  relabelExplorerMenu(): void
 }
 
 const UNAVAILABLE: OptionsState = {
@@ -61,12 +65,12 @@ export function createOptionsService(deps: {
   }
 
   const change = (apply: () => void): OptionsChangeResult => {
-    if (!available) return { state: UNAVAILABLE, error: UNAVAILABLE_MESSAGE }
+    if (!available) return { state: UNAVAILABLE, error: mainMessages().main.optionsUnavailable }
     try {
       apply()
     } catch (error) {
       deps.warn('StorageIQ could not change a Windows option', error)
-      return { state: safeState(), error: CHANGE_REFUSED_MESSAGE }
+      return { state: safeState(), error: mainMessages().main.optionsChangeRefused }
     }
     return { state: safeState(), error: null }
   }
@@ -75,7 +79,7 @@ export function createOptionsService(deps: {
     getState: safeState,
     setExplorerMenu: (enabled) =>
       change(() => {
-        if (enabled) enableExplorerMenu(registry, exePath)
+        if (enabled) enableExplorerMenu(registry, exePath, mainMessages().main.explorerVerb)
         else disableExplorerMenu(registry)
       }),
     setRunAsAdmin: (enabled) =>
@@ -87,10 +91,18 @@ export function createOptionsService(deps: {
       if (!available) return
       try {
         if (explorerMenuTraces(registry) && !explorerMenuState(registry, exePath)) {
-          enableExplorerMenu(registry, exePath)
+          enableExplorerMenu(registry, exePath, mainMessages().main.explorerVerb)
         }
       } catch (error) {
         deps.warn('StorageIQ could not repair its Explorer menu entry', error)
+      }
+    },
+    relabelExplorerMenu() {
+      if (!available) return
+      try {
+        relabelExplorerMenu(registry, mainMessages().main.explorerVerb)
+      } catch (error) {
+        deps.warn('StorageIQ could not relabel its Explorer menu entry', error)
       }
     },
   }

@@ -1,3 +1,4 @@
+import type { Language } from './i18n'
 import type { ScanDone, ScanFailed, ScanProgress } from './scan-types'
 import type {
   AgeRow,
@@ -68,7 +69,14 @@ export type ScannerQuery =
   /** Files and folders below a folder that match the criteria, biggest first (see `rankByOf`). */
   | { kind: 'search'; scanId: string; nodeId: NodeId; mode: SizeMode; criteria: SearchCriteria }
   /** Writes the whole tree below a folder to `filePath` (main's save dialog chose it). */
-  | { kind: 'export'; scanId: string; nodeId: NodeId; format: ExportFormat; filePath: string }
+  | {
+      kind: 'export'
+      scanId: string
+      nodeId: NodeId
+      format: ExportFormat
+      filePath: string
+      language: Language
+    }
   | { kind: 'refresh'; scanId: string; nodeId: NodeId }
   | { kind: 'totals'; scanId: string }
 

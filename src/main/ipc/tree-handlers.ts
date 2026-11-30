@@ -1,5 +1,7 @@
 import { type NodeId, ROOT_NODE_ID, type TreeNodeDetails } from '@shared/tree-types'
+import { en } from '@shared/i18n/en'
 import type { ScanVolume } from '@shared/scanner-protocol'
+import { mainMessages } from '../i18n'
 import type { ScanService } from '../scan/scan-service'
 import {
   childrenArgs,
@@ -26,8 +28,16 @@ export type TreeHandlers = Pick<
   | 'side:age'
 >
 
-export const NOT_IN_SCAN_MESSAGE = 'That item is not part of the current scan.'
-export const SCAN_RUNNING_MESSAGE = 'Wait for the scan to finish, then try again.'
+export const NOT_IN_SCAN_MESSAGE = en.main.notInScan
+export const SCAN_RUNNING_MESSAGE = en.main.scanRunning
+
+/** The item is not in the current scan; the message follows the active language. */
+export class NotInScanError extends Error {
+  constructor() {
+    super(mainMessages().main.notInScan)
+    this.name = 'NotInScanError'
+  }
+}
 
 export type TreeScanService = Pick<ScanService, 'query' | 'currentScan' | 'isScanning' | 'start'>
 
@@ -40,7 +50,7 @@ export async function resolveScanNode(
   scanId: string,
   nodeId: NodeId,
 ): Promise<TreeNodeDetails> {
-  if (scanService.currentScan()?.scanId !== scanId) throw new Error(NOT_IN_SCAN_MESSAGE)
+  if (scanService.currentScan()?.scanId !== scanId) throw new NotInScanError()
   const details = await scanService.query({
     kind: 'node',
     scanId,
@@ -48,7 +58,7 @@ export async function resolveScanNode(
     sortKey: 'size',
     sortDir: 'desc',
   })
-  if (details === null) throw new Error(NOT_IN_SCAN_MESSAGE)
+  if (details === null) throw new NotInScanError()
   return details
 }
 
@@ -70,8 +80,8 @@ export function createFolderRefresher(
   volumeFor: (root: string) => Promise<ScanVolume>,
 ): RefreshFolder {
   return async (scanId, nodeId) => {
-    if (scanService.currentScan()?.scanId !== scanId) throw new Error(NOT_IN_SCAN_MESSAGE)
-    if (scanService.isScanning()) throw new Error(SCAN_RUNNING_MESSAGE)
+    if (scanService.currentScan()?.scanId !== scanId) throw new NotInScanError()
+    if (scanService.isScanning()) throw new Error(mainMessages().main.scanRunning)
     const target = await scanService.query({
       kind: 'node',
       scanId,
@@ -83,7 +93,7 @@ export function createFolderRefresher(
     if (folderIdOf(target) === ROOT_NODE_ID) {
       // The whole scan root is a normal scan (progress, cancel, isScanning), not a hidden refresh.
       const root = scanService.currentScan()?.root
-      if (root === undefined) throw new Error(NOT_IN_SCAN_MESSAGE)
+      if (root === undefined) throw new NotInScanError()
       const volume = await volumeFor(root) // fresh free space, like scan:start
       // The user (or another refresh) may have started a scan while we waited: never take it over.
       if (scanService.currentScan()?.scanId !== scanId || scanService.isScanning()) return null
