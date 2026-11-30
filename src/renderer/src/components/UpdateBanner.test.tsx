@@ -2,7 +2,7 @@
 import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { createFakeApi } from '../test/fake-api'
+import { createFakeApi, createVietnameseApi } from '../test/fake-api'
 import { renderWithStores } from '../test/render'
 import { UpdateBanner } from './UpdateBanner'
 
@@ -217,5 +217,14 @@ describe('<UpdateBanner />', () => {
     act(() => api.emitUpdateState(available))
     expect(screen.getByRole('status')).toBeInTheDocument()
     expect(document.activeElement).toBe(input)
+  })
+
+  it('speaks Vietnamese', () => {
+    const { api } = renderWithStores(<UpdateBanner />, createVietnameseApi())
+    act(() => api.emitUpdateState(available))
+    expect(screen.getByRole('status')).toHaveTextContent('StorageIQ 0.2.0 có bản cập nhật.')
+    for (const name of ['Cập nhật', 'Để sau']) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument()
+    }
   })
 })

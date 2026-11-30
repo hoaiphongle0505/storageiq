@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useT } from '../lib/use-t'
 import { useUpdateFocus } from '../lib/use-update-focus'
 import { useWorkspace } from '../stores/workspace-store-context'
 import { BANNER_ICONS, BANNER_VARIANT_CLASSES } from './Banner'
@@ -13,6 +14,7 @@ import { downloadingText, UpdateProgress } from './UpdateProgress'
  * re-check too. A manual check started elsewhere shows its error in About only.
  */
 export function UpdateBanner() {
+  const t = useT()
   const state = useWorkspace((s) => s.updateState)
   const dismissed = useWorkspace((s) => s.dismissedUpdateVersion)
   const dismissedError = useWorkspace((s) => s.dismissedDownloadError)
@@ -50,10 +52,10 @@ export function UpdateBanner() {
       <div className="flex min-w-0 items-center gap-3">
         <Icon aria-hidden="true" focusable={false} className="shrink-0" />
         <p ref={textRef} tabIndex={-1} className="text-sm text-ink outline-none">
-          {state.kind === 'checking' && 'Checking for updates…'}
-          {state.kind === 'available' && `StorageIQ ${state.version} is available.`}
+          {state.kind === 'checking' && t.update.checking}
+          {state.kind === 'available' && t.update.available(state.version)}
           {state.kind === 'downloading' && downloadingText(state.version, state.percent)}
-          {state.kind === 'ready' && `StorageIQ ${state.version} is ready. Restart to update.`}
+          {state.kind === 'ready' && t.update.ready(state.version)}
           {state.kind === 'error' && state.message}
         </p>
         {state.kind === 'downloading' && <UpdateProgress percent={state.percent} />}
@@ -67,12 +69,12 @@ export function UpdateBanner() {
                 void downloadUpdate()
               }}
             >
-              Update
+              {t.update.update}
             </Button>
           )}
           {state.kind === 'ready' && (
             <Button ref={restartRef} onClick={() => void installUpdate()}>
-              Restart to update
+              {t.update.restart}
             </Button>
           )}
           {state.kind === 'error' && (
@@ -83,7 +85,7 @@ export function UpdateBanner() {
                 void checkForUpdates()
               }}
             >
-              Try again
+              {t.update.tryAgain}
             </Button>
           )}
           {(state.kind === 'available' || state.kind === 'ready') && (
@@ -91,7 +93,7 @@ export function UpdateBanner() {
               variant="quiet"
               onClick={() => openWhatsNew({ kind: 'update', version: state.version })}
             >
-              What&apos;s new
+              {t.about.whatsNew}
             </Button>
           )}
           <Button
@@ -101,7 +103,7 @@ export function UpdateBanner() {
               dismissUpdate()
             }}
           >
-            Later
+            {t.update.later}
           </Button>
         </div>
       )}

@@ -1,4 +1,5 @@
 import { type FluentIcon, IconError, IconInfo, IconSuccess, IconWarning } from '../lib/icons'
+import { useT } from '../lib/use-t'
 import { useWorkspace } from '../stores/workspace-store-context'
 import { Button } from './Button'
 
@@ -21,6 +22,7 @@ export const BANNER_ICONS: Record<BannerVariant, FluentIcon> = {
 
 /** A problem above the tree: the scanner crashed (with Retry), or an action failed. */
 export function Banner() {
+  const t = useT()
   const banner = useWorkspace((s) => s.banner)
   const rescan = useWorkspace((s) => s.rescan)
   const showExport = useWorkspace((s) => s.showExport)
@@ -40,14 +42,14 @@ export function Banner() {
         <p className="text-sm text-ink">{banner.message}</p>
       </div>
       <div className="flex shrink-0 gap-2">
-        {banner.tone === 'crash' && <Button onClick={() => void rescan()}>Retry</Button>}
+        {banner.tone === 'crash' && <Button onClick={() => void rescan()}>{t.banner.retry}</Button>}
         {banner.showExport === true && (
           <Button variant="secondary" onClick={() => void showExport()}>
-            Show in folder
+            {t.banner.showInFolder}
           </Button>
         )}
         <Button variant="quiet" onClick={dismissBanner}>
-          Dismiss
+          {t.banner.dismiss}
         </Button>
       </div>
     </div>

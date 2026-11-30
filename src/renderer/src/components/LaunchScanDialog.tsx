@@ -1,3 +1,4 @@
+import { useT } from '../lib/use-t'
 import { useWorkspace } from '../stores/workspace-store-context'
 import { Button } from './Button'
 import { Dialog } from './Dialog'
@@ -14,6 +15,7 @@ function leafOf(path: string): string {
  * keeping the current scan, has the focus and is what Escape does.
  */
 export function LaunchScanDialog() {
+  const t = useT()
   const pending = useWorkspace((s) => s.pendingLaunchScan)
   const current = useWorkspace((s) => s.target)
   const confirm = useWorkspace((s) => s.confirmLaunchScan)
@@ -21,17 +23,17 @@ export function LaunchScanDialog() {
   if (pending === null) return null
   return (
     <Dialog
-      title="Scan another folder?"
+      title={t.launch.title}
       onClose={decline}
-      closeLabel="Keep current scan"
+      closeLabel={t.launch.keep}
       actions={
         <Button variant="primary" onClick={() => void confirm()}>
-          Scan {leafOf(pending)}
+          {t.launch.scan(leafOf(pending))}
         </Button>
       }
     >
       <p className="text-[13px] leading-[18px] text-ink">
-        StorageIQ is still scanning {current ?? 'a folder'}. Stop it and scan {pending} instead?
+        {t.launch.body(current ?? t.launch.aFolder, pending)}
       </p>
     </Dialog>
   )

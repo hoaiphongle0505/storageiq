@@ -2,6 +2,7 @@
 import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
+import { createVietnameseApi } from '../test/fake-api'
 import { renderWithStores } from '../test/render'
 import { Banner } from './Banner'
 
@@ -50,5 +51,13 @@ describe('<Banner />', () => {
     act(() => workspace.setState({ banner: { tone: 'crash', message: 'The scanner stopped.' } }))
     expect(screen.getByRole('alert').querySelector('svg')).toHaveAttribute('data-color-icon')
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
+  })
+
+  it('shows its buttons in Vietnamese', () => {
+    const { workspace } = renderWithStores(<Banner />, createVietnameseApi())
+    act(() => workspace.setState({ banner: { tone: 'crash', message: 'm', showExport: true } }))
+    for (const name of ['Thử lại', 'Hiện trong thư mục', 'Đóng']) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument()
+    }
   })
 })

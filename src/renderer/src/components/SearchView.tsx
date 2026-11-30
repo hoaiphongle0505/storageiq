@@ -26,7 +26,6 @@ import { topFilesCsv } from '../lib/csv'
 import { activeMessages, formatCount, formatDate, formatSize, middleTruncate } from '../lib/format'
 import { useT } from '../lib/use-t'
 import { extendBy, rangeTo, selectAll, type Selection, single, toggle } from '../lib/selection'
-import { GONE_MESSAGE } from '../stores/workspace-store'
 import { useWorkspace } from '../stores/workspace-store-context'
 import { CopyCsvButton } from './CopyCsvButton'
 import { FileIcon } from './FileIcon'
@@ -245,7 +244,7 @@ export function SearchView({ height }: { height: number }) {
 
   let body
   if (status === 'idle') body = <PaneMessage>{NO_CRITERIA_TEXT}</PaneMessage>
-  else if (status === 'gone') body = <PaneMessage>{GONE_MESSAGE}</PaneMessage>
+  else if (status === 'gone') body = <PaneMessage>{t.announce.gone}</PaneMessage>
   else if (status === 'error') body = <SideViewError onRetry={() => setAttempt((n) => n + 1)} />
   else if (rows.length === 0) body = <PaneMessage>{NO_MATCHES_TEXT}</PaneMessage>
   else {

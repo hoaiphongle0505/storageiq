@@ -3,7 +3,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { AppInfo, UpdateState } from '@shared/ipc-contract'
-import { createFakeApi, type FakeApi, TEST_APP_INFO } from '../test/fake-api'
+import { createFakeApi, createVietnameseApi, type FakeApi, TEST_APP_INFO } from '../test/fake-api'
 import { renderWithStores } from '../test/render'
 import { AboutDialog } from './AboutDialog'
 
@@ -149,5 +149,11 @@ describe('<AboutDialog />', () => {
     fireEvent(dialog(), new Event('cancel', { cancelable: true }))
     expect(onClose).toHaveBeenCalledTimes(1)
     expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus()
+  })
+
+  it('shows the title and version in Vietnamese', async () => {
+    await renderAbout({ api: createVietnameseApi() })
+    expect(screen.getByRole('dialog', { name: 'Giới thiệu về StorageIQ' })).toBeInTheDocument()
+    expect(screen.getByText(/Phiên bản 0\.1\.0/)).toBeInTheDocument()
   })
 })

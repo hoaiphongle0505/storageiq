@@ -272,6 +272,81 @@ export const en = {
     total: 'Total',
     age: (summary: string) => `Space by file age: ${summary}`,
   },
+  announce: {
+    folderPickerError: 'StorageIQ couldn’t open the folder picker. Please try again.',
+    startScanError: 'StorageIQ couldn’t start a scan of that location. Please choose another one.',
+    networkPathError:
+      'StorageIQ can’t scan network locations. Please choose a drive or a folder on this PC.',
+    scanCrash: 'The scan stopped unexpectedly. You can try again.',
+    pathCopied: 'Path copied.',
+    pathsCopied: (count: string) => `Copied ${count} paths.`,
+    gone: 'That item no longer exists. The list was refreshed.',
+    busy: 'Windows is still working on earlier actions. Try again in a moment.',
+    binMixed: 'Select the Recycle Bin on its own to empty it.',
+    tooMany: 'Too many items selected (the limit is 1,000).',
+    csvTooLarge: 'Too many rows to copy.',
+    rowsCopied: (count: number, formatted: string) =>
+      `Copied ${formatted} ${plural(count, 'row', 'rows')}.`,
+    skipped: (count: number, formatted: string) =>
+      `Skipped ${formatted} ${plural(count, 'row', 'rows')} that cannot be acted on.`,
+    created: (name: string) => `Created “${name}”.`,
+    opened: 'Opened in Explorer.',
+    shellWorking: (count: number, formatted: string) =>
+      `Windows is working on ${formatted} ${plural(count, 'item', 'items')}…`,
+    exportCut:
+      'Excel’s row limit was reached, so the rest of the tree is not in the file. Export to CSV to get every row.',
+    exported: (count: number, formatted: string, file: string) =>
+      `Exported ${formatted} ${plural(count, 'row', 'rows')} to ${file}.`,
+    exportFailed: (detail: string) => `Couldn’t export the tree. ${detail}`,
+    actionFailed: 'StorageIQ couldn’t do that.',
+    actionFailedWith: (detail: string) => `StorageIQ couldn’t do that: ${detail}`,
+  },
+  banner: { retry: 'Retry', showInFolder: 'Show in folder', dismiss: 'Dismiss' },
+  update: {
+    checking: 'Checking for updates…',
+    available: (version: string) => `StorageIQ ${version} is available.`,
+    downloading: (version: string, percent: number) =>
+      `Downloading StorageIQ ${version}… ${percent}%`,
+    ready: (version: string) => `StorageIQ ${version} is ready. Restart to update.`,
+    readyShort: (version: string) => `StorageIQ ${version} is ready.`,
+    upToDate: 'You have the latest version.',
+    progressLabel: 'Update download',
+    update: 'Update',
+    restart: 'Restart to update',
+    tryAgain: 'Try again',
+    later: 'Later',
+    whatsNewIn: (version: string) => `What's new in ${version}`,
+  },
+  about: {
+    title: 'About StorageIQ',
+    version: (version: string) => `Version ${version}`,
+    engines: (electron: string, chromium: string) => `Electron ${electron}, Chromium ${chromium}`,
+    tagline: 'Shows where your disk space went. Free and open source under the MIT license.',
+    checkForUpdates: 'Check for updates',
+    whatsNew: "What's new",
+    repository: 'GitHub repository',
+    license: 'MIT licence',
+    notices: 'Third-party notices',
+    noticesMissing: 'The notices file was not found.',
+  },
+  whatsNew: {
+    title: "What's new",
+    loading: 'Loading…',
+    version: (version: string, date: string | null) =>
+      `Version ${version}${date === null ? '' : ` (${date})`}`,
+    onReleasePage: 'Release notes are on the release page.',
+    noneBundled: 'No release notes are bundled with this version.',
+    viewReleasePage: 'View release page',
+  },
+  launch: {
+    title: 'Scan another folder?',
+    keep: 'Keep current scan',
+    scan: (leaf: string) => `Scan ${leaf}`,
+    aFolder: 'a folder',
+    body: (current: string, pending: string) =>
+      `StorageIQ is still scanning ${current}. Stop it and scan ${pending} instead?`,
+  },
+  dialog: { close: 'Close' },
   fmt: {
     bytes: (count: string) => `${count} bytes`,
     oneByte: '1 byte',

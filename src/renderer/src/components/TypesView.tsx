@@ -6,7 +6,6 @@ import { en } from '@shared/i18n/en'
 import { IconRowFile } from '../lib/icons'
 import { totalSize, typeIconKey, typeIconKeys } from '../lib/side-view-model'
 import { useSideView } from '../lib/use-side-view'
-import { GONE_MESSAGE } from '../stores/workspace-store'
 import { useT } from '../lib/use-t'
 import { useWorkspace } from '../stores/workspace-store-context'
 import { ChartLayout, ChartToggle } from './ChartParts'
@@ -100,7 +99,7 @@ export function TypesView({ height }: { height: number }) {
       }
     >
       <ScanningNote />
-      {state.status === 'gone' && <PaneMessage>{GONE_MESSAGE}</PaneMessage>}
+      {state.status === 'gone' && <PaneMessage>{t.announce.gone}</PaneMessage>}
       {state.status === 'error' && <SideViewError onRetry={state.retry} />}
       {rows !== null && rows.length === 0 && <PaneMessage>{t.types.empty}</PaneMessage>}
       {rows !== null && rows.length > 0 && (

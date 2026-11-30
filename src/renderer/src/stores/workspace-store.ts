@@ -44,9 +44,10 @@ import {
 } from '@shared/tree-types'
 import { EMPTY_SEARCH } from '@shared/search-criteria'
 import type { AppSettings, SettingChange } from '@shared/app-settings'
-import { type Language, resolveLanguage } from '@shared/i18n'
+import { en } from '@shared/i18n/en'
+import { type Language, messagesFor, resolveLanguage } from '@shared/i18n'
 import { applyDocumentSettings } from '../lib/apply-settings'
-import { formatCount, type SizeUnit } from '../lib/format'
+import { activeMessages, formatCount, type SizeUnit } from '../lib/format'
 import { dropDescendants, type Selection, single } from '../lib/selection'
 import {
   CHUNK_SIZE,
@@ -83,28 +84,26 @@ export interface Banner {
   showExport?: boolean
 }
 
-export const FOLDER_PICKER_ERROR = 'StorageIQ couldn’t open the folder picker. Please try again.'
-export const START_SCAN_ERROR =
-  'StorageIQ couldn’t start a scan of that location. Please choose another one.'
-export const NETWORK_PATH_ERROR =
-  'StorageIQ can’t scan network locations. Please choose a drive or a folder on this PC.'
-export const SCAN_CRASH_MESSAGE = 'The scan stopped unexpectedly. You can try again.'
-export const PATH_COPIED = 'Path copied.'
-export const GONE_MESSAGE = 'That item no longer exists. The list was refreshed.'
-export const BUSY_MESSAGE = 'Windows is still working on earlier actions. Try again in a moment.'
-export const BIN_MIXED_MESSAGE = 'Select the Recycle Bin on its own to empty it.'
-export const TOO_MANY_MESSAGE = 'Too many items selected (the limit is 1,000).'
-export const CSV_TOO_LARGE_MESSAGE = 'Too many rows to copy.'
-export const EXPORTING_MESSAGE = 'Exporting…'
+export const FOLDER_PICKER_ERROR = en.announce.folderPickerError
+export const START_SCAN_ERROR = en.announce.startScanError
+export const NETWORK_PATH_ERROR = en.announce.networkPathError
+export const SCAN_CRASH_MESSAGE = en.announce.scanCrash
+export const PATH_COPIED = en.announce.pathCopied
+export const GONE_MESSAGE = en.announce.gone
+export const BUSY_MESSAGE = en.announce.busy
+export const BIN_MIXED_MESSAGE = en.announce.binMixed
+export const TOO_MANY_MESSAGE = en.announce.tooMany
+export const CSV_TOO_LARGE_MESSAGE = en.announce.csvTooLarge
+export const EXPORTING_MESSAGE = en.status.exporting
 /** The Excel sheet holds about a million rows; a bigger tree is cut. */
-export const EXPORT_CUT_MESSAGE =
-  'Excel’s row limit was reached, so the rest of the tree is not in the file. Export to CSV to get every row.'
+export const EXPORT_CUT_MESSAGE = en.announce.exportCut
 
 /** "Exported 12,345 rows to Data - StorageIQ.xlsx." (and a note when the sheet was cut). */
 export function exportedMessage(result: Extract<ExportResult, { status: 'done' }>): string {
+  const t = activeMessages()
   const name = result.filePath.split(/[\\/]/).pop() ?? result.filePath
-  const rows = `${formatCount(result.rows)} ${result.rows === 1 ? 'row' : 'rows'}`
-  return `Exported ${rows} to ${name}.${result.truncated ? ` ${EXPORT_CUT_MESSAGE}` : ''}`
+  const done = t.announce.exported(result.rows, formatCount(result.rows), name)
+  return result.truncated ? `${done} ${t.announce.exportCut}` : done
 }
 /** Rows one Explorer action takes (the same limit as main). */
 export const MAX_ACTION_ITEMS = 1000
@@ -130,7 +129,8 @@ export function actionError(error: unknown): string {
     error instanceof Error
       ? error.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
       : ''
-  return detail === '' ? 'StorageIQ couldn’t do that.' : `StorageIQ couldn’t do that: ${detail}`
+  const t = activeMessages().announce
+  return detail === '' ? t.actionFailed : t.actionFailedWith(detail)
 }
 
 export function isNetworkPath(target: string): boolean {
@@ -389,6 +389,7 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
   applyDocumentSettings(initial.settings, languageOf(initial.settings))
 
   const store = createStore<WorkspaceState>()((set, get) => {
+    const text = () => messagesFor(get().language)
     const fail = (error: unknown) => set({ banner: { tone: 'error', message: actionError(error) } })
 
     const loadDrive = (target: string) => {
@@ -463,12 +464,13 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
       set({ lists: {} })
     }
 
+    const copiedText = (count: number) =>
+      count === 1 ? text().announce.pathCopied : text().announce.pathsCopied(formatCount(count))
+
     /** Rows of the action that main could not act on (root, "[N files]", vanished rows). */
     const skippedNote = (sent: number, acted: number): string => {
       const skipped = sent - acted
-      return skipped > 0
-        ? ` Skipped ${skipped} ${skipped === 1 ? 'row' : 'rows'} that cannot be acted on.`
-        : ''
+      return skipped > 0 ? ` ${text().announce.skipped(skipped, formatCount(skipped))}` : ''
     }
 
     const handleOutcome = (outcome: ContextMenuOutcome, sent: number) => {
@@ -477,22 +479,20 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
           selectedId: null,
           selectedIds: new Set(),
           anchorId: null,
-          announcement: GONE_MESSAGE,
+          announcement: text().announce.gone,
           banner: null,
         })
-      if (outcome.kind === 'busy') set({ announcement: BUSY_MESSAGE })
-      if (outcome.kind === 'bin-mixed') set({ announcement: BIN_MIXED_MESSAGE })
+      if (outcome.kind === 'busy') set({ announcement: text().announce.busy })
+      if (outcome.kind === 'bin-mixed') set({ announcement: text().announce.binMixed })
       if (outcome.kind === 'copied') {
         set({
-          announcement:
-            (outcome.count === 1 ? PATH_COPIED : `Copied ${outcome.count} paths.`) +
-            skippedNote(sent, outcome.count),
+          announcement: copiedText(outcome.count) + skippedNote(sent, outcome.count),
         })
       }
-      if (outcome.kind === 'created') set({ announcement: `Created “${outcome.name}”.` })
-      if (outcome.kind === 'opened') set({ announcement: 'Opened in Explorer.' })
+      if (outcome.kind === 'created') set({ announcement: text().announce.created(outcome.name) })
+      if (outcome.kind === 'opened') set({ announcement: text().announce.opened })
       if (outcome.kind === 'shell') {
-        const working = `Windows is working on ${outcome.count} ${outcome.count === 1 ? 'item' : 'items'}…`
+        const working = text().announce.shellWorking(outcome.count, formatCount(outcome.count))
         set({ announcement: working + skippedNote(sent, outcome.count) })
         // The rows leave the tree when the operation ends; until then only the active row stays.
         if (outcome.verb === 'delete') {
@@ -599,7 +599,10 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
           const result = await api.selectFolder()
           picked = result.canceled ? null : result.path
         } catch {
-          set({ folderPickerOpen: false, banner: { tone: 'error', message: FOLDER_PICKER_ERROR } })
+          set({
+            folderPickerOpen: false,
+            banner: { tone: 'error', message: text().announce.folderPickerError },
+          })
           return
         }
         set({ folderPickerOpen: false })
@@ -608,7 +611,7 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
 
       async startScan(target) {
         if (isNetworkPath(target)) {
-          set({ banner: { tone: 'error', message: NETWORK_PATH_ERROR } })
+          set({ banner: { tone: 'error', message: text().announce.networkPathError } })
           return
         }
         early = []
@@ -640,7 +643,7 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
           set({
             phase: 'empty',
             target: null,
-            banner: { tone: 'error', message: START_SCAN_ERROR },
+            banner: { tone: 'error', message: text().announce.startScanError },
           })
           return
         }
@@ -801,12 +804,12 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
         const { scanId } = get()
         if (scanId === null || ids.length === 0) return
         if (ids.length > MAX_ACTION_ITEMS) {
-          set({ announcement: TOO_MANY_MESSAGE })
+          set({ announcement: text().announce.tooMany })
           return
         }
         try {
           await api.copyNodePath(scanId, [...ids])
-          set({ announcement: ids.length === 1 ? PATH_COPIED : `Copied ${ids.length} paths.` })
+          set({ announcement: copiedText(ids.length) })
         } catch (error) {
           fail(error)
         }
@@ -818,12 +821,12 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
         const { ids: sent, removed } = actionIds(ids)
         if (sent.length === 0) {
           set({
-            announcement: `Skipped ${removed} ${removed === 1 ? 'row' : 'rows'} that cannot be acted on.`,
+            announcement: text().announce.skipped(removed, formatCount(removed)),
           })
           return
         }
         if (sent.length > MAX_ACTION_ITEMS) {
-          set({ announcement: TOO_MANY_MESSAGE })
+          set({ announcement: text().announce.tooMany })
           return
         }
         try {
@@ -861,12 +864,12 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
           deletable.length === 0 ? { ids: [], removed: selection.length } : actionIds(selection)
         if (sent.length === 0) {
           set({
-            announcement: `Skipped ${removed} ${removed === 1 ? 'row' : 'rows'} that cannot be acted on.`,
+            announcement: text().announce.skipped(removed, formatCount(removed)),
           })
           return
         }
         if (sent.length > MAX_ACTION_ITEMS) {
-          set({ announcement: TOO_MANY_MESSAGE })
+          set({ announcement: text().announce.tooMany })
           return
         }
         deleteInFlight = true
@@ -884,7 +887,7 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
         if (scanId === null) return
         try {
           const created = await api.createFolder(scanId, id)
-          set({ announcement: `Created “${created.name}”.` })
+          set({ announcement: text().announce.created(created.name) })
         } catch (error) {
           fail(error)
         }
@@ -942,12 +945,12 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
 
       async copyCsv(csv, rows) {
         if (csv.length > MAX_CLIPBOARD_TEXT) {
-          set({ announcement: CSV_TOO_LARGE_MESSAGE })
+          set({ announcement: text().announce.csvTooLarge })
           return
         }
         try {
           await api.copyText(csv)
-          set({ announcement: `Copied ${rows} ${rows === 1 ? 'row' : 'rows'}.` })
+          set({ announcement: text().announce.rowsCopied(rows, formatCount(rows)) })
         } catch (error) {
           fail(error)
         }
@@ -958,7 +961,7 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
         if (scanId === null || treemapRootId === null || phase !== 'done' || exporting !== null) {
           return
         }
-        set({ exporting: format, announcement: EXPORTING_MESSAGE })
+        set({ exporting: format, announcement: text().status.exporting })
         try {
           const result = await api.exportTree(scanId, treemapRootId, format)
           if (result.status === 'done') {
@@ -966,7 +969,7 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
             set({ banner: { tone: 'success', message, showExport: true }, announcement: message })
           } else if (result.status === 'failed') {
             set({
-              banner: { tone: 'error', message: `Couldn’t export the tree. ${result.message}` },
+              banner: { tone: 'error', message: text().announce.exportFailed(result.message) },
               announcement: '',
             })
           } else set({ announcement: '' })
@@ -1223,7 +1226,7 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
     const message =
       payload.message !== '' && payload.message !== SCANNER_STOPPED_MESSAGE
         ? payload.message
-        : SCAN_CRASH_MESSAGE
+        : messagesFor(store.getState().language).announce.scanCrash
     store.setState({
       phase: 'failed',
       banner: { tone: 'crash', message },

@@ -15,7 +15,6 @@ import { useIconCache } from '../lib/icon-cache-context'
 import { extendBy, rangeTo, selectAll, type Selection, single, toggle } from '../lib/selection'
 import { useT } from '../lib/use-t'
 import { useSideView } from '../lib/use-side-view'
-import { GONE_MESSAGE } from '../stores/workspace-store'
 import { useWorkspace } from '../stores/workspace-store-context'
 import { CopyCsvButton } from './CopyCsvButton'
 import { FileIcon } from './FileIcon'
@@ -257,7 +256,7 @@ export function TopFilesView({ height }: { height: number }) {
   const activeRendered = activeIndex >= first && activeIndex <= last
   const message: ReactNode =
     state.status === 'gone' ? (
-      GONE_MESSAGE
+      t.announce.gone
     ) : state.status === 'error' ? (
       <>
         <span>{t.side.loadError}</span>

@@ -2,7 +2,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_SETTINGS } from '@shared/app-settings'
 import type { DriveDetails, ScanStartResult } from '@shared/scan-types'
 import type { ContextMenuOutcome, UpdateState } from '@shared/ipc-contract'
-import { createFakeApi, TEST_DRIVE_DETAILS, TEST_DRIVES, TEST_PLACES } from '../test/fake-api'
+import {
+  createFakeApi,
+  createVietnameseApi,
+  TEST_DRIVE_DETAILS,
+  TEST_DRIVES,
+  TEST_PLACES,
+} from '../test/fake-api'
 import { makeDone, makeFailed, makeProgress } from '../test/scan-fixtures'
 import {
   actionError,
@@ -10,6 +16,7 @@ import {
   createWorkspaceStore,
   driveRootOf,
   effectiveSort,
+  exportedMessage,
   FOLDER_PICKER_ERROR,
   GONE_MESSAGE,
   NETWORK_PATH_ERROR,
@@ -1148,5 +1155,23 @@ describe('settings and language', () => {
     })
     const b = createWorkspaceStore(failing)
     await expect(b.getState().changeSetting({ key: 'theme', value: 'dark' })).resolves.toBe(false)
+  })
+})
+
+describe('workspace store in Vietnamese', () => {
+  it('builds banners and announcements in the active language', async () => {
+    const api = createVietnameseApi({
+      selectFolder: vi.fn(async () => {
+        throw new Error('x')
+      }),
+    })
+    const store = createWorkspaceStore(api)
+    await store.getState().chooseFolder()
+    expect(store.getState().banner?.message).toBe(
+      'StorageIQ không mở được hộp chọn thư mục. Vui lòng thử lại.',
+    )
+    expect(
+      exportedMessage({ status: 'done', filePath: 'C:\\a\\D.csv', rows: 1234, truncated: false }),
+    ).toBe('Đã xuất 1.234 dòng ra D.csv.')
   })
 })

@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
+import { useT } from '../lib/use-t'
 import { Button } from './Button'
 
 /**
@@ -8,7 +9,7 @@ import { Button } from './Button'
 export function Dialog({
   title,
   onClose,
-  closeLabel = 'Close',
+  closeLabel,
   actions,
   children,
 }: {
@@ -20,6 +21,7 @@ export function Dialog({
   actions?: ReactNode
   children: ReactNode
 }) {
+  const t = useT()
   const ref = useRef<HTMLDialogElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
   const titleId = useId()
@@ -64,7 +66,7 @@ export function Dialog({
         <div className="flex justify-end gap-2">
           {actions}
           <Button ref={closeRef} variant="secondary" onClick={onClose} autoFocus>
-            {closeLabel}
+            {closeLabel ?? t.dialog.close}
           </Button>
         </div>
       </div>

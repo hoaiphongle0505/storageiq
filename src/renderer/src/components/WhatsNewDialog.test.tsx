@@ -2,7 +2,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { createFakeApi, type FakeApi } from '../test/fake-api'
+import { createFakeApi, createVietnameseApi, type FakeApi } from '../test/fake-api'
 import { renderWithStores } from '../test/render'
 import type { WhatsNewTarget } from '../stores/workspace-store'
 import { WhatsNewDialog } from './WhatsNewDialog'
@@ -107,5 +107,10 @@ describe('<WhatsNewDialog />', () => {
     act(() => workspace.getState().openWhatsNew({ kind: 'history' }))
     fireEvent(dialog(), new Event('cancel', { cancelable: true }))
     expect(workspace.getState().whatsNew).toBeNull()
+  })
+
+  it('titles the dialog in Vietnamese', async () => {
+    await renderDialog({ kind: 'history' }, createVietnameseApi())
+    expect(screen.getByRole('dialog', { name: 'Có gì mới' })).toBeInTheDocument()
   })
 })
