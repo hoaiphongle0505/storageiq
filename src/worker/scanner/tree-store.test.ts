@@ -251,6 +251,16 @@ describe('TreeStore future dates', () => {
     expect(store.folderModified(0)).toBe(2_000)
   })
 
+  it('a future-dated folder keeps its own date, but its normal-dated files still date the parent after a sibling refresh', () => {
+    const store = new TreeStore(ROOT, 4096, null, CUTOFF)
+    const sibling = store.folder(0, 'sib', 2_000)
+    const odd = store.folder(0, 'odd', FUTURE)
+    store.file(odd, 10, 'n.txt', 5_000)
+    store.resetFolder(sibling)
+    expect(store.folderModified(0)).toBe(5_000)
+    expect(store.folderModified(odd)).toBe(FUTURE)
+  })
+
   it('without a cut-off every date rolls up, as before', () => {
     const store = new TreeStore(ROOT, 4096)
     store.file(0, 1, 'odd.txt', FUTURE)

@@ -205,8 +205,9 @@ export class TreeStore implements WalkSink<number> {
   folderFolders(index: number): number {
     return this.fFolders[index] ?? 0
   }
+  /** Display date of a folder: its own date, or the newest rollable date below it if later. */
   folderModified(index: number): number {
-    return this.fModified[index] ?? 0
+    return Math.max(this.fModified[index] ?? 0, this.fOwnModified[index] ?? 0)
   }
   folderChildCount(index: number): number {
     return this.fChildCount[index] ?? 0
@@ -344,14 +345,11 @@ export class TreeStore implements WalkSink<number> {
     this.fAllocated[index] = 0
     own.fill(0)
     this.directCategoryBytes(index).fill(0)
-    this.fModified[index] = this.fOwnModified[index] ?? 0
+    this.fModified[index] = this.rollableOwnModified(index)
     for (let a = this.fParent[index] ?? NONE; a >= 0; a = this.fParent[a] ?? NONE) {
-      let newest = Math.max(this.fOwnModified[a] ?? 0, this.fDirectModified[a] ?? 0)
-      for (const child of this.childFolders(a)) {
-        const childModified = this.fModified[child] ?? 0
-        // A child above the cut-off has only its own future date: it never dates its parent.
-        if (childModified <= this.rollupCutoffMs) newest = Math.max(newest, childModified)
-      }
+      let newest = Math.max(this.rollableOwnModified(a), this.fDirectModified[a] ?? 0)
+      for (const child of this.childFolders(a))
+        newest = Math.max(newest, this.fModified[child] ?? 0)
       this.fModified[a] = newest
     }
     this.version += 1
@@ -367,11 +365,17 @@ export class TreeStore implements WalkSink<number> {
     this.fFirstChild[index] = NONE
     this.fNextSibling[index] = NONE
     this.fFirstFile[index] = NONE
-    this.fModified[index] = modifiedMs
     this.fOwnModified[index] = modifiedMs
+    this.fModified[index] = modifiedMs <= this.rollupCutoffMs ? modifiedMs : 0
     this.folderNames.push(name)
     this.version += 1
     return index
+  }
+
+  /** A folder's own date, but only when it is rollable; a later one is never kept in `fModified`. */
+  private rollableOwnModified(index: number): number {
+    const own = this.fOwnModified[index] ?? 0
+    return own <= this.rollupCutoffMs ? own : 0
   }
 
   private growFolders(): void {
