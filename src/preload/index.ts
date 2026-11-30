@@ -14,6 +14,7 @@ const api: StorageIQApi = {
   listDrives: () => invoke('drives:list'),
   getDriveInfo: (root) => invoke('drive:info', root),
   listPlaces: () => invoke('places:list'),
+  clearRecentScans: () => invoke('places:clear-recent'),
   startScan: (root) => invoke('scan:start', root),
   cancelScan: (scanId) => invoke('scan:cancel', scanId),
   getChildren: (scanId, nodeId, sortKey, sortDir, offset, limit) =>

@@ -28,6 +28,7 @@ import {
   IconWhatsNew,
 } from '../lib/icons'
 import { useFocusgroupFallback } from '../lib/use-focusgroup'
+import { useT } from '../lib/use-t'
 import { EXPAND_ALL_LEVELS, type PaneTab } from '../stores/workspace-store'
 import { useWorkspace } from '../stores/workspace-store-context'
 import { MenuButton } from './MenuButton'
@@ -39,6 +40,7 @@ import {
   RibbonButton,
 } from './RibbonButton'
 import { Group } from './RibbonGroup'
+import { RecentMenu } from './RecentMenu'
 import { SelectMenu } from './SelectMenu'
 
 export type RibbonTab = 'file' | 'home' | 'scan' | 'view' | 'options' | 'help'
@@ -100,6 +102,7 @@ const UNIT_LABELS: Record<SizeUnit, string> = { auto: 'Auto', gb: 'GB', mb: 'MB'
 
 /** The window's command ribbon: tabs File, Home, Scan, View, Options and Help over a toolbar of groups. */
 export function Ribbon({ onAbout }: { onAbout(): void }) {
+  const t = useT()
   const [tab, setTab] = useState<RibbonTab>('home')
   const tablistRef = useRef<HTMLDivElement>(null)
   const toolbarRef = useRef<HTMLDivElement>(null)
@@ -325,6 +328,9 @@ export function Ribbon({ onAbout }: { onAbout(): void }) {
   const panels: Record<RibbonTab, ReactNode> = {
     file: (
       <>
+        <Group label={t.recent.group}>
+          <RecentMenu />
+        </Group>
         <Group label="Export">
           <RibbonButton
             label="Export to CSV…"

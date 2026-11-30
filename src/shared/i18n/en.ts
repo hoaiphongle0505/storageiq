@@ -10,6 +10,14 @@ export const plural = (n: number, one: string, other: string): string =>
  * exactly the same shape.
  */
 export const en = {
+  recent: {
+    group: 'Recent',
+    button: 'Recent scans',
+    menuLabel: 'Recent scans',
+    tip: 'Scan a folder you scanned before',
+    none: '(none)',
+    clear: 'Clear list',
+  },
   fmt: {
     bytes: (count: string) => `${count} bytes`,
     oneByte: '1 byte',

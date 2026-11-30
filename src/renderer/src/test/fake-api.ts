@@ -397,6 +397,7 @@ export function createFakeApi(overrides: Partial<StorageIQApi> = {}): FakeApi {
     listDrives: vi.fn(async () => TEST_DRIVES),
     getDriveInfo: vi.fn(async () => TEST_DRIVE_DETAILS),
     listPlaces: vi.fn(async () => TEST_PLACES),
+    clearRecentScans: vi.fn(async (): Promise<Places> => ({ ...TEST_PLACES, recent: [] })),
     startScan: vi.fn(async (): Promise<ScanStartResult> => ({ scanId: 'scan-1' })),
     cancelScan: vi.fn(async () => undefined),
     getChildren: vi.fn(async (_scanId, nodeId, key, dir, offset, limit) =>

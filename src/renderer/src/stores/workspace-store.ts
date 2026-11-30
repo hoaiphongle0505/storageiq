@@ -211,6 +211,7 @@ export interface WorkspaceState {
   pendingLaunchScan: string | null
 
   loadMenuData(): Promise<void>
+  clearRecent(): Promise<void>
   chooseFolder(): Promise<void>
   startScan(target: string): Promise<void>
   stopScan(): Promise<void>
@@ -580,6 +581,14 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
           menuDataStatus:
             drives.status === 'fulfilled' && places.status === 'fulfilled' ? 'ready' : 'error',
         })
+      },
+
+      async clearRecent() {
+        try {
+          set({ places: await api.clearRecentScans() })
+        } catch (error) {
+          fail(error)
+        }
       },
 
       async chooseFolder() {

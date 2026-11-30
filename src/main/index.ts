@@ -500,6 +500,23 @@ if (process.argv.includes(SELF_TEST_FLAG)) {
         readFile: (file) => readFile(file, 'utf8'),
         writeFile: (file, text) => writeFile(file, text, 'utf8'),
       })
+      const currentPlaces = () =>
+        listPlaces({
+          documentsPath: () => {
+            try {
+              return app.getPath('documents')
+            } catch {
+              return null
+            }
+          },
+          env: process.env,
+          isDirectory: (target) =>
+            stat(target).then(
+              (info) => info.isDirectory(),
+              () => false,
+            ),
+          recent,
+        })
       const options = createOptionsService({
         registry: createWinRegistry(),
         exePath: process.execPath,
@@ -563,23 +580,11 @@ if (process.argv.includes(SELF_TEST_FLAG)) {
         ...createDriveHandlers({
           listDrives: listSystemDrives,
           driveDetails,
-          listPlaces: () =>
-            listPlaces({
-              documentsPath: () => {
-                try {
-                  return app.getPath('documents')
-                } catch {
-                  return null
-                }
-              },
-              env: process.env,
-              isDirectory: (target) =>
-                stat(target).then(
-                  (info) => info.isDirectory(),
-                  () => false,
-                ),
-              recent,
-            }),
+          listPlaces: currentPlaces,
+          clearRecent: async () => {
+            await recent.clear()
+            return currentPlaces()
+          },
         }),
         ...createTreeHandlers({ scanService, refreshFolder }),
         ...createExportHandlers({

@@ -154,6 +154,7 @@ export interface IpcContract {
   'drives:list': { args: []; result: DriveInfo[] }
   'drive:info': { args: [root: string]; result: DriveDetails | null }
   'places:list': { args: []; result: Places }
+  'places:clear-recent': { args: []; result: Places }
   'app:get-info': { args: []; result: AppInfo }
   'app:quit': { args: []; result: void }
   'dialog:select-folder': { args: []; result: SelectFolderResult }
@@ -268,6 +269,8 @@ export interface StorageIQApi {
   getDriveInfo(root: string): Promise<DriveDetails | null>
   /** Documents, OneDrive folders and the recently scanned paths. */
   listPlaces(): Promise<Places>
+  /** Empties the recently scanned list; resolves with the new places list. */
+  clearRecentScans(): Promise<Places>
   /** Starts scanning `path` (an absolute local folder); a running scan is superseded. */
   startScan(path: string): Promise<ScanStartResult>
   /** Stops the scan; unknown or finished IDs are ignored. */
