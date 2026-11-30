@@ -3,7 +3,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { formatShare } from '../lib/format'
-import { createFakeApi, fakeTreemap } from '../test/fake-api'
+import { createFakeApi, createVietnameseApi, fakeTreemap } from '../test/fake-api'
 import { renderWithStores } from '../test/render'
 import { LevelBar } from './LevelBar'
 import { TreemapPane } from './TreemapPane'
@@ -82,6 +82,12 @@ describe('<TreemapPane />', () => {
     fireEvent.doubleClick(canvas, { clientX: 50, clientY: 50 })
     await waitFor(() => expect(workspace.getState().treemapRootId).toBe('d1'))
     expect(workspace.getState().selectedId).toBe('d1')
+  })
+
+  it('names the pane and its Hide button in Vietnamese', async () => {
+    await renderPane(createVietnameseApi())
+    expect(screen.getByRole('region', { name: 'Sơ đồ cây' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ẩn sơ đồ cây' })).toBeInTheDocument()
   })
 
   it('shows the legend under the treemap', async () => {

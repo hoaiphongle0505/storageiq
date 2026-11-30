@@ -382,6 +382,14 @@ function createChannel<T>() {
   }
 }
 
+/** A fake bridge whose settings select Vietnamese. */
+export function createVietnameseApi(overrides: Partial<StorageIQApi> = {}): FakeApi {
+  return createFakeApi({
+    initialSettings: { settings: { ...DEFAULT_SETTINGS, language: 'vi' }, systemLocale: 'en-US' },
+    ...overrides,
+  })
+}
+
 export function createFakeApi(overrides: Partial<StorageIQApi> = {}): FakeApi {
   const progress = createChannel<ScanProgress>()
   const done = createChannel<ScanDone>()

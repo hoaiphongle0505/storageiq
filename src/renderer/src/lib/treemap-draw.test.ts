@@ -9,6 +9,7 @@ import {
   rectLabel,
   type TreemapColors,
 } from './treemap-draw'
+import { setFormatLanguage } from './format'
 
 const COLORS: TreemapColors = {
   categories: {
@@ -90,6 +91,14 @@ describe('fillFor and rectLabel', () => {
     ]) {
       expect(fillFor(rect(fields), forced)).toBe('Canvas')
     }
+  })
+
+  it('labels block sizes in Vietnamese', () => {
+    setFormatLanguage('vi')
+    expect(rectLabel(rect({ kind: 'files', name: '', files: 7, value: 7 }), 'files', 'auto')).toBe(
+      '[7 tệp] (7 tệp)',
+    )
+    setFormatLanguage('en')
   })
 
   it('labels with the name and the Mode value', () => {

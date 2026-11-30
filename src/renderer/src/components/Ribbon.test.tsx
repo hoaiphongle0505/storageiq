@@ -2,9 +2,8 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { DEFAULT_SETTINGS } from '@shared/app-settings'
 import type { ExportResult } from '@shared/ipc-contract'
-import { createFakeApi } from '../test/fake-api'
+import { createFakeApi, createVietnameseApi } from '../test/fake-api'
 import { renderWithStores } from '../test/render'
 import { makeDone } from '../test/scan-fixtures'
 import { Ribbon } from './Ribbon'
@@ -452,13 +451,8 @@ describe('<Ribbon /> Delete', () => {
 })
 
 describe('<Ribbon /> in Vietnamese', () => {
-  const vietnamese = () =>
-    createFakeApi({
-      initialSettings: { settings: { ...DEFAULT_SETTINGS, language: 'vi' }, systemLocale: 'en-US' },
-    })
-
   it('shows the tab names, the Scan group and the Select menu in Vietnamese', () => {
-    renderWithStores(<Ribbon onAbout={() => undefined} />, vietnamese())
+    renderWithStores(<Ribbon onAbout={() => undefined} />, createVietnameseApi())
     for (const name of ['Tệp', 'Trang chủ', 'Quét', 'Xem', 'Tùy chọn', 'Trợ giúp']) {
       expect(screen.getByRole('tab', { name })).toBeInTheDocument()
     }
@@ -468,7 +462,7 @@ describe('<Ribbon /> in Vietnamese', () => {
   })
 
   it('names the Recycle Bin the way Windows does', () => {
-    renderWithStores(<Ribbon onAbout={() => undefined} />, vietnamese())
+    renderWithStores(<Ribbon onAbout={() => undefined} />, createVietnameseApi())
     expect(screen.getByRole('button', { name: 'Xóa' })).toHaveAttribute(
       'title',
       'Chuyển các mục đã chọn vào Thùng rác (Delete)',

@@ -1,3 +1,4 @@
+import { en } from '@shared/i18n/en'
 import {
   type KeyboardEvent,
   type MouseEvent,
@@ -33,6 +34,7 @@ import { IconChevronRight } from '../lib/icons'
 import { buildVisibleModel, chunksFor, type VisibleRow } from '../lib/tree-view-model'
 import { type ColumnId, effectiveSort } from '../stores/workspace-store'
 import { useWorkspace } from '../stores/workspace-store-context'
+import { useT } from '../lib/use-t'
 import { FileIcon } from './FileIcon'
 
 /** Must equal `--size-tree-row` in design/tokens.json. */
@@ -43,21 +45,21 @@ export const BOLD_SHARE = 0.1
 const INDENT = 16
 
 export const COLUMNS: ReadonlyArray<{ id: ColumnId; label: string; numeric: boolean }> = [
-  { id: 'name', label: 'Name', numeric: false },
-  { id: 'size', label: 'Size', numeric: true },
-  { id: 'allocated', label: 'Allocated', numeric: true },
-  { id: 'files', label: 'Files', numeric: true },
-  { id: 'folders', label: 'Folders', numeric: true },
-  { id: 'percent', label: '% of Parent', numeric: true },
-  { id: 'modified', label: 'Last Modified', numeric: false },
+  { id: 'name', label: en.tree.columns.name, numeric: false },
+  { id: 'size', label: en.tree.columns.size, numeric: true },
+  { id: 'allocated', label: en.tree.columns.allocated, numeric: true },
+  { id: 'files', label: en.tree.columns.files, numeric: true },
+  { id: 'folders', label: en.tree.columns.folders, numeric: true },
+  { id: 'percent', label: en.tree.columns.percent, numeric: true },
+  { id: 'modified', label: en.tree.columns.modified, numeric: false },
 ]
 
 const GRID_TEMPLATE =
   'minmax(var(--size-col-name-min),1fr) var(--size-col-size) var(--size-col-allocated) var(--size-col-files) var(--size-col-folders) var(--size-col-percent) var(--size-col-modified)'
 
-export const SINGLE_ITEM_MESSAGE = 'Select a single item first.'
+export const SINGLE_ITEM_MESSAGE = en.tree.singleItem
 
-export const EMPTY_TREE_TEXT = 'Choose a drive or folder from Select to see what’s using the space.'
+export const EMPTY_TREE_TEXT = en.tree.empty
 
 export function rowDomId(id: NodeId): string {
   return `tree-row-${id}`
@@ -93,6 +95,7 @@ function GridRow({
   onToggle,
   onContextMenu,
 }: RowProps) {
+  const t = useT()
   const share = shareOfParent(row, parent, mode)
   const bold = share >= BOLD_SHARE
   const hasChildren = row.childCount > 0
@@ -163,7 +166,7 @@ function GridRow({
         role="gridcell"
         className="pr-3 text-right"
         data-bytes={row.size}
-        title={`${formatCount(row.size)} bytes`}
+        title={t.fmt.bytes(formatCount(row.size))}
       >
         {formatSize(row.size, unit)}
       </div>
@@ -171,7 +174,7 @@ function GridRow({
         role="gridcell"
         className="pr-3 text-right"
         data-bytes={row.allocated}
-        title={`${formatCount(row.allocated)} bytes`}
+        title={t.fmt.bytes(formatCount(row.allocated))}
       >
         {formatSize(row.allocated, unit)}
       </div>
@@ -212,6 +215,7 @@ function GridRow({
  * key opens the Explorer menu for the whole selection; Ctrl+C copies the selected paths.
  */
 export function TreeGrid() {
+  const t = useT()
   const phase = useWorkspace((s) => s.phase)
   const scanId = useWorkspace((s) => s.scanId)
   const lists = useWorkspace((s) => s.lists)
@@ -381,12 +385,12 @@ export function TreeGrid() {
       if (several && selectedId !== null) setSelection(single(selectedId))
       else handled = false
     } else if (key === 'Enter' && row !== null) {
-      if (several) announce(SINGLE_ITEM_MESSAGE)
+      if (several) announce(t.tree.singleItem)
       else void openInExplorer(row.id)
     } else if ((key === 'F10' && event.shiftKey) || key === 'ContextMenu') {
       openMenuForSelected(false)
     } else if (event.ctrlKey && key.toLowerCase() === 'n' && row !== null) {
-      if (several) announce(SINGLE_ITEM_MESSAGE)
+      if (several) announce(t.tree.singleItem)
       else void createFolder(row.id)
     } else if (event.ctrlKey && key.toLowerCase() === 'c' && row !== null) {
       void copyPaths(actionRows())
@@ -471,7 +475,7 @@ export function TreeGrid() {
   return (
     <div
       role="treegrid"
-      aria-label="Folder tree"
+      aria-label={t.tree.label}
       aria-rowcount={model.count + 1}
       aria-colcount={COLUMNS.length}
       aria-multiselectable="true"
@@ -506,7 +510,7 @@ export function TreeGrid() {
                   onClick={() => sortBy(column.id)}
                   className={`flex size-full items-center gap-1 px-2 transition-colors duration-[120ms] hover:bg-row-hover hover:text-ink ${active ? 'font-semibold text-ink' : 'font-medium text-ink-muted'} ${column.numeric ? 'justify-end' : ''}`}
                 >
-                  {column.label}
+                  {t.tree.columns[column.id]}
                   {active && (
                     <span aria-hidden="true" className="text-xs text-accent">
                       {sort.dir === 'asc' ? '▲' : '▼'}
@@ -527,7 +531,7 @@ export function TreeGrid() {
         {phase === 'empty' ? (
           <div role="row">
             <p role="gridcell" className="px-4 py-3 text-ink-muted">
-              {EMPTY_TREE_TEXT}
+              {t.tree.empty}
             </p>
           </div>
         ) : (
