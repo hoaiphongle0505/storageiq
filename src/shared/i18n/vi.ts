@@ -377,7 +377,7 @@ export const vi: Messages = {
     admin: {
       label: 'Luôn khởi động StorageIQ với quyền quản trị viên',
       note: 'Windows hỏi mỗi lần khởi động',
-      noteOn: 'Lệnh Explorer cũng chạy quản trị',
+      noteOn: 'Lệnh Explorer có quyền quản trị',
       tip: 'Windows hỏi xác nhận mỗi lần StorageIQ khởi động. Khi StorageIQ chạy với quyền quản trị viên, các lệnh trong menu Explorer cũng chạy với quyền quản trị viên: Xóa không hỏi lại quyền, và Mở sẽ chạy chương trình với quyền quản trị viên.',
       lockedNote: 'Do quản trị viên của bạn đặt cho mọi người dùng',
     },
