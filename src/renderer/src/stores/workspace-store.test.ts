@@ -1,7 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { DEFAULT_SETTINGS } from '@shared/app-settings'
 import type { DriveDetails, ScanStartResult } from '@shared/scan-types'
 import type { ContextMenuOutcome, UpdateState } from '@shared/ipc-contract'
-import { createFakeApi, TEST_DRIVE_DETAILS, TEST_DRIVES, TEST_PLACES } from '../test/fake-api'
+import {
+  createFakeApi,
+  createVietnameseApi,
+  TEST_DRIVE_DETAILS,
+  TEST_DRIVES,
+  TEST_PLACES,
+} from '../test/fake-api'
 import { makeDone, makeFailed, makeProgress } from '../test/scan-fixtures'
 import {
   actionError,
@@ -9,6 +16,7 @@ import {
   createWorkspaceStore,
   driveRootOf,
   effectiveSort,
+  exportedMessage,
   FOLDER_PICKER_ERROR,
   GONE_MESSAGE,
   NETWORK_PATH_ERROR,
@@ -74,6 +82,30 @@ describe('createWorkspaceStore', () => {
       places: TEST_PLACES,
       menuDataStatus: 'error',
     })
+  })
+
+  it('clearRecent replaces places with the list the bridge returns', async () => {
+    const api = createFakeApi({
+      listPlaces: vi.fn(async () => ({ ...TEST_PLACES, recent: ['D:\\Old scan'] })),
+    })
+    const store = createWorkspaceStore(api)
+    await store.getState().loadMenuData()
+    expect(store.getState().places.recent).toEqual(['D:\\Old scan'])
+    await store.getState().clearRecent()
+    expect(api.clearRecentScans).toHaveBeenCalledTimes(1)
+    expect(store.getState().places.recent).toEqual([])
+  })
+
+  it('clearRecent keeps the list and shows the error banner when the bridge fails', async () => {
+    const api = createFakeApi({
+      listPlaces: vi.fn(async () => ({ ...TEST_PLACES, recent: ['D:\\Old scan'] })),
+      clearRecentScans: vi.fn().mockRejectedValue(new Error('disk full')),
+    })
+    const store = createWorkspaceStore(api)
+    await store.getState().loadMenuData()
+    await store.getState().clearRecent()
+    expect(store.getState().places.recent).toEqual(['D:\\Old scan'])
+    expect(store.getState().banner?.tone).toBe('error')
   })
 })
 
@@ -1083,5 +1115,63 @@ describe('multi-select', () => {
       await expect(store.getState().changeExplorerMenu(true)).resolves.toBeNull()
       await expect(store.getState().changeRunAsAdmin(true)).resolves.toBeNull()
     })
+  })
+})
+
+describe('settings and language', () => {
+  it('starts from the bridge initialSettings, resolving the system language', () => {
+    const api = createFakeApi({
+      initialSettings: {
+        settings: { ...DEFAULT_SETTINGS, theme: 'dark' },
+        systemLocale: 'vi-VN',
+      },
+    })
+    const store = createWorkspaceStore(api)
+    expect(store.getState().settings.theme).toBe('dark')
+    expect(store.getState().language).toBe('vi')
+  })
+
+  it('changeSetting saves through the bridge and updates the language', async () => {
+    const api = createFakeApi()
+    const store = createWorkspaceStore(api)
+    expect(store.getState().language).toBe('en')
+    await expect(store.getState().changeSetting({ key: 'language', value: 'vi' })).resolves.toBe(
+      true,
+    )
+    expect(api.setSetting).toHaveBeenCalledWith({ key: 'language', value: 'vi' })
+    expect(store.getState().language).toBe('vi')
+    expect(store.getState().settings.language).toBe('vi')
+  })
+
+  it('a save that main refused or a bridge failure leaves the settings alone', async () => {
+    const refusing = createFakeApi({ setSetting: vi.fn(async () => DEFAULT_SETTINGS) })
+    const a = createWorkspaceStore(refusing)
+    await expect(a.getState().changeSetting({ key: 'theme', value: 'dark' })).resolves.toBe(false)
+    expect(a.getState().settings.theme).toBe('system')
+    const failing = createFakeApi({
+      setSetting: vi.fn(async () => {
+        throw new Error('x')
+      }),
+    })
+    const b = createWorkspaceStore(failing)
+    await expect(b.getState().changeSetting({ key: 'theme', value: 'dark' })).resolves.toBe(false)
+  })
+})
+
+describe('workspace store in Vietnamese', () => {
+  it('builds banners and announcements in the active language', async () => {
+    const api = createVietnameseApi({
+      selectFolder: vi.fn(async () => {
+        throw new Error('x')
+      }),
+    })
+    const store = createWorkspaceStore(api)
+    await store.getState().chooseFolder()
+    expect(store.getState().banner?.message).toBe(
+      'StorageIQ không mở được hộp chọn thư mục. Vui lòng thử lại.',
+    )
+    expect(
+      exportedMessage({ status: 'done', filePath: 'C:\\a\\D.csv', rows: 1234, truncated: false }),
+    ).toBe('Đã xuất 1.234 dòng ra D.csv.')
   })
 })

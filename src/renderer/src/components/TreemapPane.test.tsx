@@ -3,7 +3,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { formatShare } from '../lib/format'
-import { createFakeApi, fakeTreemap } from '../test/fake-api'
+import { createFakeApi, createVietnameseApi, fakeTreemap } from '../test/fake-api'
 import { renderWithStores } from '../test/render'
 import { LevelBar } from './LevelBar'
 import { TreemapPane } from './TreemapPane'
@@ -84,6 +84,12 @@ describe('<TreemapPane />', () => {
     expect(workspace.getState().selectedId).toBe('d1')
   })
 
+  it('names the pane and its Hide button in Vietnamese', async () => {
+    await renderPane(createVietnameseApi())
+    expect(screen.getByRole('region', { name: 'Sơ đồ cây' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ẩn sơ đồ cây' })).toBeInTheDocument()
+  })
+
   it('shows the legend under the treemap', async () => {
     const { canvas } = await renderPane()
     const list = await screen.findByRole('list', { name: 'File types in this folder' })
@@ -120,6 +126,22 @@ describe('<TreemapPane />', () => {
     await waitFor(() =>
       expect(api.getTreemap).toHaveBeenLastCalledWith('scan-1', 'd1', 'allocated', 3, 400, 200),
     )
+  })
+
+  it('repaints the labels when the language changes', async () => {
+    const { workspace } = await renderPane()
+    await waitFor(() => expect(fakeContext.fillText).toHaveBeenCalled())
+    fakeContext.fillText.mockClear()
+    await act(() => workspace.getState().changeSetting({ key: 'language', value: 'vi' }))
+    await waitFor(() => expect(fakeContext.fillText).toHaveBeenCalled())
+  })
+
+  it('repaints when the theme setting changes', async () => {
+    const { workspace } = await renderPane()
+    await waitFor(() => expect(fakeContext.fillText).toHaveBeenCalled())
+    fakeContext.fillText.mockClear()
+    await act(() => workspace.getState().changeSetting({ key: 'theme', value: 'dark' }))
+    await waitFor(() => expect(fakeContext.fillText).toHaveBeenCalled())
   })
 
   it('never draws the previous layout with the new Mode’s labels', async () => {

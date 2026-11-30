@@ -1,3 +1,4 @@
+import { en } from '@shared/i18n/en'
 import {
   type KeyboardEvent,
   type MouseEvent,
@@ -33,31 +34,34 @@ import { IconChevronRight } from '../lib/icons'
 import { buildVisibleModel, chunksFor, type VisibleRow } from '../lib/tree-view-model'
 import { type ColumnId, effectiveSort } from '../stores/workspace-store'
 import { useWorkspace } from '../stores/workspace-store-context'
+import { useRowHeight, rowHeight } from '../lib/row-height'
+import { useT } from '../lib/use-t'
+import { useTip } from '../lib/use-tip'
 import { FileIcon } from './FileIcon'
 
 /** Must equal `--size-tree-row` in design/tokens.json. */
-export const TREE_ROW_HEIGHT = 30
+export const TREE_ROW_HEIGHT = rowHeight('normal')
 const OVERSCAN = 10
 /** Rows taking this share of their parent or more are bold. */
 export const BOLD_SHARE = 0.1
 const INDENT = 16
 
 export const COLUMNS: ReadonlyArray<{ id: ColumnId; label: string; numeric: boolean }> = [
-  { id: 'name', label: 'Name', numeric: false },
-  { id: 'size', label: 'Size', numeric: true },
-  { id: 'allocated', label: 'Allocated', numeric: true },
-  { id: 'files', label: 'Files', numeric: true },
-  { id: 'folders', label: 'Folders', numeric: true },
-  { id: 'percent', label: '% of Parent', numeric: true },
-  { id: 'modified', label: 'Last Modified', numeric: false },
+  { id: 'name', label: en.tree.columns.name, numeric: false },
+  { id: 'size', label: en.tree.columns.size, numeric: true },
+  { id: 'allocated', label: en.tree.columns.allocated, numeric: true },
+  { id: 'files', label: en.tree.columns.files, numeric: true },
+  { id: 'folders', label: en.tree.columns.folders, numeric: true },
+  { id: 'percent', label: en.tree.columns.percent, numeric: true },
+  { id: 'modified', label: en.tree.columns.modified, numeric: false },
 ]
 
 const GRID_TEMPLATE =
   'minmax(var(--size-col-name-min),1fr) var(--size-col-size) var(--size-col-allocated) var(--size-col-files) var(--size-col-folders) var(--size-col-percent) var(--size-col-modified)'
 
-export const SINGLE_ITEM_MESSAGE = 'Select a single item first.'
+export const SINGLE_ITEM_MESSAGE = en.tree.singleItem
 
-export const EMPTY_TREE_TEXT = 'Choose a drive or folder from Select to see what’s using the space.'
+export const EMPTY_TREE_TEXT = en.tree.empty
 
 export function rowDomId(id: NodeId): string {
   return `tree-row-${id}`
@@ -74,6 +78,7 @@ interface RowProps {
   active: boolean
   mode: SizeMode
   unit: SizeUnit
+  rowHeight: number
   onSelect(id: NodeId, event: MouseEvent): void
   onToggle(id: NodeId, open: boolean): void
   onContextMenu(id: NodeId, event: MouseEvent): void
@@ -89,10 +94,13 @@ function GridRow({
   active,
   mode,
   unit,
+  rowHeight,
   onSelect,
   onToggle,
   onContextMenu,
 }: RowProps) {
+  const t = useT()
+  const tip = useTip()
   const share = shareOfParent(row, parent, mode)
   const bold = share >= BOLD_SHARE
   const hasChildren = row.childCount > 0
@@ -119,8 +127,8 @@ function GridRow({
       } ${bold ? 'font-semibold' : ''}`}
       style={{
         gridTemplateColumns: GRID_TEMPLATE,
-        height: TREE_ROW_HEIGHT,
-        transform: `translateY(${rowIndex * TREE_ROW_HEIGHT}px)`,
+        height: rowHeight,
+        transform: `translateY(${rowIndex * rowHeight}px)`,
       }}
     >
       <div
@@ -154,7 +162,7 @@ function GridRow({
             style={{ width: `${Math.min(1, share) * 100}%` }}
           />
           <span className="relative shrink-0">{formatModeValue(row, mode, unit, share)}</span>
-          <span className="relative min-w-0 truncate" title={rowName(row)}>
+          <span className="relative min-w-0 truncate" title={tip(rowName(row))}>
             {rowName(row)}
           </span>
         </span>
@@ -163,7 +171,7 @@ function GridRow({
         role="gridcell"
         className="pr-3 text-right"
         data-bytes={row.size}
-        title={`${formatCount(row.size)} bytes`}
+        title={tip(t.fmt.bytes(formatCount(row.size)))}
       >
         {formatSize(row.size, unit)}
       </div>
@@ -171,7 +179,7 @@ function GridRow({
         role="gridcell"
         className="pr-3 text-right"
         data-bytes={row.allocated}
-        title={`${formatCount(row.allocated)} bytes`}
+        title={tip(t.fmt.bytes(formatCount(row.allocated)))}
       >
         {formatSize(row.allocated, unit)}
       </div>
@@ -212,6 +220,8 @@ function GridRow({
  * key opens the Explorer menu for the whole selection; Ctrl+C copies the selected paths.
  */
 export function TreeGrid() {
+  const t = useT()
+  const rowH = useRowHeight()
   const phase = useWorkspace((s) => s.phase)
   const scanId = useWorkspace((s) => s.scanId)
   const lists = useWorkspace((s) => s.lists)
@@ -243,11 +253,8 @@ export function TreeGrid() {
   const handledScroll = useRef(0)
 
   const model = useMemo(() => buildVisibleModel(lists, expanded, ROOT_NODE_ID), [lists, expanded])
-  const first = Math.max(0, Math.floor(scrollTop / TREE_ROW_HEIGHT) - OVERSCAN)
-  const last = Math.min(
-    model.count - 1,
-    Math.ceil((scrollTop + viewport) / TREE_ROW_HEIGHT) + OVERSCAN,
-  )
+  const first = Math.max(0, Math.floor(scrollTop / rowH) - OVERSCAN)
+  const last = Math.min(model.count - 1, Math.ceil((scrollTop + viewport) / rowH) + OVERSCAN)
 
   useEffect(() => {
     const element = scrollRef.current
@@ -280,11 +287,11 @@ export function TreeGrid() {
   const ensureVisible = (index: number) => {
     const element = scrollRef.current
     if (element === null || index < 0) return
-    const top = index * TREE_ROW_HEIGHT
+    const top = index * rowH
     const height = element.clientHeight || viewport
     if (top < element.scrollTop) element.scrollTop = top
-    else if (top + TREE_ROW_HEIGHT > element.scrollTop + height) {
-      element.scrollTop = top + TREE_ROW_HEIGHT - height
+    else if (top + rowH > element.scrollTop + height) {
+      element.scrollTop = top + rowH - height
     }
     setScrollTop(element.scrollTop)
   }
@@ -344,7 +351,7 @@ export function TreeGrid() {
     if (event.target !== event.currentTarget) return
     if (model.count === 0) return
     const row = selectedLine?.row ?? null
-    const pageRows = Math.max(1, Math.floor(viewport / TREE_ROW_HEIGHT) - 1)
+    const pageRows = Math.max(1, Math.floor(viewport / rowH) - 1)
     const isExpanded = row !== null && expanded.has(row.id)
     const several = selectedIds.size > 1
     const key = event.key
@@ -381,12 +388,12 @@ export function TreeGrid() {
       if (several && selectedId !== null) setSelection(single(selectedId))
       else handled = false
     } else if (key === 'Enter' && row !== null) {
-      if (several) announce(SINGLE_ITEM_MESSAGE)
+      if (several) announce(t.tree.singleItem)
       else void openInExplorer(row.id)
     } else if ((key === 'F10' && event.shiftKey) || key === 'ContextMenu') {
       openMenuForSelected(false)
     } else if (event.ctrlKey && key.toLowerCase() === 'n' && row !== null) {
-      if (several) announce(SINGLE_ITEM_MESSAGE)
+      if (several) announce(t.tree.singleItem)
       else void createFolder(row.id)
     } else if (event.ctrlKey && key.toLowerCase() === 'c' && row !== null) {
       void copyPaths(actionRows())
@@ -436,8 +443,8 @@ export function TreeGrid() {
           aria-level={line.depth + 1}
           className="absolute inset-x-0 flex items-center text-ink-muted"
           style={{
-            height: TREE_ROW_HEIGHT,
-            transform: `translateY(${i * TREE_ROW_HEIGHT}px)`,
+            height: rowH,
+            transform: `translateY(${i * rowH}px)`,
             paddingLeft: line.depth * INDENT + 32,
           }}
         >
@@ -459,6 +466,7 @@ export function TreeGrid() {
         active={line.row.id === selectedId}
         mode={mode}
         unit={unit}
+        rowHeight={rowH}
         onSelect={onRowClick}
         onToggle={setExpanded}
         onContextMenu={onRowContextMenu}
@@ -471,7 +479,7 @@ export function TreeGrid() {
   return (
     <div
       role="treegrid"
-      aria-label="Folder tree"
+      aria-label={t.tree.label}
       aria-rowcount={model.count + 1}
       aria-colcount={COLUMNS.length}
       aria-multiselectable="true"
@@ -506,7 +514,7 @@ export function TreeGrid() {
                   onClick={() => sortBy(column.id)}
                   className={`flex size-full items-center gap-1 px-2 transition-colors duration-[120ms] hover:bg-row-hover hover:text-ink ${active ? 'font-semibold text-ink' : 'font-medium text-ink-muted'} ${column.numeric ? 'justify-end' : ''}`}
                 >
-                  {column.label}
+                  {t.tree.columns[column.id]}
                   {active && (
                     <span aria-hidden="true" className="text-xs text-accent">
                       {sort.dir === 'asc' ? '▲' : '▼'}
@@ -527,11 +535,11 @@ export function TreeGrid() {
         {phase === 'empty' ? (
           <div role="row">
             <p role="gridcell" className="px-4 py-3 text-ink-muted">
-              {EMPTY_TREE_TEXT}
+              {t.tree.empty}
             </p>
           </div>
         ) : (
-          <div className="relative" style={{ height: model.count * TREE_ROW_HEIGHT }}>
+          <div className="relative" style={{ height: model.count * rowH }}>
             {lines}
           </div>
         )}

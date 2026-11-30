@@ -25,6 +25,7 @@ function setup() {
     listDrives: vi.fn(async () => drives),
     driveDetails: vi.fn(async () => details),
     listPlaces: vi.fn(async () => places),
+    clearRecent: vi.fn(async () => ({ places: places.places, recent: [] })),
   }
   return { deps, handlers: createDriveHandlers(deps) }
 }
@@ -69,5 +70,16 @@ describe('places:list', () => {
     const { handlers } = setup()
     await expect(Promise.resolve(handlers['places:list'].handle(event))).resolves.toEqual(places)
     expect(() => handlers['places:list'].parseArgs([1])).toThrow(InvalidIpcArgumentsError)
+  })
+})
+
+describe('places:clear-recent', () => {
+  it('returns the places with an empty recent list and takes no arguments', async () => {
+    const { handlers } = setup()
+    await expect(Promise.resolve(handlers['places:clear-recent'].handle(event))).resolves.toEqual({
+      places: places.places,
+      recent: [],
+    })
+    expect(() => handlers['places:clear-recent'].parseArgs([1])).toThrow(InvalidIpcArgumentsError)
   })
 })

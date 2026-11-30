@@ -2,6 +2,8 @@
 import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_SETTINGS } from '@shared/app-settings'
+import { createFakeApi } from '../test/fake-api'
 import { useWorkspace } from '../stores/workspace-store-context'
 import { renderWithStores } from '../test/render'
 import { PANE_PANEL_ID, SideViewTabs } from './SideViewTabs'
@@ -83,4 +85,12 @@ describe('<SideViewTabs />', () => {
     act(() => workspace.getState().setPaneTab('types'))
     expect(tabs().map((tab) => tab.tabIndex)).toEqual([-1, -1, 0, -1, -1])
   })
+})
+
+it('names the tabs in Vietnamese', () => {
+  const api = createFakeApi({
+    initialSettings: { settings: { ...DEFAULT_SETTINGS, language: 'vi' }, systemLocale: 'en-US' },
+  })
+  renderWithStores(<SideViewTabs />, api)
+  expect(screen.getByRole('tab', { name: 'Tệp lớn nhất' })).toBeInTheDocument()
 })

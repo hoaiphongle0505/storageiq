@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { setFormatLanguage } from './format'
 import { ageCsv, topFilesCsv, typesCsv } from './csv'
 import { TEST_AGE, TEST_TOP_FILES, TEST_TYPES } from '../test/fake-api'
 
@@ -40,5 +41,18 @@ describe('the list CSVs', () => {
     expect(lines[1]).toBe('Last 30 days,2147483648,2147483648,10')
     expect(lines[2]).toBe('1–3 months,0,0,0')
     expect(lines[8]).toBe('Unknown date,268435456,268435456,3')
+  })
+})
+
+describe('the list CSVs in Vietnamese', () => {
+  afterEach(() => setFormatLanguage('en'))
+
+  it('Top files header follows the language', () => {
+    setFormatLanguage('vi')
+    expect(
+      topFilesCsv([]).startsWith(
+        'Tên,Thư mục,Kích thước (byte),Đã cấp phát (byte),Ngày sửa đổi (UTC)',
+      ),
+    ).toBe(true)
   })
 })

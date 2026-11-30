@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { EMPTY_SEARCH } from '@shared/search-criteria'
 import type { SearchResult } from '@shared/tree-types'
 import { GONE_MESSAGE } from '../stores/workspace-store'
-import { createFakeApi, TEST_SEARCH_ROWS } from '../test/fake-api'
+import { createFakeApi, createVietnameseApi, TEST_SEARCH_ROWS } from '../test/fake-api'
 import { renderWithStores } from '../test/render'
 import { makeDone } from '../test/scan-fixtures'
 import { LOAD_ERROR_TEXT } from './SideViewParts'
@@ -65,6 +65,14 @@ describe('<SearchView />', () => {
     expect(workspace.getState().search.text).toBe('mov')
     expect(screen.getByRole('row', { name: /^Videos/ })).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('2 matches')
+  })
+
+  it('sizes result rows from the density token, which compact and touch override', async () => {
+    await renderView()
+    type('mov')
+    expect(await screen.findByRole('row', { name: /movie\.mp4/ })).toHaveClass(
+      'h-(--size-tree-row)',
+    )
   })
 
   it('a filter alone starts a search', async () => {
@@ -196,4 +204,30 @@ describe('<SearchView />', () => {
     await act(() => Promise.resolve())
     expect(api.deleteNodes).not.toHaveBeenCalled()
   })
+})
+
+it('shows the fields, the options and the match count in Vietnamese', async () => {
+  await renderView(createVietnameseApi())
+  expect(screen.getByRole('textbox', { name: 'Tìm theo tên' })).toBeInTheDocument()
+  for (const name of ['Kích thước tối thiểu', 'Loại', 'Độ tuổi', 'Hiển thị']) {
+    expect(screen.getByRole('combobox', { name })).toBeInTheDocument()
+  }
+  expect(screen.getByRole('option', { name: 'Tệp và thư mục' })).toBeInTheDocument()
+  fireEvent.change(screen.getByRole('textbox', { name: 'Tìm theo tên' }), {
+    target: { value: 'mp4' },
+  })
+  expect(await screen.findByRole('status')).toHaveTextContent(/^\d+ kết quả$/)
+})
+
+it('shows the empty states in Vietnamese', async () => {
+  const api = createVietnameseApi()
+  vi.mocked(api.searchNodes).mockResolvedValue({ rows: [], total: 0 })
+  await renderView(api)
+  expect(
+    screen.getByText('Nhập tên hoặc chọn bộ lọc để tìm trong thư mục này.'),
+  ).toBeInTheDocument()
+  fireEvent.change(screen.getByRole('textbox', { name: 'Tìm theo tên' }), {
+    target: { value: 'zzz' },
+  })
+  expect(await screen.findByText('Không có kết quả nào khớp.')).toBeInTheDocument()
 })

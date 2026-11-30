@@ -6,7 +6,7 @@ import {
   type TreemapLayout,
   type TreemapRect,
 } from '@shared/tree-types'
-import { filesRowName, formatCount, formatSize, type SizeUnit } from './format'
+import { activeMessages, filesRowName, formatCount, formatSize, type SizeUnit } from './format'
 
 export type TreemapContrast = 'normal' | 'more' | 'forced'
 
@@ -88,8 +88,16 @@ export function fillFor(rect: TreemapRect, colors: TreemapColors): string {
 
 /** `Photos (12.3 GB)`, `[7 files] (59.5 GB)`, `Free space (45.7 GB)`. */
 export function rectLabel(rect: TreemapRect, mode: SizeMode, unit: SizeUnit): string {
-  const name = rect.kind === 'files' ? filesRowName(rect.files) : rect.name
-  const value = mode === 'files' ? `${formatCount(rect.value)} files` : formatSize(rect.value, unit)
+  const t = activeMessages()
+  // The worker names free space in English; the label follows the language.
+  const name =
+    rect.kind === 'files'
+      ? filesRowName(rect.files)
+      : rect.kind === 'free'
+        ? t.treemap.free
+        : rect.name
+  const value =
+    mode === 'files' ? t.fmt.files(formatCount(rect.value)) : formatSize(rect.value, unit)
   return `${name} (${value})`
 }
 

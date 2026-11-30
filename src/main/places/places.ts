@@ -62,6 +62,8 @@ export interface RecentScans {
   list(): Promise<string[]>
   /** Puts `target` first, removes an older copy (any letter case) and keeps the newest five. */
   add(target: string): Promise<void>
+  /** Empties the list; rejects when the file cannot be written. */
+  clear(): Promise<void>
 }
 
 export function parseRecent(text: string): string[] {
@@ -97,6 +99,11 @@ export function createRecentScans(deps: RecentScansDeps): RecentScans {
         await deps.writeFile(deps.file, JSON.stringify(next)).catch(() => undefined)
       })
       return queue
+    },
+    clear() {
+      const run = queue.then(() => deps.writeFile(deps.file, '[]'))
+      queue = run.catch(() => undefined)
+      return run
     },
   }
 }

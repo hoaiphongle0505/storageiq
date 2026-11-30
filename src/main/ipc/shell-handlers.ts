@@ -2,6 +2,7 @@ import { lstat } from 'node:fs/promises'
 import path from 'node:path'
 import type { ContextMenuOutcome, CreateFolderResult } from '@shared/ipc-contract'
 import { type NodeId, ROOT_NODE_ID, type TreeNodeDetails } from '@shared/tree-types'
+import { mainMessages } from '../i18n'
 import type {
   ShellFinish,
   ShellMenuChoice,
@@ -24,10 +25,9 @@ import {
 import type { IpcHandlerMap } from './register'
 import {
   folderIdOf,
-  NOT_IN_SCAN_MESSAGE,
+  NotInScanError,
   type RefreshFolder,
   resolveScanNode,
-  SCAN_RUNNING_MESSAGE,
   type TreeScanService,
 } from './tree-handlers'
 
@@ -336,7 +336,7 @@ export function createShellHandlers(deps: ShellHandlerDeps): ShellHandlers {
     scanId: string,
     details: TreeNodeDetails,
   ): Promise<CreateFolderResult> => {
-    if (scanService.isScanning()) throw new Error(SCAN_RUNNING_MESSAGE)
+    if (scanService.isScanning()) throw new Error(mainMessages().main.scanRunning)
     const parentId = folderIdOf(details)
     const folderPath = details.row.kind === 'file' ? path.win32.dirname(details.path) : details.path
     const name = nextNewFolderName(await deps.readdir(folderPath))
@@ -353,18 +353,13 @@ export function createShellHandlers(deps: ShellHandlerDeps): ShellHandlers {
     scanId: string,
     nodeIds: readonly NodeId[],
   ): Promise<TreeNodeDetails[]> => {
-    if (!isCurrentScan(scanId)) throw new Error(NOT_IN_SCAN_MESSAGE)
+    if (!isCurrentScan(scanId)) throw new NotInScanError()
     const unique = [...new Set(nodeIds)]
     const resolved = await mapLimit(unique, RESOLVE_IN_FLIGHT, async (id) => {
       try {
         return await resolveScanNode(scanService, scanId, id)
       } catch (error) {
-        if (
-          isCurrentScan(scanId) &&
-          error instanceof Error &&
-          error.message === NOT_IN_SCAN_MESSAGE
-        )
-          return null
+        if (isCurrentScan(scanId) && error instanceof NotInScanError) return null
         throw error
       }
     })
@@ -491,7 +486,7 @@ export function createShellHandlers(deps: ShellHandlerDeps): ShellHandlers {
     nodeIds: readonly NodeId[],
     permanent: boolean,
   ): Promise<ContextMenuOutcome> => {
-    if (scanService.isScanning()) throw new Error(SCAN_RUNNING_MESSAGE)
+    if (scanService.isScanning()) throw new Error(mainMessages().main.scanRunning)
     const resolved = await resolveNodes(scanId, nodeIds)
     if (resolved.length === 0) return { kind: 'gone' }
     const rows = resolved.filter(
@@ -589,7 +584,7 @@ export function createShellHandlers(deps: ShellHandlerDeps): ShellHandlers {
       parseArgs: scanNodesArgs,
       handle: async (_event, scanId, nodeIds) => {
         const items = await resolveNodes(scanId, nodeIds)
-        if (items.length === 0) throw new Error(NOT_IN_SCAN_MESSAGE)
+        if (items.length === 0) throw new NotInScanError()
         deps.writeClipboard([...new Set(items.map((item) => item.path))].join('\r\n'))
       },
     },

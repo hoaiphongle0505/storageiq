@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { typesCsv } from '../lib/csv'
 import { formatCount, formatShare, formatSize } from '../lib/format'
 import { GONE_MESSAGE } from '../stores/workspace-store'
-import { createFakeApi, TEST_TYPES } from '../test/fake-api'
+import { createFakeApi, createVietnameseApi, TEST_TYPES } from '../test/fake-api'
 import { renderWithStores } from '../test/render'
 import { LOAD_ERROR_TEXT } from './SideViewParts'
 import { NO_TYPES_TEXT, TypesView } from './TypesView'
@@ -129,4 +129,13 @@ describe('<TypesView />', () => {
     await renderView()
     expect(screen.getByText(/Scanning…/)).toBeInTheDocument()
   })
+})
+
+it('shows the headers, the table name and the category in Vietnamese', async () => {
+  await renderView(createVietnameseApi())
+  for (const name of ['Phần mở rộng', 'Nhóm', 'Kích thước']) {
+    expect(await screen.findByRole('columnheader', { name })).toBeInTheDocument()
+  }
+  expect(screen.getByRole('table', { name: 'Các loại tệp trong thư mục này' })).toBeInTheDocument()
+  expect(screen.getAllByText('Hình ảnh').length).toBeGreaterThan(0)
 })

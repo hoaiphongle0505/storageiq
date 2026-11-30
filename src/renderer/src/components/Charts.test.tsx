@@ -3,7 +3,7 @@ import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { formatShare, formatSize } from '../lib/format'
-import { createFakeApi, TEST_AGE, TEST_TYPES } from '../test/fake-api'
+import { createFakeApi, createVietnameseApi, TEST_AGE, TEST_TYPES } from '../test/fake-api'
 import { renderWithStores } from '../test/render'
 import { AgeChart } from './AgeChart'
 import { ChartLayout, ChartToggle } from './ChartParts'
@@ -145,4 +145,9 @@ describe('the charts in the views', () => {
     expect(utils.workspace.getState().chartVisible).toBe(false)
     expect(screen.queryByRole('img', { name: /^Space by file age/ })).not.toBeInTheDocument()
   })
+})
+
+it('names the types chart in Vietnamese', () => {
+  renderWithStores(<TypesChart rows={TEST_TYPES} />, createVietnameseApi())
+  expect(screen.getByRole('img', { name: /^Dung lượng theo loại tệp:/ })).toBeInTheDocument()
 })

@@ -85,8 +85,70 @@
   --size-splitter: 6px;
 }
 
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface-app: #151a21;
+  --surface-panel: #1a2029;
+  --surface-raised: #212833;
+  --surface-sunken: #10141a;
+  --ink: #ebe7df;
+  --ink-muted: #aaa59c;
+  --ink-subtle: #928e86;
+  --line: #2b333e;
+  --line-strong: #6e7a87;
+  --accent: #5cc3b5;
+  --accent-hover: #7ad1c5;
+  --on-accent: #06201c;
+  --accent-subtle: #1d3a38;
+  --focus: #5cc3b5;
+  --selection: #1f3d3a;
+  --row-hover: #1f2731;
+  --icon-folder: #e8b53e;
+  --pressed: #1d3a38;
+  --danger: #f0a99a;
+  --on-danger: #2a0d07;
+  --danger-subtle: #3a2220;
+  --warning: #e6c27a;
+  --on-warning: #2a1d02;
+  --warning-subtle: #352c1a;
+  --success: #9dd0a5;
+  --on-success: #0c2412;
+  --success-subtle: #1e3124;
+  --info: #9cc6ea;
+  --on-info: #0a1d2c;
+  --info-subtle: #1c2d3d;
+  --bar: #1f3a37;
+  --bar-track: #262e38;
+  --bar-fill: #5cc3b5;
+  --treemap-video: #8c4b3b;
+  --treemap-image: #715820;
+  --treemap-audio: #6c4a7c;
+  --treemap-document: #2f5879;
+  --treemap-archive: #505e26;
+  --treemap-code: #26665b;
+  --treemap-app: #474d8a;
+  --treemap-system: #46525d;
+  --treemap-disk-image: #7d3e57;
+  --treemap-other: #4a4640;
+  --treemap-folder: #262e39;
+  --treemap-free: #2c2a22;
+  --treemap-edge: #151a21;
+  --treemap-free-hatch: #4a4535;
+  --treemap-halo: #10141a;
+  --treemap-cushion-inner: rgba(0, 0, 0, 0);
+  --treemap-cushion-outer: rgba(0, 0, 0, 0.35);
+  --backdrop: rgba(5, 7, 10, 0.6);
+  --elevation-raised: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --elevation-menu: 0 8px 24px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.35);
+  --elevation-dialog: 0 24px 48px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --surface-app: #151a21;
     --surface-panel: #1a2029;
     --surface-raised: #212833;
@@ -142,4 +204,20 @@
     --elevation-menu: 0 8px 24px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.35);
     --elevation-dialog: 0 24px 48px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.4);
   }
+}
+
+:root[data-density="compact"] {
+  --size-tree-row: 24px;
+  --size-header-row: 28px;
+  --size-level-bar: 30px;
+  --size-status-bar: 22px;
+  --size-ribbon-body: 92px;
+}
+
+:root[data-density="touch"] {
+  --size-tree-row: 40px;
+  --size-header-row: 40px;
+  --size-level-bar: 44px;
+  --size-status-bar: 30px;
+  --size-ribbon-body: 104px;
 }

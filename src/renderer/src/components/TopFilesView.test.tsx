@@ -5,7 +5,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { topFilesCsv } from '../lib/csv'
 import { formatDate, formatSize } from '../lib/format'
 import { GONE_MESSAGE } from '../stores/workspace-store'
-import { createFakeApi, TEST_TOP_FILES } from '../test/fake-api'
+import { DEFAULT_SETTINGS } from '@shared/app-settings'
+import { createFakeApi, createVietnameseApi, TEST_TOP_FILES } from '../test/fake-api'
 import { renderWithStores } from '../test/render'
 import { LOAD_ERROR_TEXT } from './SideViewParts'
 import { SINGLE_ITEM_MESSAGE } from './TreeGrid'
@@ -22,6 +23,17 @@ const grid = () => screen.getByRole('grid', { name: 'Largest files' })
 const row = (name: RegExp) => screen.getByRole('row', { name })
 
 describe('<TopFilesView />', () => {
+  it('draws rows at the height of the density', async () => {
+    const api = createFakeApi({
+      initialSettings: {
+        settings: { ...DEFAULT_SETTINGS, density: 'compact' },
+        systemLocale: 'en-US',
+      },
+    })
+    await renderView(api)
+    expect(row(/movie\.mp4/)).toHaveStyle({ height: '24px' })
+  })
+
   it('lists the files with every column, under tabs and the folder name', async () => {
     await renderView()
     expect(screen.getByRole('region', { name: 'Top files' })).toBeInTheDocument()
@@ -183,4 +195,12 @@ describe('<TopFilesView />', () => {
     const { api } = await renderView()
     await waitFor(() => expect(api.getIcons).toHaveBeenCalledWith('scan-1', ['f1', 'f2']))
   })
+})
+
+it('shows the headers, the tab name and the byte tooltips in Vietnamese', async () => {
+  await renderView(createVietnameseApi())
+  await screen.findByText('holiday, 2025.jpg')
+  expect(screen.getByRole('grid', { name: 'Các tệp lớn nhất' })).toBeInTheDocument()
+  expect(screen.getByRole('columnheader', { name: 'Thư mục' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Sao chép dạng CSV' })).toBeInTheDocument()
 })

@@ -1,4 +1,5 @@
 import { vi } from 'vitest'
+import { type AppSettings, DEFAULT_SETTINGS, type SettingChange } from '@shared/app-settings'
 import type {
   AppInfo,
   ChangelogEntry,
@@ -381,6 +382,14 @@ function createChannel<T>() {
   }
 }
 
+/** A fake bridge whose settings select Vietnamese. */
+export function createVietnameseApi(overrides: Partial<StorageIQApi> = {}): FakeApi {
+  return createFakeApi({
+    initialSettings: { settings: { ...DEFAULT_SETTINGS, language: 'vi' }, systemLocale: 'en-US' },
+    ...overrides,
+  })
+}
+
 export function createFakeApi(overrides: Partial<StorageIQApi> = {}): FakeApi {
   const progress = createChannel<ScanProgress>()
   const done = createChannel<ScanDone>()
@@ -396,6 +405,7 @@ export function createFakeApi(overrides: Partial<StorageIQApi> = {}): FakeApi {
     listDrives: vi.fn(async () => TEST_DRIVES),
     getDriveInfo: vi.fn(async () => TEST_DRIVE_DETAILS),
     listPlaces: vi.fn(async () => TEST_PLACES),
+    clearRecentScans: vi.fn(async (): Promise<Places> => ({ ...TEST_PLACES, recent: [] })),
     startScan: vi.fn(async (): Promise<ScanStartResult> => ({ scanId: 'scan-1' })),
     cancelScan: vi.fn(async () => undefined),
     getChildren: vi.fn(async (_scanId, nodeId, key, dir, offset, limit) =>
@@ -445,6 +455,12 @@ export function createFakeApi(overrides: Partial<StorageIQApi> = {}): FakeApi {
     openLink: vi.fn(async () => undefined),
     getWhatsNewDue: vi.fn(async () => null),
     markWhatsNewSeen: vi.fn(async () => undefined),
+    initialSettings: { settings: DEFAULT_SETTINGS, systemLocale: 'en-US' },
+    getSettings: vi.fn(async (): Promise<AppSettings> => DEFAULT_SETTINGS),
+    setSetting: vi.fn(async (change: SettingChange): Promise<AppSettings> => ({
+      ...DEFAULT_SETTINGS,
+      [change.key]: change.value,
+    })),
     getAutoUpdate: vi.fn(async () => true),
     setAutoUpdate: vi.fn(async (enabled: boolean) => enabled),
     getOptionsState: vi.fn(async (): Promise<OptionsState> => TEST_OPTIONS_STATE),

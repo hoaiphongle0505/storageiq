@@ -19,12 +19,25 @@ export function explorerIcon(exe: string): string {
 }
 
 /** Writes (or rewrites) all three verbs for `exe`; running it twice writes the same values. */
-export function enableExplorerMenu(registry: RegistryAdapter, exe: string): void {
+export function enableExplorerMenu(
+  registry: RegistryAdapter,
+  exe: string,
+  label = EXPLORER_MENU_LABEL,
+): void {
   for (const root of EXPLORER_KEY_ROOTS) {
-    registry.setString(root, '', EXPLORER_MENU_LABEL)
-    registry.setString(root, 'MUIVerb', EXPLORER_MENU_LABEL)
+    registry.setString(root, '', label)
+    registry.setString(root, 'MUIVerb', label)
     registry.setString(root, 'Icon', explorerIcon(exe))
     registry.setString(`${root}\\command`, '', explorerCommand(exe))
+  }
+}
+
+/** Rewrites only the visible label of verbs that are installed; absent verbs stay absent. */
+export function relabelExplorerMenu(registry: RegistryAdapter, label: string): void {
+  for (const root of EXPLORER_KEY_ROOTS) {
+    if (registry.getString('HKCU', `${root}\\command`, '') === null) continue
+    registry.setString(root, '', label)
+    registry.setString(root, 'MUIVerb', label)
   }
 }
 

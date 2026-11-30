@@ -2,6 +2,7 @@ import type { AgeRow } from '@shared/tree-types'
 import { barLengths } from '../lib/chart-geometry'
 import { formatSize } from '../lib/format'
 import { chartSummary } from '../lib/side-view-model'
+import { useT } from '../lib/use-t'
 import { useWorkspace } from '../stores/workspace-store-context'
 
 const WIDTH = 396
@@ -16,13 +17,16 @@ const BAR_HEIGHT = 12
  * is drawn in the muted colour. The picture is named by its three biggest buckets.
  */
 export function AgeChart({ rows }: { rows: readonly AgeRow[] }) {
+  const t = useT()
   const unit = useWorkspace((s) => s.unit)
   const lengths = barLengths(rows.map((row) => row.size))
-  const summary = chartSummary(rows.map((row) => ({ label: row.label, value: row.size })))
+  const summary = chartSummary(
+    rows.map((row) => ({ label: t.age.buckets[row.id], value: row.size })),
+  )
   return (
     <svg
       role="img"
-      aria-label={`Space by file age: ${summary}`}
+      aria-label={t.charts.age(summary)}
       viewBox={`0 0 ${WIDTH} ${rows.length * ROW_HEIGHT}`}
       className="w-full max-w-[396px]"
     >
@@ -34,7 +38,7 @@ export function AgeChart({ rows }: { rows: readonly AgeRow[] }) {
         return (
           <g key={row.id}>
             <text x={0} y={y + 15} className="fill-ink text-xs">
-              {row.label}
+              {t.age.buckets[row.id]}
             </text>
             {barWidth > 0 && (
               <rect

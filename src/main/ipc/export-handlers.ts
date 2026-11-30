@@ -1,19 +1,16 @@
 import path from 'node:path'
 import type { BrowserWindow, SaveDialogOptions, SaveDialogReturnValue } from 'electron'
+import { en } from '@shared/i18n/en'
 import type { ExportResult } from '@shared/ipc-contract'
 import type { ExportFormat } from '@shared/scanner-protocol'
+import { mainLanguage, mainMessages } from '../i18n'
 import { exportArgs, noArgs } from './parse-args'
 import type { IpcHandlerMap } from './register'
-import {
-  NOT_IN_SCAN_MESSAGE,
-  resolveScanNode,
-  SCAN_RUNNING_MESSAGE,
-  type TreeScanService,
-} from './tree-handlers'
+import { resolveScanNode, type TreeScanService } from './tree-handlers'
 
 export type ExportHandlers = Pick<IpcHandlerMap, 'export:run' | 'shell:show-export'>
 
-export const EXPORT_RUNNING_MESSAGE = 'An export is already running.'
+export const EXPORT_RUNNING_MESSAGE = en.main.exportRunning
 
 export interface ExportHandlerDeps {
   scanService: TreeScanService
@@ -30,12 +27,11 @@ export interface ExportHandlerDeps {
   showItemInFolder(target: string): void
 }
 
-const FILTERS: Record<
-  ExportFormat,
-  { title: string; filter: { name: string; extensions: string[] } }
-> = {
-  csv: { title: 'Export to CSV', filter: { name: 'CSV file', extensions: ['csv'] } },
-  xlsx: { title: 'Export to Excel', filter: { name: 'Excel workbook', extensions: ['xlsx'] } },
+const filtersFor = (format: ExportFormat) => {
+  const t = mainMessages().main
+  return format === 'csv'
+    ? { title: t.exportCsvTitle, filter: { name: t.csvFilter, extensions: ['csv'] } }
+    : { title: t.exportExcelTitle, filter: { name: t.excelFilter, extensions: ['xlsx'] } }
 }
 
 /** `<folder name> - StorageIQ.csv`, without characters Windows does not allow in a file name. */
@@ -63,14 +59,15 @@ export function createExportHandlers(deps: ExportHandlerDeps): ExportHandlers {
     'export:run': {
       parseArgs: exportArgs,
       handle: async (_event, scanId, nodeId, format): Promise<ExportResult> => {
-        if (running) return { status: 'failed', message: EXPORT_RUNNING_MESSAGE }
-        if (scanService.isScanning()) return { status: 'failed', message: SCAN_RUNNING_MESSAGE }
+        if (running) return { status: 'failed', message: mainMessages().main.exportRunning }
+        if (scanService.isScanning())
+          return { status: 'failed', message: mainMessages().main.scanRunning }
         running = true
         try {
           const details = await resolveScanNode(scanService, scanId, nodeId)
           const window = deps.getMainWindow()
           if (window === null) return { status: 'cancelled' }
-          const { title, filter } = FILTERS[format]
+          const { title, filter } = filtersFor(format)
           const name = exportFileName(details.row.kind === 'folder' ? details.row.name : '', format)
           const chosen = await deps.dialog.showSaveDialog(window, {
             title,
@@ -84,8 +81,9 @@ export function createExportHandlers(deps: ExportHandlerDeps): ExportHandlers {
             nodeId,
             format,
             filePath: chosen.filePath,
+            language: mainLanguage(),
           })
-          if (summary === null) return { status: 'failed', message: NOT_IN_SCAN_MESSAGE }
+          if (summary === null) return { status: 'failed', message: mainMessages().main.notInScan }
           lastExport = chosen.filePath
           return { status: 'done', filePath: chosen.filePath, ...summary }
         } catch (error) {

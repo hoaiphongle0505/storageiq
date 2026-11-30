@@ -11,6 +11,7 @@ import {
   dialog,
   ipcMain,
   Menu,
+  nativeTheme,
   screen,
   session,
   shell,
@@ -48,6 +49,11 @@ import { findScanArgument, parseSecondInstanceData } from './launch/launch-args'
 import { createLaunchCoordinator } from './launch/launch-coordinator'
 import { watchRendererLifecycle } from './launch/renderer-lifecycle'
 import { createAppSettingsStore } from './options/app-settings-store'
+import { createSettingsService } from './options/settings-service'
+import { createSettingsHandlers } from './ipc/settings-handlers'
+import { resolveLanguage } from '@shared/i18n'
+import { mainMessages, setMainLanguage } from './i18n'
+import { createSettingsEffects } from './options/settings-effects'
 import { createOptionsService } from './options/options-service'
 import { createWinRegistry } from './registry/win-registry'
 import { createRecentScans, listPlaces, RECENT_SCANS_FILE } from './places/places'
@@ -363,7 +369,7 @@ function focusMainWindow(): void {
 }
 
 function reportStartupError(error: unknown): void {
-  dialog.showErrorBox('StorageIQ could not start', String(error))
+  dialog.showErrorBox(mainMessages().main.startFailedTitle, String(error))
   app.quit()
 }
 
@@ -472,18 +478,35 @@ if (process.argv.includes(SELF_TEST_FLAG)) {
     .whenReady()
     .then(async () => {
       app.setAppUserModelId(APP_USER_MODEL_ID)
+      const options = createOptionsService({
+        registry: createWinRegistry(),
+        exePath: process.execPath,
+        isPackaged: app.isPackaged,
+        warn: (message, error) => console.warn(message, error),
+      })
+      const systemLocale = app.getPreferredSystemLanguages()[0] ?? app.getLocale()
       // StorageIQ's own settings (userData/settings.json). Read now, answered from memory after.
-      const appSettings = createAppSettingsStore({
-        filePath: path.join(app.getPath('userData'), 'settings.json'),
-        readFile: (file) => readFile(file, 'utf8'),
-        writeFile: (file, text) => writeFile(file, text, 'utf8'),
-        rename,
+      const settings = createSettingsService({
+        store: createAppSettingsStore({
+          filePath: path.join(app.getPath('userData'), 'settings.json'),
+          readFile: (file) => readFile(file, 'utf8'),
+          writeFile: (file, text) => writeFile(file, text, 'utf8'),
+          rename,
+          log: (message, error) => console.warn(message, error),
+        }),
         log: (message, error) => console.warn(message, error),
+        apply: createSettingsEffects({
+          systemLocale,
+          setLanguage: setMainLanguage,
+          relabelExplorerMenu: () => options.relabelExplorerMenu(),
+          setThemeSource: (theme) => {
+            nativeTheme.themeSource = theme
+          },
+        }),
       })
-      let autoUpdate = true
-      const autoUpdateLoaded = appSettings.readAutoUpdate().then((value) => {
-        autoUpdate = value
-      })
+      await settings.load() // before the window: the preload hands these to the first paint
+      setMainLanguage(resolveLanguage(settings.get().language, systemLocale))
+      nativeTheme.themeSource = settings.get().theme
       if (app.isPackaged) {
         Menu.setApplicationMenu(null)
       }
@@ -498,12 +521,23 @@ if (process.argv.includes(SELF_TEST_FLAG)) {
         readFile: (file) => readFile(file, 'utf8'),
         writeFile: (file, text) => writeFile(file, text, 'utf8'),
       })
-      const options = createOptionsService({
-        registry: createWinRegistry(),
-        exePath: process.execPath,
-        isPackaged: app.isPackaged,
-        warn: (message, error) => console.warn(message, error),
-      })
+      const currentPlaces = () =>
+        listPlaces({
+          documentsPath: () => {
+            try {
+              return app.getPath('documents')
+            } catch {
+              return null
+            }
+          },
+          env: process.env,
+          isDirectory: (target) =>
+            stat(target).then(
+              (info) => info.isDirectory(),
+              () => false,
+            ),
+          recent,
+        })
       const refreshFolder = createFolderRefresher(scanService, sendEvent, volumeFor)
 
       const handlers = {
@@ -546,13 +580,11 @@ if (process.argv.includes(SELF_TEST_FLAG)) {
           log: (message, error) => console.warn(message, error),
         }),
         ...createOptionsHandlers(options, {
-          get: () => autoUpdate,
-          set: async (enabled) => {
-            autoUpdate = enabled
-            await appSettings.writeAutoUpdate(enabled)
-            return autoUpdate
-          },
+          get: () => settings.get().autoUpdate,
+          set: async (enabled) =>
+            (await settings.set({ key: 'autoUpdate', value: enabled })).autoUpdate,
         }),
+        ...createSettingsHandlers(settings),
         ...createLaunchHandlers(launch),
         ...createScanHandlers({
           scanService,
@@ -563,23 +595,11 @@ if (process.argv.includes(SELF_TEST_FLAG)) {
         ...createDriveHandlers({
           listDrives: listSystemDrives,
           driveDetails,
-          listPlaces: () =>
-            listPlaces({
-              documentsPath: () => {
-                try {
-                  return app.getPath('documents')
-                } catch {
-                  return null
-                }
-              },
-              env: process.env,
-              isDirectory: (target) =>
-                stat(target).then(
-                  (info) => info.isDirectory(),
-                  () => false,
-                ),
-              recent,
-            }),
+          listPlaces: currentPlaces,
+          clearRecent: async () => {
+            await recent.clear()
+            return currentPlaces()
+          },
         }),
         ...createTreeHandlers({ scanService, refreshFolder }),
         ...createExportHandlers({
@@ -641,6 +661,10 @@ if (process.argv.includes(SELF_TEST_FLAG)) {
         rendererRoot,
         devServerUrl,
         iconPath: devIconPath,
+        initialSettings: {
+          settings: settings.get(),
+          systemLocale,
+        },
         isQuitting: () => quitting,
         onRendererReload: () => scanService.cancelActive(),
       })
@@ -651,12 +675,14 @@ if (process.argv.includes(SELF_TEST_FLAG)) {
       watchRendererLifecycle(mainWindow.webContents, () => launch.rendererGone())
       void launch.handleArgv(process.argv)
       // The install folder may have changed (update, moved app): point the menu at this exe.
-      if (app.isPackaged) options.repairExplorerMenu()
+      if (app.isPackaged) {
+        options.repairExplorerMenu()
+        options.relabelExplorerMenu() // a language chosen earlier
+      }
 
-      await autoUpdateLoaded
       updater = createUpdater({
         autoUpdater,
-        autoCheck: () => autoUpdate,
+        autoCheck: () => settings.get().autoUpdate,
         isPackaged: app.isPackaged,
         selfTest: process.argv.includes(SELF_TEST_FLAG),
         version: app.getVersion(),

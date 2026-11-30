@@ -375,7 +375,14 @@ describe('createScannerHost', () => {
     const dir = mkdtempSync(path.join(os.tmpdir(), 'storageiq-host-export-'))
     try {
       const filePath = path.join(dir, 'out.csv')
-      const query = { kind: 'export', scanId: 's1', nodeId: 'd0', format: 'csv', filePath } as const
+      const query = {
+        kind: 'export',
+        scanId: 's1',
+        nodeId: 'd0',
+        format: 'csv',
+        filePath,
+        language: 'en',
+      } as const
       expect(await t.query(query)).toEqual({ rows: 6, truncated: false })
       expect(readFileSync(filePath, 'utf8').split('\r\n')).toHaveLength(1 + 6 + 1)
       expect(await t.query({ ...query, nodeId: 'd99' })).toBeNull()
@@ -413,6 +420,7 @@ describe('createScannerHost', () => {
         nodeId: 'd0',
         format: 'csv',
         filePath,
+        language: 'en',
       })
       const refreshed = t.query({ kind: 'refresh', scanId: 's1', nodeId: photosId })
       expect(await exported).toEqual({ rows: 6, truncated: false })
@@ -464,6 +472,25 @@ describe('createScannerHost', () => {
       bytes: 5405,
       allocatedBytes: 5 * 4096,
     })
+  })
+
+  it('a file dated far in the future does not date its folders', async () => {
+    const DAY = 86_400_000
+    const t = setup(
+      {},
+      { Photos: dir({ 'a.jpg': file(300, 5_000), 'odd.jpg': file(1, 1_000_000 + 400 * DAY) }) },
+      { wallClock: () => 1_000_000 },
+    )
+    t.host.handle({ type: 'start', scanId: 's1', root: ROOT, volume: VOLUME })
+    await t.host.idle()
+    const root = (await t.query({
+      kind: 'node',
+      scanId: 's1',
+      nodeId: 'd0',
+      sortKey: 'name',
+      sortDir: 'asc',
+    })) as { row: { modifiedMs: number } }
+    expect(root.row.modifiedMs).toBe(5_000)
   })
 
   it('stops a running refresh when a new scan starts and never touches the new tree', async () => {

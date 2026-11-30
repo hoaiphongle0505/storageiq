@@ -1,14 +1,15 @@
 import { useLayoutEffect, useRef } from 'react'
 import { useFocusgroupFallback } from '../lib/use-focusgroup'
+import { useT } from '../lib/use-t'
 import type { PaneTab } from '../stores/workspace-store'
 import { useWorkspace } from '../stores/workspace-store-context'
 
-export const PANE_TABS: ReadonlyArray<{ id: PaneTab; label: string }> = [
-  { id: 'treemap', label: 'Treemap' },
-  { id: 'top', label: 'Top files' },
-  { id: 'types', label: 'Types' },
-  { id: 'age', label: 'Age' },
-  { id: 'search', label: 'Search' },
+export const PANE_TABS: ReadonlyArray<{ id: PaneTab }> = [
+  { id: 'treemap' },
+  { id: 'top' },
+  { id: 'types' },
+  { id: 'age' },
+  { id: 'search' },
 ]
 
 /** The one tab panel of the bottom pane: whichever view is shown. */
@@ -31,6 +32,7 @@ export function paneTabId(tab: PaneTab): string {
  * disabled commands.
  */
 export function SideViewTabs() {
+  const t = useT()
   const paneTab = useWorkspace((s) => s.paneTab)
   const hasScan = useWorkspace((s) => s.scanId !== null)
   const setPaneTab = useWorkspace((s) => s.setPaneTab)
@@ -44,7 +46,7 @@ export function SideViewTabs() {
     <div
       ref={ref}
       role="tablist"
-      aria-label="Pane views"
+      aria-label={t.pane.tabsLabel}
       focusgroup="tablist nomemory"
       className="flex items-end gap-0.5"
     >
@@ -67,7 +69,7 @@ export function SideViewTabs() {
           }}
           className="relative min-h-6 rounded-control px-2.5 text-[13px] leading-[18px] font-medium text-ink-muted transition-colors duration-[120ms] after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-[1px] after:bg-accent after:opacity-0 hover:bg-row-hover hover:text-ink aria-disabled:cursor-default aria-disabled:text-ink-subtle aria-disabled:hover:bg-transparent aria-disabled:hover:text-ink-subtle aria-selected:font-semibold aria-selected:text-ink aria-selected:after:opacity-100 forced-colors:aria-selected:underline forced-colors:aria-selected:decoration-2 forced-colors:aria-selected:decoration-[Highlight] forced-colors:aria-selected:underline-offset-4"
         >
-          {tab.label}
+          {t.pane.tabs[tab.id]}
         </button>
       ))}
     </div>

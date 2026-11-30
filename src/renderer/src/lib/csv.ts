@@ -1,5 +1,6 @@
 import { toCsv } from '@shared/csv'
 import { AGE_COLUMNS, TOP_FILES_COLUMNS, TYPES_COLUMNS } from '@shared/side-view-columns'
+import { activeMessages } from './format'
 import type { AgeRow, TopFileRow, TypeRow } from '@shared/tree-types'
 
 export { csvField, toCsv } from '@shared/csv'
@@ -12,21 +13,21 @@ export { csvField, toCsv } from '@shared/csv'
  */
 export function topFilesCsv(rows: readonly TopFileRow[]): string {
   return toCsv(
-    TOP_FILES_COLUMNS.header,
+    TOP_FILES_COLUMNS.header(activeMessages()),
     rows.map((row) => TOP_FILES_COLUMNS.cells(row)),
   )
 }
 
 export function typesCsv(rows: readonly TypeRow[]): string {
   return toCsv(
-    TYPES_COLUMNS.header,
+    TYPES_COLUMNS.header(activeMessages()),
     rows.map((row) => TYPES_COLUMNS.cells(row)),
   )
 }
 
 export function ageCsv(rows: readonly AgeRow[]): string {
   return toCsv(
-    AGE_COLUMNS.header,
+    AGE_COLUMNS.header(activeMessages()),
     rows.map((row) => AGE_COLUMNS.cells(row)),
   )
 }

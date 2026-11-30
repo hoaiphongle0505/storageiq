@@ -2,7 +2,8 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { createFakeApi } from '../test/fake-api'
+import { DEFAULT_SETTINGS } from '@shared/app-settings'
+import { createFakeApi, createVietnameseApi } from '../test/fake-api'
 import { renderWithStores } from '../test/render'
 import { makeDone, makeProgress } from '../test/scan-fixtures'
 import { EMPTY_TREE_TEXT, TreeGrid } from './TreeGrid'
@@ -509,5 +510,35 @@ describe('<TreeGrid /> Delete key repeat', () => {
     expect(utils.api.deleteNodes).not.toHaveBeenCalled()
     fireEvent.keyDown(grid(), { key: 'Delete' })
     await waitFor(() => expect(utils.api.deleteNodes).toHaveBeenCalledTimes(1))
+  })
+
+  it('shows the column headers and the empty text in Vietnamese', () => {
+    renderWithStores(<TreeGrid />, createVietnameseApi())
+    expect(
+      screen.getByText('Chọn ổ đĩa hoặc thư mục từ mục Chọn để xem thứ gì đang chiếm dung lượng.'),
+    ).toBeInTheDocument()
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
+      'Tên',
+      'Kích thước',
+      'Đã cấp phát',
+      'Số tệp',
+      'Số thư mục',
+      '% của thư mục cha▼',
+      'Sửa đổi lần cuối',
+    ])
+    expect(screen.getByRole('treegrid', { name: 'Cây thư mục' })).toBeInTheDocument()
+  })
+
+  it('draws and positions rows at the height of the density', async () => {
+    const api = createFakeApi({
+      initialSettings: {
+        settings: { ...DEFAULT_SETTINGS, density: 'touch' },
+        systemLocale: 'en-US',
+      },
+    })
+    await renderTree(api)
+    const rows = screen.getAllByRole('row').filter((r) => r.getAttribute('aria-level') !== null)
+    expect(rows[0]).toHaveStyle({ height: '40px' })
+    expect(rows[2]?.style.transform).toContain('80px')
   })
 })

@@ -102,7 +102,13 @@ export class TreeStore implements WalkSink<number> {
   private pCategory = new Uint8Array(INITIAL_FILES)
   private readonly fileNames: string[] = []
 
-  constructor(rootPath: string, clusterBytes: number, freeBytes: number | null = null) {
+  constructor(
+    rootPath: string,
+    clusterBytes: number,
+    freeBytes: number | null = null,
+    /** Dates after this (ms) are not rolled up into ancestors; the item still shows its own. */
+    readonly rollupCutoffMs: number = Number.POSITIVE_INFINITY,
+  ) {
     this.rootPath = rootPath
     this.clusterBytes = clusterBytes
     this.freeBytes = freeBytes
@@ -117,9 +123,10 @@ export class TreeStore implements WalkSink<number> {
     this.fNextSibling[index] = this.fFirstChild[parent] ?? NONE
     this.fFirstChild[parent] = index
     this.fChildCount[parent] = (this.fChildCount[parent] ?? 0) + 1
+    const rolls = modifiedMs <= this.rollupCutoffMs
     for (let a = parent; a >= 0; a = this.fParent[a] ?? NONE) {
       this.fFolders[a] = (this.fFolders[a] ?? 0) + 1
-      if ((this.fModified[a] ?? 0) < modifiedMs) this.fModified[a] = modifiedMs
+      if (rolls && (this.fModified[a] ?? 0) < modifiedMs) this.fModified[a] = modifiedMs
     }
     return index
   }
@@ -141,7 +148,10 @@ export class TreeStore implements WalkSink<number> {
     this.fDirectFiles[parent] = (this.fDirectFiles[parent] ?? 0) + 1
     this.fDirectSize[parent] = (this.fDirectSize[parent] ?? 0) + bytes
     this.fDirectAllocated[parent] = (this.fDirectAllocated[parent] ?? 0) + allocated
-    if ((this.fDirectModified[parent] ?? 0) < modifiedMs) this.fDirectModified[parent] = modifiedMs
+    const rolls = modifiedMs <= this.rollupCutoffMs
+    if (rolls && (this.fDirectModified[parent] ?? 0) < modifiedMs) {
+      this.fDirectModified[parent] = modifiedMs
+    }
     const directSlot = parent * CATEGORY_COUNT + category
     this.fDirectCategoryBytes[directSlot] = (this.fDirectCategoryBytes[directSlot] ?? 0) + bytes
     for (let a = parent; a >= 0; a = this.fParent[a] ?? NONE) {
@@ -150,7 +160,7 @@ export class TreeStore implements WalkSink<number> {
       this.fAllocated[a] = (this.fAllocated[a] ?? 0) + allocated
       const slot = a * CATEGORY_COUNT + category
       this.fCategoryBytes[slot] = (this.fCategoryBytes[slot] ?? 0) + bytes
-      if ((this.fModified[a] ?? 0) < modifiedMs) this.fModified[a] = modifiedMs
+      if (rolls && (this.fModified[a] ?? 0) < modifiedMs) this.fModified[a] = modifiedMs
     }
     this.version += 1
   }
@@ -195,8 +205,9 @@ export class TreeStore implements WalkSink<number> {
   folderFolders(index: number): number {
     return this.fFolders[index] ?? 0
   }
+  /** Display date of a folder: its own date, or the newest rollable date below it if later. */
   folderModified(index: number): number {
-    return this.fModified[index] ?? 0
+    return Math.max(this.fModified[index] ?? 0, this.fOwnModified[index] ?? 0)
   }
   folderChildCount(index: number): number {
     return this.fChildCount[index] ?? 0
@@ -334,9 +345,9 @@ export class TreeStore implements WalkSink<number> {
     this.fAllocated[index] = 0
     own.fill(0)
     this.directCategoryBytes(index).fill(0)
-    this.fModified[index] = this.fOwnModified[index] ?? 0
+    this.fModified[index] = this.rollableOwnModified(index)
     for (let a = this.fParent[index] ?? NONE; a >= 0; a = this.fParent[a] ?? NONE) {
-      let newest = Math.max(this.fOwnModified[a] ?? 0, this.fDirectModified[a] ?? 0)
+      let newest = Math.max(this.rollableOwnModified(a), this.fDirectModified[a] ?? 0)
       for (const child of this.childFolders(a))
         newest = Math.max(newest, this.fModified[child] ?? 0)
       this.fModified[a] = newest
@@ -354,11 +365,17 @@ export class TreeStore implements WalkSink<number> {
     this.fFirstChild[index] = NONE
     this.fNextSibling[index] = NONE
     this.fFirstFile[index] = NONE
-    this.fModified[index] = modifiedMs
     this.fOwnModified[index] = modifiedMs
+    this.fModified[index] = modifiedMs <= this.rollupCutoffMs ? modifiedMs : 0
     this.folderNames.push(name)
     this.version += 1
     return index
+  }
+
+  /** A folder's own date, but only when it is rollable; a later one is never kept in `fModified`. */
+  private rollableOwnModified(index: number): number {
+    const own = this.fOwnModified[index] ?? 0
+    return own <= this.rollupCutoffMs ? own : 0
   }
 
   private growFolders(): void {

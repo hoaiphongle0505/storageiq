@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 import { IconDismiss } from '../lib/icons'
+import { useT } from '../lib/use-t'
+import { useTip } from '../lib/use-tip'
 import { usePaneFolderName } from '../lib/use-pane-folder'
 import { useWorkspace } from '../stores/workspace-store-context'
 import { BUTTON_VARIANT_CLASSES } from './Button'
@@ -13,7 +15,7 @@ import { PANE_PANEL_ID, paneTabId, SideViewTabs } from './SideViewTabs'
 export function PaneShell({
   height,
   label,
-  hideLabel = 'Hide pane',
+  hideLabel,
   actions,
   children,
 }: {
@@ -25,6 +27,8 @@ export function PaneShell({
   actions?: ReactNode
   children: ReactNode
 }) {
+  const t = useT()
+  const tip = useTip()
   const paneTab = useWorkspace((s) => s.paneTab)
   const setTreemapVisible = useWorkspace((s) => s.setTreemapVisible)
   const folderName = usePaneFolderName()
@@ -39,7 +43,7 @@ export function PaneShell({
           <SideViewTabs />
           {folderName !== null && (
             <span className="min-w-0 truncate text-ink-muted">
-              in{' '}
+              {t.pane.inFolder}{' '}
               <strong className="text-[15px] leading-5 font-semibold text-ink">{folderName}</strong>
             </span>
           )}
@@ -48,8 +52,8 @@ export function PaneShell({
           {actions}
           <button
             type="button"
-            aria-label={hideLabel}
-            title={hideLabel}
+            aria-label={hideLabel ?? t.pane.hide}
+            title={tip(hideLabel ?? t.pane.hide)}
             onClick={() => setTreemapVisible(false)}
             className={`flex size-6 items-center justify-center rounded-control ${BUTTON_VARIANT_CLASSES.quiet} transition-colors duration-[120ms]`}
           >

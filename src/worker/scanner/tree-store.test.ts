@@ -211,3 +211,59 @@ describe('scanErrorReason', () => {
     expect(scanErrorReason(code)).toBe(reason)
   })
 })
+
+describe('TreeStore future dates', () => {
+  const NOW = Date.UTC(2026, 10, 30)
+  const CUTOFF = NOW + 24 * 3600 * 1000
+  const FUTURE = Date.UTC(2081, 0, 23)
+
+  it('does not roll a later date up to the parents, and the file keeps its own date', () => {
+    const store = new TreeStore(ROOT, 4096, null, CUTOFF)
+    const folder = store.folder(0, 'Docs', 1_000)
+    store.file(folder, 10, 'good.txt', 5_000)
+    store.file(folder, 10, 'odd.txt', FUTURE)
+    expect(store.folderModified(folder)).toBe(5_000)
+    expect(store.folderModified(0)).toBe(5_000)
+    expect(store.directModified(folder)).toBe(5_000)
+    expect(store.fileModified(1)).toBe(Math.floor(FUTURE / 1000) * 1000)
+  })
+
+  it('a future-dated folder keeps its own date but does not date its parent', () => {
+    const store = new TreeStore(ROOT, 4096, null, CUTOFF)
+    store.folder(0, 'normal', 7_000)
+    const odd = store.folder(0, 'odd', FUTURE)
+    expect(store.folderModified(odd)).toBe(FUTURE)
+    expect(store.folderModified(0)).toBe(7_000)
+  })
+
+  it('a date exactly at the cut-off still rolls up', () => {
+    const store = new TreeStore(ROOT, 4096, null, CUTOFF)
+    store.file(0, 1, 'edge.txt', CUTOFF)
+    expect(store.folderModified(0)).toBe(CUTOFF)
+  })
+
+  it('resetFolder recomputes ancestors without the future-dated siblings', () => {
+    const store = new TreeStore(ROOT, 4096, null, CUTOFF)
+    const p = store.folder(0, 'p', 1_000)
+    store.folder(0, 'future', FUTURE)
+    store.folder(0, 'q', 2_000)
+    store.resetFolder(p)
+    expect(store.folderModified(0)).toBe(2_000)
+  })
+
+  it('a future-dated folder keeps its own date, but its normal-dated files still date the parent after a sibling refresh', () => {
+    const store = new TreeStore(ROOT, 4096, null, CUTOFF)
+    const sibling = store.folder(0, 'sib', 2_000)
+    const odd = store.folder(0, 'odd', FUTURE)
+    store.file(odd, 10, 'n.txt', 5_000)
+    store.resetFolder(sibling)
+    expect(store.folderModified(0)).toBe(5_000)
+    expect(store.folderModified(odd)).toBe(FUTURE)
+  })
+
+  it('without a cut-off every date rolls up, as before', () => {
+    const store = new TreeStore(ROOT, 4096)
+    store.file(0, 1, 'odd.txt', FUTURE)
+    expect(store.folderModified(0)).toBe(FUTURE)
+  })
+})

@@ -12,12 +12,6 @@ export interface RenderProcessGoneInput {
   reloadedAfterCrash: boolean
 }
 
-export const RENDERER_GONE_TITLE = 'StorageIQ stopped unexpectedly'
-export const RENDERER_GONE_RELOAD_MESSAGE =
-  'StorageIQ ran into a problem and will reload its window. Any scan in progress was stopped.'
-export const RENDERER_GONE_QUIT_MESSAGE =
-  'StorageIQ ran into the same problem again and will close. Please open it again.'
-
 /** Spec §4 / roadmap carry-over 5. */
 export function decideRenderProcessGone(input: RenderProcessGoneInput): RenderProcessGoneAction {
   if (input.reason === 'clean-exit' || input.quitting) return 'ignore'

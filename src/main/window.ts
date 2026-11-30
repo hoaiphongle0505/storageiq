@@ -1,18 +1,15 @@
 import path from 'node:path'
 import { app, BrowserWindow, dialog, nativeTheme } from 'electron'
+import { mainMessages } from './i18n'
 import { shouldTreatAsFatalLoadFailure } from './load-failure'
-import {
-  decideRenderProcessGone,
-  reloadAfterRendererCrash,
-  RENDERER_GONE_QUIT_MESSAGE,
-  RENDERER_GONE_RELOAD_MESSAGE,
-  RENDERER_GONE_TITLE,
-} from './render-process-gone'
+import { decideRenderProcessGone, reloadAfterRendererCrash } from './render-process-gone'
+import { encodeInitialSettings, type InitialSettings } from '@shared/initial-settings'
 import { createMainWindowOptions, WINDOW_BACKGROUND } from './window-options'
 
 export interface MainWindowConfig {
   preloadPath: string
   rendererRoot: string
+  initialSettings: InitialSettings
   devServerUrl?: string
   /** Window icon for unpackaged runs (build/icon.ico); omit when packaged. */
   iconPath?: string
@@ -30,10 +27,7 @@ function failStartup(detail: string, quitting: boolean): void {
   if (quitting) return
   if (failing) return // did-fail-load and the load promise both report the same failure
   failing = true
-  dialog.showErrorBox(
-    'StorageIQ could not start',
-    `StorageIQ could not load its window and will close.\n\n${detail}`,
-  )
+  dialog.showErrorBox(mainMessages().main.startFailedTitle, mainMessages().main.startFailed(detail))
   app.quit()
 }
 
@@ -43,6 +37,7 @@ export function createMainWindow(config: MainWindowConfig): BrowserWindow {
       preloadPath: config.preloadPath,
       dark: nativeTheme.shouldUseDarkColors,
       iconPath: config.iconPath,
+      initialSettingsArg: encodeInitialSettings(config.initialSettings),
     }),
   )
   let loaded = false
@@ -76,12 +71,13 @@ export function createMainWindow(config: MainWindowConfig): BrowserWindow {
         reloadedAfterCrash = true
         reloadAfterRendererCrash({
           stopScan: config.onRendererReload,
-          showDialog: () => dialog.showErrorBox(RENDERER_GONE_TITLE, RENDERER_GONE_RELOAD_MESSAGE),
+          showDialog: () =>
+            dialog.showErrorBox(mainMessages().main.crashTitle, mainMessages().main.crashReload),
           reload: () => window.webContents.reload(),
         })
         return
       case 'quit':
-        dialog.showErrorBox(RENDERER_GONE_TITLE, RENDERER_GONE_QUIT_MESSAGE)
+        dialog.showErrorBox(mainMessages().main.crashTitle, mainMessages().main.crashQuit)
         app.quit()
         return
     }

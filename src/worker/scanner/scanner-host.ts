@@ -8,6 +8,7 @@ import type {
   ScanVolume,
 } from '@shared/scanner-protocol'
 import { EXPORT_FORMATS, MAX_PATH_QUERY_IDS, type ExportFormat } from '@shared/scanner-protocol'
+import { LANGUAGES, type Language } from '@shared/i18n'
 import { parseSearchCriteria } from '@shared/search-criteria'
 import { SIZE_MODES, SORT_KEYS, type SizeMode, type SortKey } from '@shared/tree-types'
 import {
@@ -29,6 +30,8 @@ import { WalkerStartupError } from './walker-pool'
 export const SNAPSHOT_INTERVAL_MS = 250
 export const REFRESH_BUSY_MESSAGE = 'A scan is running; refresh it when the scan ends.'
 export const ROOT_REFRESH_MESSAGE = 'The scan root is rescanned with a new scan, not refreshed.'
+/** Files dated more than this past scan start do not date their folders (clock skew, bad stamps). */
+export const FUTURE_TOLERANCE_MS = 24 * 60 * 60 * 1000
 
 export interface ScannerHostDeps {
   lister: DirectoryLister
@@ -141,7 +144,10 @@ function parseQuery(value: unknown): ScannerQuery | null {
       const { format, filePath } = value
       if (!str(nodeId) || !EXPORT_FORMATS.includes(format as ExportFormat)) return null
       if (!str(filePath) || !path.isAbsolute(filePath)) return null
-      return { kind: 'export', scanId, nodeId, format: format as ExportFormat, filePath }
+      const language = LANGUAGES.some((l) => l.code === value['language'])
+        ? (value['language'] as Language)
+        : 'en'
+      return { kind: 'export', scanId, nodeId, format: format as ExportFormat, filePath, language }
     }
     case 'paths': {
       const ids = value['nodeIds']
@@ -313,7 +319,15 @@ export function createScannerHost(deps: ScannerHostDeps): ScannerHost {
       case 'search':
         return sideViews.search(query.nodeId, query.mode, query.criteria)
       case 'export':
-        return exportTree(store, sideViews, query.nodeId, query.format, query.filePath)
+        return exportTree(
+          store,
+          sideViews,
+          query.nodeId,
+          query.format,
+          query.filePath,
+          undefined,
+          query.language,
+        )
       case 'totals':
         return store.totals()
     }
@@ -341,7 +355,13 @@ export function createScannerHost(deps: ScannerHostDeps): ScannerHost {
       current?.controller.abort() // a new start supersedes the running scan
       refreshController?.abort() // and any refresh still walking the old tree
       // The previous tree is dropped now, so two full trees are never held at once.
-      store = new TreeStore(request.root, request.volume.clusterBytes, request.volume.freeBytes)
+      const scanStartMs = deps.wallClock?.() ?? Date.now()
+      store = new TreeStore(
+        request.root,
+        request.volume.clusterBytes,
+        request.volume.freeBytes,
+        scanStartMs + FUTURE_TOLERANCE_MS,
+      )
       sorter = new ChildSorter(store)
       sideViews = new SideViews(store, deps.wallClock)
       storeScanId = request.scanId

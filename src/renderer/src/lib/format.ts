@@ -1,35 +1,56 @@
+import { localeFor, type Language, messagesFor, type Messages } from '@shared/i18n'
 import { modeValue, type SizeMode, type TreeRow } from '@shared/tree-types'
 
 const UNITS = ['KB', 'MB', 'GB', 'TB', 'PB'] as const
-const countFormat = new Intl.NumberFormat('en-US')
-const oneDecimal = new Intl.NumberFormat('en-US', {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-})
-const dateFormat = new Intl.DateTimeFormat('en-US', {
-  year: 'numeric',
-  month: 'numeric',
-  day: 'numeric',
-})
+
+function buildFormats(language: Language) {
+  const locale = localeFor(language)
+  const fixed = (digits: number, grouping: boolean) =>
+    new Intl.NumberFormat(locale, {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+      useGrouping: grouping,
+    })
+  return {
+    messages: messagesFor(language),
+    count: new Intl.NumberFormat(locale),
+    oneDecimal: fixed(1, true),
+    scaled: [fixed(0, false), fixed(1, false)] as const,
+    date: new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'numeric', day: 'numeric' }),
+  }
+}
+
+let formats = buildFormats('en')
+
+/** Follows the interface language; the store calls it before it notifies React. */
+export function setFormatLanguage(language: Language): void {
+  formats = buildFormats(language)
+}
+
+/** The text catalogue of the active language, for code that is not a component. */
+export function activeMessages(): Messages {
+  return formats.messages
+}
 
 /** The Unit toggle: Auto picks KB to PB per value; the others force one unit. */
 export type SizeUnit = 'auto' | 'gb' | 'mb' | 'kb'
 export const SIZE_UNITS: readonly SizeUnit[] = ['auto', 'gb', 'mb', 'kb']
 
 export function formatCount(value: number): string {
-  return countFormat.format(value)
+  return formats.count.format(value)
 }
 
 /** Windows-style sizes: 1024-based, `bytes` below 1 KB, one decimal below 100. */
 export function formatBytes(bytes: number): string {
-  if (bytes < 1024) return bytes === 1 ? '1 byte' : `${formatCount(bytes)} bytes`
+  const { fmt } = formats.messages
+  if (bytes < 1024) return bytes === 1 ? fmt.oneByte : fmt.bytes(formatCount(bytes))
   let value = bytes / 1024
   let unit = 0
   while (value >= 1024 && unit < UNITS.length - 1) {
     value /= 1024
     unit += 1
   }
-  return `${value.toFixed(value < 100 ? 1 : 0)} ${UNITS[unit] ?? 'PB'}`
+  return `${formats.scaled[value < 100 ? 1 : 0].format(value)} ${UNITS[unit] ?? 'PB'}`
 }
 
 const FORCED: Record<Exclude<SizeUnit, 'auto'>, { divisor: number; label: string }> = {
@@ -42,27 +63,17 @@ const FORCED: Record<Exclude<SizeUnit, 'auto'>, { divisor: number; label: string
 export function formatSize(bytes: number, unit: SizeUnit): string {
   if (unit === 'auto') return formatBytes(bytes)
   const { divisor, label } = FORCED[unit]
-  return `${oneDecimal.format(bytes / divisor)} ${label}`
+  return `${formats.oneDecimal.format(bytes / divisor)} ${label}`
 }
 
 /** Share of the parent with one decimal: `59.9%`; tiny non-zero shares show `<0.1%`. */
 export function formatShare(fraction: number): string {
   if (fraction > 0 && fraction < 0.0005) return '<0.1%'
-  return `${oneDecimal.format(fraction * 100)}%`
+  return `${formats.oneDecimal.format(fraction * 100)}%`
 }
 
 export function formatDate(ms: number): string {
-  return ms > 0 ? dateFormat.format(new Date(ms)) : ''
-}
-
-export function formatDuration(ms: number): string {
-  if (ms < 100) return 'under 0.1 s'
-  if (ms < 10_000) return `${(ms / 1000).toFixed(1)} s`
-  const totalSeconds = Math.round(ms / 1000)
-  if (totalSeconds < 60) return `${totalSeconds} s`
-  const minutes = Math.floor(totalSeconds / 60)
-  if (minutes < 60) return `${minutes} min ${String(totalSeconds % 60).padStart(2, '0')} s`
-  return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min`
+  return ms > 0 ? formats.date.format(new Date(ms)) : ''
 }
 
 export function percentOf(part: number, total: number): number {
@@ -109,7 +120,7 @@ export function shareOfParent(
 
 /** `[3 files]` / `[1 file]`: the row that groups the files directly in a folder. */
 export function filesRowName(files: number): string {
-  return files === 1 ? '[1 file]' : `[${formatCount(files)} files]`
+  return formats.messages.fmt.filesRow(files, formatCount(files))
 }
 
 /** The text shown for a row's name. */

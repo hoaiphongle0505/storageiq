@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { DEFAULT_SETTINGS } from '@shared/app-settings'
 import { createAppSettingsStore } from './app-settings-store'
 
 function setup(files: Record<string, string> = {}, failWrite = false) {
@@ -27,40 +28,52 @@ function setup(files: Record<string, string> = {}, failWrite = false) {
 }
 
 describe('app settings store', () => {
-  it('automatic update checks are on by default (no file)', async () => {
-    expect(await setup().store.readAutoUpdate()).toBe(true)
+  it('gives the defaults when there is no file', async () => {
+    expect(await setup().store.read()).toEqual(DEFAULT_SETTINGS)
   })
 
-  it.each(['{nope', '', 'null', '{"autoUpdate":"no"}', '{"autoUpdate":0}', '[]'])(
-    'a corrupt or unusable file (%j) falls back to on',
+  it.each(['{nope', '', 'null', '[]', '5'])(
+    'a corrupt or unusable file (%j) gives the defaults',
     async (text) => {
-      expect(await setup({ 'u/settings.json': text }).store.readAutoUpdate()).toBe(true)
+      expect(await setup({ 'u/settings.json': text }).store.read()).toEqual(DEFAULT_SETTINGS)
     },
   )
 
-  it('round-trips both values', async () => {
-    const { store } = setup()
-    await store.writeAutoUpdate(false)
-    expect(await store.readAutoUpdate()).toBe(false)
-    await store.writeAutoUpdate(true)
-    expect(await store.readAutoUpdate()).toBe(true)
+  it('reads a 1.0 file that only has autoUpdate', async () => {
+    const { store } = setup({ 'u/settings.json': '{"autoUpdate":false}' })
+    expect(await store.read()).toEqual({ ...DEFAULT_SETTINGS, autoUpdate: false })
   })
 
-  it('writes through a temp file and a rename', async () => {
+  it('a wrong value falls back for that key only', async () => {
+    const { store } = setup({
+      'u/settings.json': '{"autoUpdate":false,"theme":"neon","density":"touch"}',
+    })
+    expect(await store.read()).toEqual({ ...DEFAULT_SETTINGS, autoUpdate: false, density: 'touch' })
+  })
+
+  it('round-trips the whole object through a temp file and a rename', async () => {
     const { store, calls, files } = setup()
-    await store.writeAutoUpdate(false)
+    const next = {
+      autoUpdate: false,
+      language: 'vi',
+      theme: 'dark',
+      density: 'compact',
+      tooltips: false,
+    } as const
+    expect(await store.write(next)).toBe(true)
     expect(calls).toEqual([
       'write u/settings.json.tmp',
       'rename u/settings.json.tmp u/settings.json',
     ])
-    expect(JSON.parse(files['u/settings.json'] ?? '')).toEqual({ autoUpdate: false })
+    expect(JSON.parse(files['u/settings.json'] ?? '')).toEqual(next)
     expect(files['u/settings.json.tmp']).toBeUndefined()
+    expect(await store.read()).toEqual(next)
   })
 
-  it('a failed write is logged, never thrown, and leaves the old value', async () => {
-    const { store, log } = setup({ 'u/settings.json': '{"autoUpdate":false}' }, true)
-    await expect(store.writeAutoUpdate(true)).resolves.toBeUndefined()
+  it('a failed write is logged, answers false and leaves the old file', async () => {
+    const { store, log } = setup({ 'u/settings.json': '{"theme":"dark"}' }, true)
+    expect(await store.write(DEFAULT_SETTINGS)).toBe(false)
     expect(log).toHaveBeenCalled()
-    expect(await store.readAutoUpdate()).toBe(false)
+    expect((await store.read()).theme).toBe('dark')
   })
 })

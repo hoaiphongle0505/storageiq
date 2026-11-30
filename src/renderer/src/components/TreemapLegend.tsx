@@ -1,28 +1,29 @@
-import { CATEGORY_LABELS } from '@shared/file-category'
 import type { FileCategory, TreemapLayout } from '@shared/tree-types'
-import { formatBytes, formatShare } from '../lib/format'
+import { activeMessages, formatBytes, formatShare } from '../lib/format'
+import { useT } from '../lib/use-t'
 
 export type LegendItem =
   | { kind: 'category'; category: FileCategory; label: string; share: number }
-  | { kind: 'free'; label: 'Free space'; bytes: number }
-  | { kind: 'mixed'; label: 'Mixed folders' }
+  | { kind: 'free'; label: string; bytes: number }
+  | { kind: 'mixed'; label: string }
 
 /** File types of the laid-out folder by share, then free space and mixed folders when drawn. */
 export function legendItems(layout: TreemapLayout): LegendItem[] {
+  const t = activeMessages()
   const total = layout.categories.reduce((sum, entry) => sum + entry.bytes, 0)
   const items: LegendItem[] = layout.categories.map((entry) => ({
     kind: 'category',
     category: entry.category,
-    label: CATEGORY_LABELS[entry.category],
+    label: t.categories[entry.category],
     share: total > 0 ? entry.bytes / total : 0,
   }))
   const free = layout.rects.find((rect) => rect.kind === 'free')
-  if (free) items.push({ kind: 'free', label: 'Free space', bytes: free.value })
+  if (free) items.push({ kind: 'free', label: t.treemap.free, bytes: free.value })
   const mixed = layout.rects.some(
     (rect) =>
       (rect.kind === 'folder' || rect.kind === 'files') && !rect.nested && rect.category === null,
   )
-  if (mixed) items.push({ kind: 'mixed', label: 'Mixed folders' })
+  if (mixed) items.push({ kind: 'mixed', label: t.treemap.mixed })
   return items
 }
 
@@ -55,12 +56,14 @@ export function CategorySwatch({ category }: { category: FileCategory }) {
 
 /** One row under the treemap that names the colours: file types with their shares. */
 export function TreemapLegend({ layout }: { layout: TreemapLayout | null }) {
+  const t = useT()
+  // `legendItems` reads the active language, which `useT` re-renders for.
   const items = layout === null ? [] : legendItems(layout)
   return (
     <div className="h-(--size-treemap-legend) shrink-0 overflow-hidden">
       {items.length > 0 && (
         <ul
-          aria-label="File types in this folder"
+          aria-label={t.treemap.legendLabel}
           className="flex size-full items-center gap-3 overflow-x-auto px-3 text-xs leading-4 font-small whitespace-nowrap tabular-nums"
         >
           {items.map((item) => (

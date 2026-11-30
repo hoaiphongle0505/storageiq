@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { IpcArgs, IpcChannel, IpcResult, StorageIQApi } from '@shared/ipc-contract'
+import { decodeInitialSettings } from '@shared/initial-settings'
 import { subscribe } from './subscribe'
 
 function invoke<C extends IpcChannel>(channel: C, ...args: IpcArgs<C>): Promise<IpcResult<C>> {
@@ -13,6 +14,7 @@ const api: StorageIQApi = {
   listDrives: () => invoke('drives:list'),
   getDriveInfo: (root) => invoke('drive:info', root),
   listPlaces: () => invoke('places:list'),
+  clearRecentScans: () => invoke('places:clear-recent'),
   startScan: (root) => invoke('scan:start', root),
   cancelScan: (scanId) => invoke('scan:cancel', scanId),
   getChildren: (scanId, nodeId, sortKey, sortDir, offset, limit) =>
@@ -56,6 +58,9 @@ const api: StorageIQApi = {
   getWhatsNewDue: () => invoke('app:get-whats-new-due'),
   markWhatsNewSeen: () => invoke('app:mark-whats-new-seen'),
   getOptionsState: () => invoke('options:get-state'),
+  initialSettings: decodeInitialSettings(process.argv),
+  getSettings: () => invoke('settings:get'),
+  setSetting: (change) => invoke('settings:set', change),
   getAutoUpdate: () => invoke('options:get-auto-update'),
   setAutoUpdate: (enabled) => invoke('options:set-auto-update', enabled),
   setExplorerMenu: (enabled) => invoke('options:set-explorer-menu', enabled),

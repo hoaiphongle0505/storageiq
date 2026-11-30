@@ -3,11 +3,13 @@ import {
   ArrowSync24Color,
   Bug24Regular,
   CalendarClock24Regular,
+  Checkmark16Regular,
   CheckmarkCircle16Color,
   ChevronDown12Regular,
   ChevronRight16Regular,
   Clock20Color,
   Cloud20Color,
+  DarkTheme24Regular,
   DataBarVertical24Regular,
   DataPie24Color,
   DataTreemap24Regular,
@@ -33,12 +35,14 @@ import {
   HardDrive24Regular,
   Info16Regular,
   Info24Regular,
+  LocalLanguage24Regular,
   QuestionCircle24Regular,
   SignOut24Regular,
   Sparkle24Regular,
   Stop24Regular,
   TagMultiple24Regular,
   TextBulletListTree24Regular,
+  TooltipQuote24Regular,
   Usb20Regular,
   Warning16Color,
 } from '@fluentui/react-icons'
@@ -125,6 +129,10 @@ export const IconSuccess = colour(CheckmarkCircle16Color)
 export const IconDismiss = Dismiss16Regular
 export const IconChevronDown = ChevronDown12Regular
 export const IconChevronRight = ChevronRight16Regular
+export const IconCheck = Checkmark16Regular
+export const IconTooltips = TooltipQuote24Regular
+export const IconTheme = DarkTheme24Regular
+export const IconLanguage = LocalLanguage24Regular
 
 // Tree row placeholders, shown until Windows' own icon arrives (16)
 export const IconRowFile = Document16Regular

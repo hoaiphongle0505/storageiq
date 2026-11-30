@@ -1,5 +1,6 @@
 import type { IpcMainInvokeEvent } from 'electron'
 import { describe, expect, it, vi } from 'vitest'
+import { setMainLanguage } from '../i18n'
 import { InvalidIpcArgumentsError } from './parse-args'
 import type { SendEvent } from './send-event'
 import { fakeTreeService, NODES, SCAN, TOTALS } from './test/fake-tree-service'
@@ -8,6 +9,7 @@ import {
   createTreeHandlers,
   folderIdOf,
   NOT_IN_SCAN_MESSAGE,
+  NotInScanError,
   resolveScanNode,
   SCAN_RUNNING_MESSAGE,
 } from './tree-handlers'
@@ -198,4 +200,11 @@ describe('createFolderRefresher', () => {
     await expect(refreshFolder(SCAN, 'd99')).resolves.toBeNull()
     expect(events).toEqual([])
   })
+})
+
+it('NotInScanError carries the message of the active language', () => {
+  expect(new NotInScanError().message).toBe(NOT_IN_SCAN_MESSAGE)
+  setMainLanguage('vi')
+  expect(new NotInScanError().message).toBe('Mục đó không thuộc lần quét hiện tại.')
+  setMainLanguage('en')
 })

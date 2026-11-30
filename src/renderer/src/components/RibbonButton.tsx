@@ -1,4 +1,6 @@
 import type { FluentIcon } from '../lib/icons'
+import { useT } from '../lib/use-t'
+import { useTip } from '../lib/use-tip'
 
 /** Large ribbon command: icon above a short label (WCAG 2.5.8: well over 24 × 24 px). */
 export const RIBBON_BUTTON_CLASS =
@@ -6,7 +8,7 @@ export const RIBBON_BUTTON_CLASS =
 
 /** Small ribbon toggle (the unit buttons). */
 export const RIBBON_SMALL_CLASS =
-  'min-h-6 min-w-11 rounded-pill px-2.5 text-xs leading-4 font-small text-ink-muted transition-colors duration-[120ms] hover:text-ink aria-pressed:bg-raised aria-pressed:font-semibold aria-pressed:text-ink aria-pressed:shadow-[inset_0_0_0_1px_var(--accent),var(--elevation-raised)] aria-disabled:text-ink-subtle'
+  'min-h-6 touch:min-h-10 min-w-11 rounded-pill px-2.5 text-xs leading-4 font-small text-ink-muted transition-colors duration-[120ms] hover:text-ink aria-pressed:bg-raised aria-pressed:font-semibold aria-pressed:text-ink aria-pressed:shadow-[inset_0_0_0_1px_var(--accent),var(--elevation-raised)] aria-disabled:text-ink-subtle'
 
 export interface RibbonButtonProps {
   label: string
@@ -45,11 +47,13 @@ export function RibbonButton({
   title,
   badge,
 }: RibbonButtonProps) {
+  const t = useT()
+  const tip = useTip()
   return (
     <button
       type="button"
-      title={title}
-      aria-label={badge ? `${label}, update available` : undefined}
+      title={tip(title)}
+      aria-label={badge ? t.ribbon.withUpdate(label) : undefined}
       aria-pressed={pressed}
       aria-disabled={disabled ? 'true' : undefined}
       onClick={() => {

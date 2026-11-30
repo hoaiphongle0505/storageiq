@@ -28,10 +28,13 @@ import {
   IconWhatsNew,
 } from '../lib/icons'
 import { useFocusgroupFallback } from '../lib/use-focusgroup'
+import { useT } from '../lib/use-t'
+import { useTip } from '../lib/use-tip'
 import { EXPAND_ALL_LEVELS, type PaneTab } from '../stores/workspace-store'
 import { useWorkspace } from '../stores/workspace-store-context'
 import { MenuButton } from './MenuButton'
 import { OptionsGroup } from './OptionsGroup'
+import { ViewGroup } from './ViewGroup'
 import {
   NotificationDot,
   RIBBON_BUTTON_CLASS,
@@ -39,67 +42,33 @@ import {
   RibbonButton,
 } from './RibbonButton'
 import { Group } from './RibbonGroup'
+import { RecentMenu } from './RecentMenu'
 import { SelectMenu } from './SelectMenu'
 
 export type RibbonTab = 'file' | 'home' | 'scan' | 'view' | 'options' | 'help'
 
-const TABS: Array<{ id: RibbonTab; label: string }> = [
-  { id: 'file', label: 'File' },
-  { id: 'home', label: 'Home' },
-  { id: 'scan', label: 'Scan' },
-  { id: 'view', label: 'View' },
-  { id: 'options', label: 'Options' },
-  { id: 'help', label: 'Help' },
+const TAB_IDS: RibbonTab[] = ['file', 'home', 'scan', 'view', 'options', 'help']
+
+const MODES: Array<{ mode: SizeMode; icon: FluentIcon }> = [
+  { mode: 'size', icon: IconModeSize },
+  { mode: 'allocated', icon: IconModeAllocated },
+  { mode: 'files', icon: IconModeFiles },
+  { mode: 'percent', icon: IconModePercent },
 ]
 
-const MODES: Array<{ mode: SizeMode; label: string; icon: FluentIcon; title: string }> = [
-  { mode: 'size', label: 'Size', icon: IconModeSize, title: 'Rank and draw by file size' },
-  {
-    mode: 'allocated',
-    label: 'Allocated',
-    icon: IconModeAllocated,
-    title: 'Rank and draw by space taken on disk (whole clusters)',
-  },
-  {
-    mode: 'files',
-    label: 'File count',
-    icon: IconModeFiles,
-    title: 'Rank and draw by number of files',
-  },
-  {
-    mode: 'percent',
-    label: 'Percent',
-    icon: IconModePercent,
-    title: 'Show each item’s share of its folder',
-  },
+const PANE_BUTTONS: Array<{ tab: Exclude<PaneTab, 'search'>; icon: FluentIcon }> = [
+  { tab: 'treemap', icon: IconTreemap },
+  { tab: 'top', icon: IconTopFiles },
+  { tab: 'types', icon: IconTypes },
+  { tab: 'age', icon: IconAge },
 ]
-
-const PANE_BUTTONS: Array<{ tab: PaneTab; label: string; icon: FluentIcon; title: string }> = [
-  { tab: 'treemap', label: 'Treemap', icon: IconTreemap, title: 'Show or hide the treemap' },
-  {
-    tab: 'top',
-    label: 'Top files',
-    icon: IconTopFiles,
-    title: 'Show or hide the largest files in the selected folder',
-  },
-  {
-    tab: 'types',
-    label: 'Types',
-    icon: IconTypes,
-    title: 'Show or hide the space each file type uses in the selected folder',
-  },
-  {
-    tab: 'age',
-    label: 'Age',
-    icon: IconAge,
-    title: 'Show or hide the space used by files of each age in the selected folder',
-  },
-]
-
-const UNIT_LABELS: Record<SizeUnit, string> = { auto: 'Auto', gb: 'GB', mb: 'MB', kb: 'KB' }
 
 /** The window's command ribbon: tabs File, Home, Scan, View, Options and Help over a toolbar of groups. */
 export function Ribbon({ onAbout }: { onAbout(): void }) {
+  const t = useT()
+  const tip = useTip()
+  const unitLabel = (value: SizeUnit) =>
+    value === 'auto' ? t.ribbon.units.auto : value.toUpperCase()
   const [tab, setTab] = useState<RibbonTab>('home')
   const tablistRef = useRef<HTMLDivElement>(null)
   const toolbarRef = useRef<HTMLDivElement>(null)
@@ -143,20 +112,20 @@ export function Ribbon({ onAbout }: { onAbout(): void }) {
   const cannotExport = phase !== 'done' || exporting !== null
 
   const scanGroup = (
-    <Group label="Scan">
+    <Group label={t.ribbon.groups.scan}>
       <SelectMenu />
       <RibbonButton
-        label="Stop"
+        label={t.ribbon.stop.label}
         icon={IconStop}
         disabled={!scanning}
-        title="Stop the running scan"
+        title={t.ribbon.stop.tip}
         onClick={() => void stopScan()}
       />
       <RibbonButton
-        label="Refresh"
+        label={t.ribbon.refresh.label}
         icon={IconRefresh}
         disabled={scanning || target === null}
-        title="Scan the same location again (F5)"
+        title={t.ribbon.refresh.tip}
         onClick={() => void rescan()}
       />
     </Group>
@@ -164,22 +133,22 @@ export function Ribbon({ onAbout }: { onAbout(): void }) {
 
   const expandMenu = (
     <MenuButton
-      menuLabel="Expand the tree"
+      menuLabel={t.ribbon.expand.menuLabel}
       disabled={!hasTree}
       className={RIBBON_BUTTON_CLASS}
-      title="Show more levels of the folder tree"
+      title={t.ribbon.expand.tip}
       sections={[
         {
           id: 'levels',
           entries: [
             ...[1, 2, 3, 4, 5].map((levels) => ({
               id: `level-${levels}`,
-              label: levels === 1 ? '1 level' : `${levels} levels`,
+              label: t.ribbon.expand.levels(levels),
               onSelect: () => void expandLevels(levels),
             })),
             {
               id: 'all',
-              label: 'All levels',
+              label: t.ribbon.expand.all,
               onSelect: () => void expandLevels(EXPAND_ALL_LEVELS),
             },
           ],
@@ -188,20 +157,20 @@ export function Ribbon({ onAbout }: { onAbout(): void }) {
     >
       <IconExpand aria-hidden="true" focusable={false} />
       <span className="flex items-center gap-0.5">
-        Expand
+        {t.ribbon.expand.button}
         <IconChevronDown aria-hidden="true" focusable={false} />
       </span>
     </MenuButton>
   )
 
   const modeGroup = (
-    <Group label="Mode">
+    <Group label={t.ribbon.groups.mode}>
       {MODES.map((entry) => (
         <RibbonButton
           key={entry.mode}
-          label={entry.label}
+          label={t.ribbon.modes[entry.mode].label}
           icon={entry.icon}
-          title={entry.title}
+          title={t.ribbon.modes[entry.mode].tip}
           pressed={mode === entry.mode}
           onClick={() => setMode(entry.mode)}
         />
@@ -210,20 +179,20 @@ export function Ribbon({ onAbout }: { onAbout(): void }) {
   )
 
   const unitGroup = (
-    <Group label="Unit">
+    <Group label={t.ribbon.groups.unit}>
       <div className="grid grid-cols-2 gap-0.5 self-center rounded-pill bg-sunken p-0.5">
         {SIZE_UNITS.map((value) => (
           <button
             key={value}
             type="button"
             aria-pressed={unit === value}
-            title={
-              value === 'auto' ? 'Pick a unit for each size' : `Show sizes in ${UNIT_LABELS[value]}`
-            }
+            title={tip(
+              value === 'auto' ? t.ribbon.units.autoTip : t.ribbon.units.tip(unitLabel(value)),
+            )}
             onClick={() => setUnit(value)}
             className={RIBBON_SMALL_CLASS}
           >
-            {UNIT_LABELS[value]}
+            {unitLabel(value)}
           </button>
         ))}
       </div>
@@ -231,47 +200,47 @@ export function Ribbon({ onAbout }: { onAbout(): void }) {
   )
 
   const folderGroup = (
-    <Group label="Folder">
+    <Group label={t.ribbon.groups.folder}>
       {expandMenu}
       <RibbonButton
-        label="Open in Explorer"
+        label={t.ribbon.openInExplorer.label}
         icon={IconOpenFolder}
         disabled={!hasTree || selectedId === null || severalSelected}
-        title="Open the selected item in File Explorer (Enter)"
+        title={t.ribbon.openInExplorer.tip}
         onClick={() => {
           if (selectedId !== null) void openInExplorer(selectedId)
         }}
       />
       <RibbonButton
-        label="New folder"
+        label={t.ribbon.newFolder.label}
         icon={IconNewFolder}
         disabled={!hasTree || scanning || selectedId === null || severalSelected}
-        title="Create a folder in the selected folder (Ctrl+N)"
+        title={t.ribbon.newFolder.tip}
         onClick={() => {
           if (selectedId !== null) void createFolder(selectedId)
         }}
       />
       <div className="flex items-stretch">
         <RibbonButton
-          label="Delete"
+          label={t.ribbon.delete.label}
           icon={IconDelete}
           disabled={cannotDelete}
-          title="Send the selected items to the Recycle Bin (Delete)"
+          title={t.ribbon.delete.tip}
           onClick={() => void deleteSelection(false)}
         />
         <MenuButton
-          menuLabel="Delete options"
-          triggerLabel="More delete options"
+          menuLabel={t.ribbon.delete.menuLabel}
+          triggerLabel={t.ribbon.delete.trigger}
           disabled={cannotDelete}
           className="flex min-w-5 items-start justify-center rounded-[9px] px-1 pt-2 text-ink-muted transition-colors duration-[120ms] hover:bg-row-hover hover:text-ink aria-expanded:bg-row-hover aria-disabled:cursor-default aria-disabled:text-ink-subtle aria-disabled:opacity-40 aria-disabled:hover:bg-transparent"
-          title="More delete options"
+          title={t.ribbon.delete.trigger}
           sections={[
             {
               id: 'delete',
               entries: [
                 {
                   id: 'permanent',
-                  label: 'Delete permanently',
+                  label: t.ribbon.delete.permanent,
                   onSelect: () => void deleteSelection(true),
                 },
               ],
@@ -286,26 +255,31 @@ export function Ribbon({ onAbout }: { onAbout(): void }) {
 
   const helpPanel = (
     <>
-      <Group label="Help">
+      <Group label={t.ribbon.groups.help}>
         <RibbonButton
-          label="Help"
+          label={t.ribbon.help.help.label}
           icon={IconHelp}
-          title="Open the StorageIQ guide in your browser"
+          title={t.ribbon.help.help.tip}
           onClick={() => void openLink('help')}
         />
         <RibbonButton
-          label="Report a problem"
+          label={t.ribbon.help.report.label}
           icon={IconReportProblem}
-          title="Open the issue form in your browser"
+          title={t.ribbon.help.report.tip}
           onClick={() => void openLink('issues')}
         />
       </Group>
-      <Group label="Version">
-        <RibbonButton label="About" icon={IconAbout} title="About StorageIQ" onClick={onAbout} />
+      <Group label={t.ribbon.groups.version}>
         <RibbonButton
-          label="Check for updates"
+          label={t.ribbon.help.about.label}
+          icon={IconAbout}
+          title={t.ribbon.help.about.tip}
+          onClick={onAbout}
+        />
+        <RibbonButton
+          label={t.ribbon.help.checkUpdates.label}
           icon={IconCheckUpdates}
-          title="Check whether a newer StorageIQ is available"
+          title={t.ribbon.help.checkUpdates.tip}
           badge={updatePending}
           onClick={() => {
             void checkForUpdates()
@@ -313,9 +287,9 @@ export function Ribbon({ onAbout }: { onAbout(): void }) {
           }}
         />
         <RibbonButton
-          label="What's new"
+          label={t.ribbon.help.whatsNew.label}
           icon={IconWhatsNew}
-          title="See what changed in each version"
+          title={t.ribbon.help.whatsNew.tip}
           onClick={() => openWhatsNew({ kind: 'history' })}
         />
       </Group>
@@ -325,27 +299,30 @@ export function Ribbon({ onAbout }: { onAbout(): void }) {
   const panels: Record<RibbonTab, ReactNode> = {
     file: (
       <>
-        <Group label="Export">
+        <Group label={t.recent.group}>
+          <RecentMenu />
+        </Group>
+        <Group label={t.ribbon.groups.export}>
           <RibbonButton
-            label="Export to CSV…"
+            label={t.ribbon.exportCsv.label}
             icon={IconExportCsv}
             disabled={cannotExport}
-            title="Save every folder and file below the folder shown in the pane as a CSV file"
+            title={t.ribbon.exportCsv.tip}
             onClick={() => void exportTree('csv')}
           />
           <RibbonButton
-            label="Export to Excel…"
+            label={t.ribbon.exportExcel.label}
             icon={IconExportExcel}
             disabled={cannotExport}
-            title="Save the same list, with the top files, types and ages, as an Excel workbook"
+            title={t.ribbon.exportExcel.tip}
             onClick={() => void exportTree('xlsx')}
           />
         </Group>
-        <Group label="App">
+        <Group label={t.ribbon.groups.app}>
           <RibbonButton
-            label="Exit"
+            label={t.ribbon.exit.label}
             icon={IconExit}
-            title="Close StorageIQ"
+            title={t.ribbon.exit.tip}
             onClick={() => void quit()}
           />
         </Group>
@@ -362,70 +339,75 @@ export function Ribbon({ onAbout }: { onAbout(): void }) {
     scan: (
       <>
         {scanGroup}
-        <Group label="Tree">{expandMenu}</Group>
+        <Group label={t.ribbon.groups.tree}>{expandMenu}</Group>
       </>
     ),
     view: (
       <>
         {modeGroup}
         {unitGroup}
-        <Group label="Pane">
+        <Group label={t.ribbon.groups.pane}>
           {PANE_BUTTONS.map((entry) => (
             <RibbonButton
               key={entry.tab}
-              label={entry.label}
+              label={t.pane.tabs[entry.tab]}
               icon={entry.icon}
               pressed={treemapVisible && paneTab === entry.tab}
-              title={entry.title}
+              title={t.ribbon.paneTips[entry.tab]}
               onClick={() => togglePane(entry.tab)}
             />
           ))}
         </Group>
       </>
     ),
-    options: <OptionsGroup />,
+    options: (
+      <>
+        <ViewGroup />
+        <OptionsGroup />
+      </>
+    ),
     help: helpPanel,
   }
 
-  const active = TABS.find((entry) => entry.id === tab) ?? { id: 'home', label: 'Home' }
+  const tabLabel = t.ribbon.tabs[tab]
 
   return (
     <header className="border-b border-line bg-app">
       <div
         ref={tablistRef}
         role="tablist"
-        aria-label="Ribbon"
+        aria-label={t.ribbon.label}
         focusgroup="tablist nomemory"
         className="flex h-(--size-tab-strip) items-end gap-0.5 px-1"
       >
-        {TABS.map((entry) => (
+        {TAB_IDS.map((id) => (
           <button
-            key={entry.id}
-            id={`${baseId}-${entry.id}`}
+            key={id}
+            id={`${baseId}-${id}`}
             type="button"
             role="tab"
-            aria-selected={tab === entry.id}
-            aria-label={entry.id === 'help' && updatePending ? 'Help, update available' : undefined}
-            onClick={() => setTab(entry.id)}
-            onFocus={() => setTab(entry.id)}
+            aria-selected={tab === id}
+            aria-label={
+              id === 'help' && updatePending ? t.ribbon.withUpdate(t.ribbon.tabs.help) : undefined
+            }
+            onClick={() => setTab(id)}
+            onFocus={() => setTab(id)}
             className="relative min-h-6 rounded-control px-3 text-[13px] leading-[18px] font-medium text-ink-muted transition-colors duration-[120ms] after:absolute after:inset-x-2 after:bottom-0.5 after:h-0.5 after:rounded-[1px] after:bg-accent after:opacity-0 hover:bg-row-hover hover:text-ink aria-selected:font-semibold aria-selected:text-ink aria-selected:after:opacity-100 forced-colors:aria-selected:underline forced-colors:aria-selected:decoration-2 forced-colors:aria-selected:decoration-[Highlight] forced-colors:aria-selected:underline-offset-4"
           >
-            {entry.label}
-            {entry.id === 'help' && updatePending && (
-              <NotificationDot className="top-0.5 right-0.5" />
-            )}
+            {t.ribbon.tabs[id]}
+            {id === 'help' && updatePending && <NotificationDot className="top-0.5 right-0.5" />}
           </button>
         ))}
       </div>
       <div
         role="tabpanel"
-        aria-labelledby={`${baseId}-${active.id}`}
+        aria-labelledby={`${baseId}-${tab}`}
         className="h-(--size-ribbon-body) bg-app px-2 py-1"
       >
         <div
           ref={toolbarRef}
           role="toolbar"
-          aria-label={`${active.label} commands`}
+          aria-label={t.ribbon.commands(tabLabel)}
           focusgroup="toolbar wrap"
           className="flex h-full items-start gap-2"
         >

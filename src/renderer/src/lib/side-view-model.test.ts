@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { setFormatLanguage } from './format'
 import {
   categoryTotals,
   chartSummary,
@@ -101,4 +102,13 @@ describe('chartSummary', () => {
     expect(chartSummary([{ label: 'Video', value: 0 }])).toBe('No data')
     expect(chartSummary([])).toBe('No data')
   })
+})
+
+it('words the empty chart summary in the active language', () => {
+  setFormatLanguage('vi')
+  try {
+    expect(chartSummary([])).toBe('Không có dữ liệu')
+  } finally {
+    setFormatLanguage('en')
+  }
 })

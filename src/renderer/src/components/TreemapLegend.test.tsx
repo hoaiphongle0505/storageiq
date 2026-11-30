@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
-import { render, screen, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { TreemapLayout, TreemapRect } from '@shared/tree-types'
+import { createVietnameseApi } from '../test/fake-api'
+import { renderWithStores } from '../test/render'
 import { formatBytes, formatShare } from '../lib/format'
 import { legendItems, TreemapLegend } from './TreemapLegend'
 
@@ -37,7 +39,7 @@ describe('<TreemapLegend />', () => {
         { category: 'other', bytes: 100 },
       ],
     )
-    render(<TreemapLegend layout={data} />)
+    renderWithStores(<TreemapLegend layout={data} />)
     const list = screen.getByRole('list', { name: 'File types in this folder' })
     const items = within(list).getAllByRole('listitem')
     expect(items.map((item) => item.textContent)).toEqual([
@@ -49,13 +51,17 @@ describe('<TreemapLegend />', () => {
   })
 
   it('colours swatches through CSS variables, never hex', () => {
-    render(<TreemapLegend layout={layout([rect({})], [{ category: 'audio', bytes: 5 }])} />)
+    renderWithStores(
+      <TreemapLegend layout={layout([rect({})], [{ category: 'audio', bytes: 5 }])} />,
+    )
     const swatch = screen.getAllByRole('listitem')[0]?.querySelector('span[aria-hidden]')
     expect(swatch?.getAttribute('style')).toContain('var(--treemap-audio)')
   })
 
   it('draws the "Other" swatch as a filled chip, not an empty box', () => {
-    render(<TreemapLegend layout={layout([rect({})], [{ category: 'other', bytes: 5 }])} />)
+    renderWithStores(
+      <TreemapLegend layout={layout([rect({})], [{ category: 'other', bytes: 5 }])} />,
+    )
     const swatch = screen.getAllByRole('listitem')[0]?.querySelector('span[aria-hidden]')
     expect(swatch?.getAttribute('style')).toContain('background: var(--treemap-other)')
     expect(swatch).toHaveClass('border-line-strong')
@@ -70,7 +76,7 @@ describe('<TreemapLegend />', () => {
       ],
       [{ category: 'video', bytes: 10 }],
     )
-    render(<TreemapLegend layout={data} />)
+    renderWithStores(<TreemapLegend layout={data} />)
     const items = screen.getAllByRole('listitem').map((item) => item.textContent)
     expect(items).toEqual([
       `Video${formatShare(1)}`,
@@ -80,8 +86,23 @@ describe('<TreemapLegend />', () => {
   })
 
   it('renders an empty legend for no layout', () => {
-    const { container } = render(<TreemapLegend layout={null} />)
+    const { container } = renderWithStores(<TreemapLegend layout={null} />)
     expect(screen.queryByRole('list')).not.toBeInTheDocument()
     expect(container.firstElementChild).not.toBeNull()
+  })
+
+  it('names the file types in Vietnamese', () => {
+    const data = layout(
+      [
+        rect({ id: null, kind: 'free', name: 'Free space', value: 2 * 1024 ** 3, category: null }),
+        rect({ category: null }),
+      ],
+      [{ category: 'image', bytes: 10 }],
+    )
+    renderWithStores(<TreemapLegend layout={data} />, createVietnameseApi())
+    expect(screen.getByRole('list', { name: 'Các loại tệp trong thư mục này' })).toBeInTheDocument()
+    expect(screen.getByText('Dung lượng trống')).toBeInTheDocument()
+    expect(screen.getByText('Thư mục nhiều loại tệp')).toBeInTheDocument()
+    expect(screen.getByText('Hình ảnh')).toBeInTheDocument()
   })
 })

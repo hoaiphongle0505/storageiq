@@ -2,7 +2,9 @@
 import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { DEFAULT_SETTINGS } from '@shared/app-settings'
 import { formatSize } from '../lib/format'
+import { createFakeApi } from '../test/fake-api'
 import { renderWithStores } from '../test/render'
 import { makeDone, makeProgress } from '../test/scan-fixtures'
 import { StatusBar } from './StatusBar'
@@ -163,4 +165,17 @@ describe('<StatusBar /> selection', () => {
     await act(() => vi.advanceTimersByTimeAsync(500))
     expect(live()?.textContent).toContain('2 items selected')
   })
+})
+
+it('shows the status line in Vietnamese with vi-VN numbers', async () => {
+  const api = createFakeApi({
+    initialSettings: { settings: { ...DEFAULT_SETTINGS, language: 'vi' }, systemLocale: 'en-US' },
+  })
+  const { workspace } = renderWithStores(<StatusBar />, api)
+  workspace.setState({
+    phase: 'done',
+    totals: { files: 2_024_136, folders: 5, bytes: 1, allocatedBytes: 1, errorCount: 3 },
+  })
+  expect(await screen.findByText('Đã tìm thấy 2.024.136 tệp')).toBeInTheDocument()
+  expect(screen.getByText('3 bị loại trừ')).toBeInTheDocument()
 })

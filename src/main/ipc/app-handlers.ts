@@ -1,4 +1,5 @@
 import type { BrowserWindow, OpenDialogOptions, OpenDialogReturnValue } from 'electron'
+import { mainMessages } from '../i18n'
 import { hasPrereleaseTag } from '../updater/updater'
 import { noArgs } from './parse-args'
 import type { IpcHandlerMap } from './register'
@@ -53,7 +54,7 @@ export function createAppHandlers(deps: AppHandlerDeps): AppHandlers {
           return { canceled: true }
         }
         const result = await deps.dialog.showOpenDialog(window, {
-          title: 'Choose a folder',
+          title: mainMessages().main.chooseFolder,
           properties: ['openDirectory', 'dontAddToRecent'],
         })
         const [folder] = result.filePaths

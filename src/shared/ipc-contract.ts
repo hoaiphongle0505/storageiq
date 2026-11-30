@@ -1,3 +1,5 @@
+import type { AppSettings, SettingChange } from './app-settings'
+import type { InitialSettings } from './initial-settings'
 import type {
   DriveDetails,
   DriveInfo,
@@ -152,6 +154,7 @@ export interface IpcContract {
   'drives:list': { args: []; result: DriveInfo[] }
   'drive:info': { args: [root: string]; result: DriveDetails | null }
   'places:list': { args: []; result: Places }
+  'places:clear-recent': { args: []; result: Places }
   'app:get-info': { args: []; result: AppInfo }
   'app:quit': { args: []; result: void }
   'dialog:select-folder': { args: []; result: SelectFolderResult }
@@ -230,6 +233,8 @@ export interface IpcContract {
   'options:get-auto-update': { args: []; result: boolean }
   'options:set-auto-update': { args: [enabled: boolean]; result: boolean }
   'launch:take-request': { args: []; result: LaunchRequest | null }
+  'settings:get': { args: []; result: AppSettings }
+  'settings:set': { args: [change: SettingChange]; result: AppSettings }
 }
 
 export type IpcChannel = keyof IpcContract
@@ -264,6 +269,8 @@ export interface StorageIQApi {
   getDriveInfo(root: string): Promise<DriveDetails | null>
   /** Documents, OneDrive folders and the recently scanned paths. */
   listPlaces(): Promise<Places>
+  /** Empties the recently scanned list; resolves with the new places list. */
+  clearRecentScans(): Promise<Places>
   /** Starts scanning `path` (an absolute local folder); a running scan is superseded. */
   startScan(path: string): Promise<ScanStartResult>
   /** Stops the scan; unknown or finished IDs are ignored. */
@@ -382,6 +389,12 @@ export interface StorageIQApi {
   markWhatsNewSeen(): Promise<void>
   /** What Windows has for the two Options switches (read from the registry on every call). */
   getOptionsState(): Promise<OptionsState>
+  /** The settings and the Windows UI language as main read them before the window loaded. */
+  readonly initialSettings: InitialSettings
+  /** The settings in effect now. */
+  getSettings(): Promise<AppSettings>
+  /** Saves one setting; resolves with the settings now in effect (the old ones when saving failed). */
+  setSetting(change: SettingChange): Promise<AppSettings>
   /** Whether StorageIQ checks for updates by itself (on by default). */
   getAutoUpdate(): Promise<boolean>
   /** Turns the automatic check on or off; resolves with the value now in effect. */

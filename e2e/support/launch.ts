@@ -1,7 +1,8 @@
-import { mkdtempSync } from 'node:fs'
+import { existsSync, mkdtempSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { _electron as electron, type ElectronApplication, type Page } from '@playwright/test'
+import type { AppSettings } from '../../src/shared/app-settings'
 
 // ELECTRON_RUN_AS_NODE makes Electron behave as plain Node, so it must not leak into the launch.
 // STORAGEIQ_TEST_HOOKS exposes the test-only Explorer-menu probe in main (unpackaged runs only).
@@ -26,9 +27,18 @@ export interface LaunchedApp {
 
 /** Launches the built app with the console/CSP capture hook loaded before the main script. */
 /** `extraArgs` follow the app folder, as a shell launch would pass them (for example `--scan`). */
-export async function launchApp(extraArgs: string[] = [], profile?: string): Promise<LaunchedApp> {
+export async function launchApp(
+  extraArgs: string[] = [],
+  profile?: string,
+  settings: Partial<AppSettings> = {},
+): Promise<LaunchedApp> {
   // A fresh profile per launch: no stored What's new state or recent scans from earlier runs.
   const userData = profile ?? mkdtempSync(path.join(os.tmpdir(), 'storageiq-e2e-profile-'))
+  // Pinned to English unless a test asks otherwise; a reused profile keeps what the last run saved.
+  const settingsFile = path.join(userData, 'settings.json')
+  if (!existsSync(settingsFile)) {
+    writeFileSync(settingsFile, JSON.stringify({ language: 'en', ...settings }))
+  }
   const app = await electron.launch({
     args: ['-r', captureHook, '.', ...extraArgs],
     env: { ...launchEnv, STORAGEIQ_TEST_USER_DATA: userData },

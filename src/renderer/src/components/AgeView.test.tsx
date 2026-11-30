@@ -6,7 +6,7 @@ import { AGE_BUCKETS } from '@shared/tree-types'
 import { ageCsv } from '../lib/csv'
 import { formatCount, formatShare, formatSize } from '../lib/format'
 import { GONE_MESSAGE } from '../stores/workspace-store'
-import { createFakeApi, TEST_AGE } from '../test/fake-api'
+import { createFakeApi, createVietnameseApi, TEST_AGE } from '../test/fake-api'
 import { renderWithStores } from '../test/render'
 import { AgeView } from './AgeView'
 
@@ -71,4 +71,14 @@ describe('<AgeView />', () => {
     await act(() => utils.workspace.getState().startScan('D:\\'))
     expect(await screen.findByText(GONE_MESSAGE)).toBeInTheDocument()
   })
+})
+
+it('shows the table name, the buckets and the chart toggle in Vietnamese', async () => {
+  const utils = renderWithStores(<AgeView height={260} />, createVietnameseApi())
+  await act(() => utils.workspace.getState().startScan('D:\\'))
+  expect(
+    await screen.findByRole('table', { name: 'Độ tuổi của tệp trong thư mục này' }),
+  ).toBeInTheDocument()
+  expect(screen.getByRole('rowheader', { name: '30 ngày qua' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Biểu đồ' })).toBeInTheDocument()
 })

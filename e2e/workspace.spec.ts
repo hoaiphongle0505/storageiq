@@ -466,7 +466,8 @@ test('the Options tab renders its Application group', async () => {
 test('the two Windows checkboxes are disabled in an unpackaged run with the explanation', async () => {
   await page.getByRole('tab', { name: 'Options' }).click()
   const group = page.getByRole('group', { name: 'Application' })
-  await expect(group.getByText('Available in the installed app')).toBeVisible()
+  // Both registry columns say why they are disabled; the update column does not.
+  await expect(group.getByText('Available in the installed app')).toHaveCount(2)
   for (const name of [
     'Show StorageIQ in Explorer’s context menu',
     'Always start StorageIQ as administrator',

@@ -1,33 +1,72 @@
 import { useEffect, useId, useState } from 'react'
 import type { OptionsState } from '@shared/ipc-contract'
+import { useT } from '../lib/use-t'
+import { useTip } from '../lib/use-tip'
 import { useWorkspace } from '../stores/workspace-store-context'
 import { Group } from './RibbonGroup'
 
-const UNAVAILABLE_TEXT = 'Available in the installed app'
-const READ_FAILED_TEXT = 'Could not read this setting'
-const CHANGE_FAILED_TEXT = 'Windows did not allow that change. Your settings are unchanged.'
-const RESTART_TEXT = 'Takes effect the next time StorageIQ starts'
-
-const MENU_LABEL = 'Show StorageIQ in Explorer’s context menu'
-const MENU_NOTE = 'Adds “Scan with StorageIQ” to right-click menus'
-const MENU_TITLE =
-  'Adds “Scan with StorageIQ” when you right-click a folder, a drive or the empty space in a folder'
-const ADMIN_LABEL = 'Always start StorageIQ as administrator'
-const ADMIN_NOTE =
-  'Windows asks for approval each time StorageIQ starts. While it runs as administrator, Explorer menu commands run as administrator too: Delete asks for no permission, and Open runs a program as administrator.'
-const ADMIN_TITLE =
-  'Windows asks for approval each time StorageIQ starts, so it can read protected folders'
-const ADMIN_LOCKED_NOTE = 'Set for all users by your administrator'
-
-const AUTO_LABEL = 'Check for updates automatically'
-const AUTO_NOTE =
-  'When off, StorageIQ checks for a new version only when you choose Check for updates.'
-const AUTO_TITLE = 'Look for a new StorageIQ on GitHub shortly after start and every few hours'
-const AUTO_FAILED_TEXT = 'StorageIQ could not save that setting. Your settings are unchanged.'
-
 const CHECKBOX_CLASS = 'size-4 shrink-0 accent-accent disabled:opacity-60'
 const LABEL_CLASS = 'flex items-center gap-2 text-[13px] leading-[18px] text-ink'
-const NOTE_CLASS = 'pl-6 text-xs leading-4 text-ink-muted'
+const NOTE_CLASS = 'line-clamp-2 pl-6 text-xs leading-4 text-ink-muted'
+
+interface ColumnProps {
+  label: string
+  hint: string
+  checked: boolean
+  disabled: boolean
+  noteId: string
+  note: string
+  /** Extra description for screen readers only (the full explanation the tip carries). */
+  extra?: string
+  /** A message about the last change of this control; replaces the note while it shows. */
+  failure?: string
+  onChange(checked: boolean): void
+}
+
+function Column({
+  label,
+  hint,
+  checked,
+  disabled,
+  noteId,
+  onChange,
+  note,
+  extra,
+  failure,
+}: ColumnProps) {
+  const tip = useTip()
+  return (
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <label title={tip(hint)} className={LABEL_CLASS}>
+        <input
+          type="checkbox"
+          className={CHECKBOX_CLASS}
+          checked={checked}
+          disabled={disabled}
+          aria-describedby={extra ? `${noteId} ${noteId}-more` : noteId}
+          onChange={(event) => onChange(event.target.checked)}
+        />
+        {label}
+      </label>
+      <div aria-live="polite">
+        {failure !== undefined ? (
+          <p id={noteId} role="status" className="line-clamp-2 pl-6 text-xs leading-4 text-danger">
+            {failure}
+          </p>
+        ) : (
+          <p id={noteId} className={NOTE_CLASS}>
+            {note}
+          </p>
+        )}
+        {extra ? (
+          <span id={`${noteId}-more`} className="sr-only">
+            {extra}
+          </span>
+        ) : null}
+      </div>
+    </div>
+  )
+}
 
 /**
  * The Options tab's “Application” group. It shows what Windows has (read again each time the tab
@@ -35,6 +74,7 @@ const NOTE_CLASS = 'pl-6 text-xs leading-4 text-ink-muted'
  * the checkbox points to with aria-describedby, not only a tooltip.
  */
 export function OptionsGroup() {
+  const t = useT()
   const loadOptionsState = useWorkspace((s) => s.loadOptionsState)
   const changeExplorerMenu = useWorkspace((s) => s.changeExplorerMenu)
   const changeRunAsAdmin = useWorkspace((s) => s.changeRunAsAdmin)
@@ -44,13 +84,8 @@ export function OptionsGroup() {
   const [state, setState] = useState<OptionsState | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState('')
-  const [restartNote, setRestartNote] = useState(false)
+  const [messages, setMessages] = useState<{ menu?: string; admin?: string; auto?: string }>({})
   const baseId = useId()
-  const menuNoteId = `${baseId}-menu`
-  const adminNoteId = `${baseId}-admin`
-  const stateNoteId = `${baseId}-state`
-  const autoNoteId = `${baseId}-auto`
 
   useEffect(() => {
     let current = true
@@ -69,103 +104,81 @@ export function OptionsGroup() {
 
   const changeAuto = async (enabled: boolean) => {
     setBusy(true)
-    setMessage('')
+    setMessages({})
     const result = await changeAutoUpdate(enabled)
     setBusy(false)
-    if (result === null) setMessage(AUTO_FAILED_TEXT)
-    else setAutoUpdate(result)
+    if (result !== null) setAutoUpdate(result)
+    if (result !== enabled) setMessages({ auto: t.options.saveFailed })
   }
 
   const change = async (which: 'menu' | 'admin', enabled: boolean) => {
     setBusy(true)
-    setMessage('')
+    setMessages({})
     const result = await (which === 'menu'
       ? changeExplorerMenu(enabled)
       : changeRunAsAdmin(enabled))
     setBusy(false)
     if (result === null) {
-      setMessage(CHANGE_FAILED_TEXT)
+      setMessages({ [which]: t.options.changeFailed })
       return
     }
     setState(result.state)
     if (result.error !== null) {
-      setMessage(result.error)
-    } else if (which === 'admin') {
-      setRestartNote(true)
+      setMessages({ [which]: result.error })
     }
   }
 
   const readFailed = loadFailed || state?.readFailed === true
   const available = state?.available === true && !readFailed
   const locked = state?.runAsAdminLocked === true
-  // One note for the whole group when the switches cannot be used; otherwise one per switch.
+  // When the Windows switches cannot be used, both registry columns say why instead of their note.
   const stateNote = readFailed
-    ? READ_FAILED_TEXT
+    ? t.options.readFailed
     : state !== null && !available
-      ? UNAVAILABLE_TEXT
+      ? t.options.unavailable
       : null
 
   return (
-    <Group label="Application">
-      <div className="grid w-[40rem] grid-cols-2 gap-x-4 gap-y-0.5 p-1">
-        <label title={MENU_TITLE} className={LABEL_CLASS}>
-          <input
-            type="checkbox"
-            className={CHECKBOX_CLASS}
-            checked={available && state?.explorerMenu === true}
-            disabled={!available || busy}
-            aria-describedby={stateNote !== null ? stateNoteId : menuNoteId}
-            onChange={(event) => void change('menu', event.target.checked)}
-          />
-          {MENU_LABEL}
-        </label>
-        <label title={locked ? ADMIN_LOCKED_NOTE : ADMIN_TITLE} className={LABEL_CLASS}>
-          <input
-            type="checkbox"
-            className={CHECKBOX_CLASS}
-            checked={available && state?.runAsAdmin === true}
-            disabled={!available || busy || locked}
-            aria-describedby={stateNote !== null ? stateNoteId : adminNoteId}
-            onChange={(event) => void change('admin', event.target.checked)}
-          />
-          {ADMIN_LABEL}
-        </label>
-        {stateNote !== null ? (
-          <p id={stateNoteId} className={`col-span-2 ${NOTE_CLASS}`}>
-            {stateNote}
-          </p>
-        ) : (
-          <>
-            <p id={menuNoteId} className={NOTE_CLASS}>
-              {MENU_NOTE}
-            </p>
-            <div aria-live="polite">
-              <p id={adminNoteId} className={NOTE_CLASS}>
-                {locked ? ADMIN_LOCKED_NOTE : ADMIN_NOTE}
-              </p>
-              {restartNote && <p className={NOTE_CLASS}>{RESTART_TEXT}</p>}
-            </div>
-          </>
-        )}
-        <div className="col-span-2">
-          <label title={AUTO_TITLE} className={LABEL_CLASS}>
-            <input
-              type="checkbox"
-              className={CHECKBOX_CLASS}
-              checked={autoUpdate ?? true}
-              disabled={autoUpdate === null || busy}
-              aria-describedby={autoNoteId}
-              onChange={(event) => void changeAuto(event.target.checked)}
-            />
-            {AUTO_LABEL}
-          </label>
-          <p id={autoNoteId} className={NOTE_CLASS}>
-            {AUTO_NOTE}
-          </p>
-        </div>
-        <p role="status" className="col-span-2 text-xs leading-4 text-danger">
-          {message}
-        </p>
+    <Group label={t.options.application}>
+      <div className="grid w-[40rem] grid-cols-3 items-start gap-x-4 px-1">
+        <Column
+          label={t.options.menu.label}
+          hint={t.options.menu.tip}
+          checked={available && state?.explorerMenu === true}
+          disabled={!available || busy}
+          noteId={`${baseId}-menu`}
+          note={stateNote ?? t.options.menu.note}
+          failure={messages.menu}
+          onChange={(checked) => void change('menu', checked)}
+        />
+        <Column
+          label={t.options.admin.label}
+          hint={locked ? t.options.admin.lockedNote : t.options.admin.tip}
+          checked={available && state?.runAsAdmin === true}
+          disabled={!available || busy || locked}
+          noteId={`${baseId}-admin`}
+          note={
+            stateNote ??
+            (locked
+              ? t.options.admin.lockedNote
+              : available && state?.runAsAdmin === true
+                ? t.options.admin.noteOn
+                : t.options.admin.note)
+          }
+          extra={t.options.admin.tip}
+          failure={messages.admin}
+          onChange={(checked) => void change('admin', checked)}
+        />
+        <Column
+          label={t.options.auto.label}
+          hint={t.options.auto.tip}
+          checked={autoUpdate ?? true}
+          disabled={autoUpdate === null || busy}
+          noteId={`${baseId}-auto`}
+          note={t.options.auto.note}
+          failure={messages.auto}
+          onChange={(checked) => void changeAuto(checked)}
+        />
       </div>
     </Group>
   )

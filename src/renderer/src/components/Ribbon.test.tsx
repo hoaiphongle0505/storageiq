@@ -3,7 +3,8 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { ExportResult } from '@shared/ipc-contract'
-import { createFakeApi } from '../test/fake-api'
+import { DEFAULT_SETTINGS } from '@shared/app-settings'
+import { createFakeApi, createVietnameseApi } from '../test/fake-api'
 import { renderWithStores } from '../test/render'
 import { makeDone } from '../test/scan-fixtures'
 import { Ribbon } from './Ribbon'
@@ -447,5 +448,46 @@ describe('<Ribbon /> Delete', () => {
     await act(() => workspace.getState().startScan('D:\\'))
     expect(command('Delete')).toHaveAttribute('aria-disabled', 'true')
     expect(command('Delete')).not.toHaveAttribute('disabled')
+  })
+})
+
+describe('<Ribbon /> in Vietnamese', () => {
+  it('shows the tab names, the Scan group and the Select menu in Vietnamese', () => {
+    renderWithStores(<Ribbon onAbout={() => undefined} />, createVietnameseApi())
+    for (const name of ['Tệp', 'Trang chủ', 'Quét', 'Xem', 'Tùy chọn', 'Trợ giúp']) {
+      expect(screen.getByRole('tab', { name })).toBeInTheDocument()
+    }
+    expect(screen.getByRole('button', { name: 'Dừng' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Chọn/ })).toBeInTheDocument()
+    expect(screen.getByRole('toolbar', { name: 'Lệnh của tab Trang chủ' })).toBeInTheDocument()
+  })
+
+  it('names the Recycle Bin the way Windows does', () => {
+    renderWithStores(<Ribbon onAbout={() => undefined} />, createVietnameseApi())
+    expect(screen.getByRole('button', { name: 'Xóa' })).toHaveAttribute(
+      'title',
+      'Chuyển các mục đã chọn vào Thùng rác (Delete)',
+    )
+  })
+})
+
+describe('<Ribbon /> with tooltips off', () => {
+  it('every button on every tab still has an accessible name and no title', async () => {
+    const user = userEvent.setup()
+    const api = createFakeApi({
+      initialSettings: {
+        settings: { ...DEFAULT_SETTINGS, tooltips: false },
+        systemLocale: 'en-US',
+      },
+    })
+    renderWithStores(<Ribbon onAbout={() => undefined} />, api)
+    expect(screen.getAllByRole('button').length).toBeGreaterThan(0)
+    for (const tab of screen.getAllByRole('tab')) {
+      await user.click(tab)
+      for (const button of screen.queryAllByRole('button')) {
+        expect(button, button.outerHTML).toHaveAccessibleName()
+        expect(button).not.toHaveAttribute('title')
+      }
+    }
   })
 })

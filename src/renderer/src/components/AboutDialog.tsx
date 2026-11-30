@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useT } from '../lib/use-t'
 import { useUpdateFocus } from '../lib/use-update-focus'
 import { useAppStore } from '../stores/app-store-context'
 import { useWorkspace } from '../stores/workspace-store-context'
@@ -7,10 +8,9 @@ import { Button } from './Button'
 import { Dialog } from './Dialog'
 import { downloadingText, UpdateProgress } from './UpdateProgress'
 
-const NOTICES_MISSING = 'The notices file was not found.'
-
 /** The About window: identity, versions, the update block and the project links. */
 export function AboutDialog({ onClose }: { onClose(): void }) {
+  const t = useT()
   const appInfo = useAppStore((s) => s.appInfo)
   const updateState = useWorkspace((s) => s.updateState)
   const checkForUpdates = useWorkspace((s) => s.checkForUpdates)
@@ -31,19 +31,19 @@ export function AboutDialog({ onClose }: { onClose(): void }) {
       busy={state.kind === 'checking'}
       onClick={() => void checkForUpdates()}
     >
-      Check for updates
+      {t.about.checkForUpdates}
     </Button>
   )
 
   return (
-    <Dialog title="About StorageIQ" onClose={onClose}>
+    <Dialog title={t.about.title} onClose={onClose}>
       <div className="flex flex-col gap-4">
         <div className="flex items-center gap-4">
           <AppLogo size={64} />
           <div className="flex min-w-0 flex-col gap-0.5">
             <p className="font-display text-lg leading-6 font-semibold text-ink">StorageIQ</p>
             <p className="flex items-center gap-2 text-sm text-ink">
-              Version {appInfo?.version ?? ''}
+              {t.about.version(appInfo?.version ?? '')}
               {appInfo !== null && (
                 <span className="rounded-pill border border-line px-2 text-xs leading-5 text-ink-muted">
                   {appInfo.channel}
@@ -52,14 +52,12 @@ export function AboutDialog({ onClose }: { onClose(): void }) {
             </p>
             {appInfo !== null && (
               <p className="text-xs text-ink-muted">
-                Electron {appInfo.electronVersion}, Chromium {appInfo.chromeVersion}
+                {t.about.engines(appInfo.electronVersion, appInfo.chromeVersion)}
               </p>
             )}
           </div>
         </div>
-        <p className="text-ink-muted">
-          Shows where your disk space went. Free and open source under the MIT license.
-        </p>
+        <p className="text-ink-muted">{t.about.tagline}</p>
 
         <div
           ref={statusRef}
@@ -67,13 +65,13 @@ export function AboutDialog({ onClose }: { onClose(): void }) {
           tabIndex={-1}
           className="flex flex-wrap items-center gap-3 outline-none"
         >
-          {state.kind === 'checking' && <p className="text-sm">Checking for updates…</p>}
-          {state.kind === 'up-to-date' && <p className="text-sm">You have the latest version.</p>}
+          {state.kind === 'checking' && <p className="text-sm">{t.update.checking}</p>}
+          {state.kind === 'up-to-date' && <p className="text-sm">{t.update.upToDate}</p>}
           {(state.kind === 'unavailable' || state.kind === 'error') && (
             <p className="text-sm">{state.message}</p>
           )}
           {state.kind === 'available' && (
-            <p className="text-sm">StorageIQ {state.version} is available.</p>
+            <p className="text-sm">{t.update.available(state.version)}</p>
           )}
           {state.kind === 'downloading' && (
             <>
@@ -81,7 +79,9 @@ export function AboutDialog({ onClose }: { onClose(): void }) {
               <UpdateProgress percent={state.percent} />
             </>
           )}
-          {state.kind === 'ready' && <p className="text-sm">StorageIQ {state.version} is ready.</p>}
+          {state.kind === 'ready' && (
+            <p className="text-sm">{t.update.readyShort(state.version)}</p>
+          )}
           {noticeMessage !== '' && <p className="text-sm">{noticeMessage}</p>}
 
           {(state.kind === 'idle' ||
@@ -98,7 +98,7 @@ export function AboutDialog({ onClose }: { onClose(): void }) {
                   void downloadUpdate()
                 }}
               >
-                Update
+                {t.update.update}
               </Button>
               <Button
                 variant="quiet"
@@ -107,13 +107,13 @@ export function AboutDialog({ onClose }: { onClose(): void }) {
                   openWhatsNew({ kind: 'update', version: state.version })
                 }}
               >
-                What&apos;s new in {state.version}
+                {t.update.whatsNewIn(state.version)}
               </Button>
             </>
           )}
           {state.kind === 'ready' && (
             <Button ref={restartRef} onClick={() => void installUpdate()}>
-              Restart to update
+              {t.update.restart}
             </Button>
           )}
         </div>
@@ -126,21 +126,23 @@ export function AboutDialog({ onClose }: { onClose(): void }) {
               openWhatsNew({ kind: 'history' })
             }}
           >
-            What&apos;s new
+            {t.about.whatsNew}
           </Button>
           <Button variant="quiet" onClick={() => void openLink('repo')}>
-            GitHub repository
+            {t.about.repository}
           </Button>
           <Button variant="quiet" onClick={() => void openLink('license')}>
-            MIT licence
+            {t.about.license}
           </Button>
           <Button
             variant="quiet"
             onClick={() => {
-              void openNotices().then((opened) => setNoticeMessage(opened ? '' : NOTICES_MISSING))
+              void openNotices().then((opened) =>
+                setNoticeMessage(opened ? '' : t.about.noticesMissing),
+              )
             }}
           >
-            Third-party notices
+            {t.about.notices}
           </Button>
         </div>
       </div>

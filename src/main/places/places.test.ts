@@ -48,7 +48,11 @@ describe('oneDriveFolders', () => {
 
 describe('listPlaces', () => {
   it('lists Documents and OneDrive folders that exist, plus the recent scans', async () => {
-    const recent: RecentScans = { list: async () => ['D:\\Photos'], add: async () => undefined }
+    const recent: RecentScans = {
+      list: async () => ['D:\\Photos'],
+      add: async () => undefined,
+      clear: async () => undefined,
+    }
     const places = await listPlaces({
       documentsPath: () => 'C:\\Users\\Ana\\Documents',
       env: { OneDriveConsumer: 'C:\\Users\\Ana\\OneDrive', OneDrive: 'C:\\Users\\Ana\\Gone' },
@@ -69,7 +73,7 @@ describe('listPlaces', () => {
       documentsPath: () => null,
       env: {},
       isDirectory: async () => true,
-      recent: { list: async () => [], add: async () => undefined },
+      recent: { list: async () => [], add: async () => undefined, clear: async () => undefined },
     })
     expect(places).toEqual({ places: [], recent: [] })
   })
@@ -107,5 +111,33 @@ describe('recent scans', () => {
     expect(parseRecent('{not json')).toEqual([])
     expect(parseRecent('{"a":1}')).toEqual([])
     expect(parseRecent('["C:\\\\Ok", 5, "relative", "\\\\\\\\srv\\\\share"]')).toEqual(['C:\\Ok'])
+  })
+})
+
+describe('RecentScans.clear', () => {
+  function setup(writeFails = false) {
+    const files: Record<string, string> = { 'r.json': JSON.stringify(['C:\\A', 'C:\\B']) }
+    const recent = createRecentScans({
+      file: 'r.json',
+      readFile: async (file) => files[file] ?? '[]',
+      writeFile: async (file, text) => {
+        if (writeFails) throw new Error('disk full')
+        files[file] = text
+      },
+    })
+    return { recent, files }
+  }
+
+  it('empties the list', async () => {
+    const { recent, files } = setup()
+    await recent.clear()
+    expect(files['r.json']).toBe('[]')
+    expect(await recent.list()).toEqual([])
+  })
+
+  it('rejects when the write fails, and the next add still runs', async () => {
+    const { recent } = setup(true)
+    await expect(recent.clear()).rejects.toThrow('disk full')
+    await expect(recent.add('C:\\C')).resolves.toBeUndefined()
   })
 })

@@ -5,6 +5,8 @@ import path from 'node:path'
 import { finished } from 'node:stream/promises'
 import { CSV_BOM, type Cell, csvLine } from '@shared/csv'
 import { fileExtension } from '@shared/file-category'
+import { type Language, type Messages, messagesFor } from '@shared/i18n'
+import { en } from '@shared/i18n/en'
 import type { ExportFormat, ExportSummary } from '@shared/scanner-protocol'
 import { AGE_COLUMNS, dateCell, TOP_FILES_COLUMNS, TYPES_COLUMNS } from '@shared/side-view-columns'
 import type { NodeId } from '@shared/tree-types'
@@ -13,18 +15,19 @@ import { folderOf, resolveNode } from './tree-queries'
 import type { TreeStore } from './tree-store'
 import { type SheetSpec, writeXlsx, XLSX_MAX_ROWS } from './xlsx-writer'
 
-export const TREE_HEADER = [
-  'Path',
-  'Name',
-  'Type',
-  'Extension',
-  'Size (bytes)',
-  'Allocated (bytes)',
-  'Files',
-  'Folders',
-  'Modified (UTC)',
-  '% of parent',
-] as const
+export const treeHeader = (t: Messages): readonly string[] => [
+  t.export.tree.path,
+  t.export.tree.name,
+  t.export.tree.type,
+  t.export.tree.extension,
+  t.export.tree.sizeBytes,
+  t.export.tree.allocatedBytes,
+  t.export.tree.files,
+  t.export.tree.folders,
+  t.export.tree.modifiedUtc,
+  t.export.tree.percentOfParent,
+]
+export const TREE_HEADER = treeHeader(en)
 
 interface Entry {
   isFolder: boolean
@@ -117,14 +120,12 @@ export function* treeRows(store: TreeStore, root: number): Generator<Cell[]> {
 const BATCH_CHARS = 64 * 1024
 
 /** What the user sees when the file cannot be written; anything else keeps the system's words. */
-function friendlyError(error: unknown): Error {
+function friendlyError(error: unknown, t: Messages): Error {
   const code = (error as NodeJS.ErrnoException | null)?.code
   if (code === 'EBUSY' || code === 'EPERM' || code === 'EACCES') {
-    return new Error(
-      'The file is open in another program, or StorageIQ is not allowed to write there.',
-    )
+    return new Error(t.export.fileBusy)
   }
-  if (code === 'ENOSPC') return new Error('There is not enough free space to save the file.')
+  if (code === 'ENOSPC') return new Error(t.export.noSpace)
   return error instanceof Error ? error : new Error(String(error))
 }
 
@@ -140,7 +141,9 @@ export async function exportTree(
   format: ExportFormat,
   filePath: string,
   maxRows = XLSX_MAX_ROWS,
+  language: Language = 'en',
 ): Promise<ExportSummary | null> {
+  const t = messagesFor(language)
   const ref = resolveNode(store, nodeId)
   if (ref === null) return null
   const folder = folderOf(store, ref)
@@ -162,7 +165,7 @@ export async function exportTree(
     opened = true
     let summary: ExportSummary
     if (format === 'csv') {
-      await write(CSV_BOM + csvLine(TREE_HEADER))
+      await write(CSV_BOM + csvLine(treeHeader(t)))
       let batch = ''
       let rows = 0
       for (const row of treeRows(store, folder)) {
@@ -178,27 +181,27 @@ export async function exportTree(
     } else {
       const sheets: SheetSpec[] = [
         {
-          name: 'Tree',
-          header: TREE_HEADER,
+          name: t.export.sheets.tree,
+          header: treeHeader(t),
           widths: [70, 30, 8, 10, 14, 16, 8, 8, 20, 11],
           rows: treeRows(store, folder),
           maxRows,
         },
         {
-          name: 'Top files',
-          header: TOP_FILES_COLUMNS.header,
+          name: t.export.sheets.topFiles,
+          header: TOP_FILES_COLUMNS.header(t),
           widths: [32, 60, 14, 16, 20],
           rows: (views.topFiles(nodeId, 'size') ?? []).map((row) => TOP_FILES_COLUMNS.cells(row)),
         },
         {
-          name: 'Types',
-          header: TYPES_COLUMNS.header,
+          name: t.export.sheets.types,
+          header: TYPES_COLUMNS.header(t),
           widths: [18, 22, 14, 16, 10],
           rows: (views.types(nodeId) ?? []).map((row) => TYPES_COLUMNS.cells(row)),
         },
         {
-          name: 'Age',
-          header: AGE_COLUMNS.header,
+          name: t.export.sheets.age,
+          header: AGE_COLUMNS.header(t),
           widths: [16, 14, 16, 10],
           rows: (views.age(nodeId) ?? []).map((row) => AGE_COLUMNS.cells(row)),
         },
@@ -215,6 +218,6 @@ export async function exportTree(
       if (!out.closed) await once(out, 'close').catch(() => undefined)
       await rm(filePath, { force: true }).catch(() => undefined)
     }
-    throw friendlyError(failure ?? error)
+    throw friendlyError(failure ?? error, t)
   }
 }

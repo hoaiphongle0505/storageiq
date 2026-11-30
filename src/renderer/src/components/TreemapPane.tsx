@@ -1,6 +1,7 @@
 import { type MouseEvent, useEffect, useRef, useState } from 'react'
 import type { SizeMode, TreemapLayout } from '@shared/tree-types'
 import { drawTreemap, hitTest, readTreemapColors } from '../lib/treemap-draw'
+import { useT } from '../lib/use-t'
 import { usePaneFolderName } from '../lib/use-pane-folder'
 import { useWorkspace } from '../stores/workspace-store-context'
 import { LevelBar } from './LevelBar'
@@ -26,6 +27,9 @@ interface Shown {
  * equivalent; the experimental canvas-html route is not used).
  */
 export function TreemapPane({ height }: { height: number }) {
+  const t = useT()
+  const language = useWorkspace((s) => s.language)
+  const theme = useWorkspace((s) => s.settings.theme)
   const scanId = useWorkspace((s) => s.scanId)
   const treemapRootId = useWorkspace((s) => s.treemapRootId)
   const mode = useWorkspace((s) => s.mode)
@@ -82,6 +86,9 @@ export function TreemapPane({ height }: { height: number }) {
     }
   }, [])
 
+  // The block labels come from the language catalogue: redraw when it changes.
+  useEffect(() => setThemeVersion((version) => version + 1), [language, theme])
+
   // Ask the scanner for a layout; only the newest answer is drawn.
   useEffect(() => {
     if (scanId === null || size.width < 1 || size.height < 1) {
@@ -137,24 +144,24 @@ export function TreemapPane({ height }: { height: number }) {
     shown !== null && shown.scanId === scanId && shown.layout.nodeId === treemapRootId
 
   const folderName = usePaneFolderName()
-  const title = folderName === null ? 'Treemap' : `Treemap of ${folderName}`
+  const title = folderName === null ? t.pane.tabs.treemap : t.treemap.titleOf(folderName)
 
   return (
-    <PaneShell height={height} label="Treemap" hideLabel="Hide treemap">
+    <PaneShell height={height} label={t.pane.tabs.treemap} hideLabel={t.treemap.hide}>
       <div ref={wrapperRef} className="relative min-h-0 flex-1 bg-(--treemap-edge)">
         {failed && (
           <p
             role="status"
             className="absolute inset-0 flex items-center justify-center px-4 text-ink-muted"
           >
-            The treemap couldn’t be drawn. Choose another folder or scan again.
+            {t.treemap.failed}
           </p>
         )}
         {layout !== null && (
           <canvas
             ref={canvasRef}
             role="img"
-            aria-label={`${title}. The folder tree lists the same items.`}
+            aria-label={t.treemap.imageLabel(title)}
             className="absolute inset-0 size-full"
             style={{ width: layout.width, height: layout.height }}
             onClick={(event) => {

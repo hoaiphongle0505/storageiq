@@ -8,6 +8,8 @@ import {
   explorerCommand,
   explorerIcon,
   explorerMenuState,
+  explorerMenuTraces,
+  relabelExplorerMenu,
 } from './explorer-menu'
 
 const EXE = 'C:\\Program Files\\StorageIQ\\StorageIQ.exe'
@@ -84,5 +86,33 @@ describe('explorer menu', () => {
     expect(explorerMenuState(registry, EXE.toLowerCase())).toBe(true)
     registry.deleteTree(EXPLORER_KEY_ROOTS[1] ?? '')
     expect(explorerMenuState(registry, EXE)).toBe(false)
+  })
+})
+
+describe('relabelExplorerMenu', () => {
+  it('rewrites only the two label values of installed verbs', () => {
+    const registry = createFakeRegistry()
+    enableExplorerMenu(registry, EXE)
+    relabelExplorerMenu(registry, 'Quét bằng StorageIQ')
+    for (const root of EXPLORER_KEY_ROOTS) {
+      expect(registry.getString('HKCU', root, '')).toBe('Quét bằng StorageIQ')
+      expect(registry.getString('HKCU', root, 'MUIVerb')).toBe('Quét bằng StorageIQ')
+      expect(registry.getString('HKCU', root, 'Icon')).toBe(explorerIcon(EXE))
+      expect(registry.getString('HKCU', `${root}\\command`, '')).toBe(explorerCommand(EXE))
+    }
+  })
+
+  it('creates nothing when the verb is not installed', () => {
+    const registry = createFakeRegistry()
+    relabelExplorerMenu(registry, 'x')
+    expect(explorerMenuTraces(registry)).toBe(false)
+  })
+
+  it('enableExplorerMenu writes the label it is given', () => {
+    const registry = createFakeRegistry()
+    enableExplorerMenu(registry, EXE, 'Quét bằng StorageIQ')
+    expect(registry.getString('HKCU', EXPLORER_KEY_ROOTS[0] ?? '', 'MUIVerb')).toBe(
+      'Quét bằng StorageIQ',
+    )
   })
 })
