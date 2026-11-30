@@ -4,6 +4,17 @@ All notable changes to StorageIQ are listed here, newest first. The format follo
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-11-30
+
+### Added
+
+- A Tooltips menu on the Options tab with three switches: hints on buttons and commands, the full name of a folder or file name that is cut off (shown only while it is cut off), and the details of a folder, file or treemap block (size, allocated size, files, folders and date for a tree row; name and size for a treemap block). Each is on by default and can be turned off on its own.
+- The ribbon can be collapsed to its tabs with the arrow at the right end of the tab row or with Ctrl+F1, which gives the tree and the treemap the room. A tab opens it over the content, Escape or leaving it closes it again, and the choice is remembered.
+
+### Changed
+
+- The exact byte counts that used to show on the Size and Allocated cells of the tree now show in the details of the row.
+
 ## [1.1.0] - 2026-11-30
 
 ### Added

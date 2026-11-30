@@ -491,3 +491,49 @@ describe('<Ribbon /> with tooltips off', () => {
     }
   })
 })
+
+describe('<Ribbon /> collapse', () => {
+  const collapsedApi = () =>
+    createFakeApi({
+      initialSettings: {
+        settings: { ...DEFAULT_SETTINGS, ribbonCollapsed: true },
+        systemLocale: 'en-US',
+      },
+    })
+
+  it('the arrow saves the opposite value and Ctrl+F1 does the same', async () => {
+    const user = userEvent.setup()
+    const api = createFakeApi()
+    renderRibbon(api)
+    const arrow = screen.getByRole('button', { name: 'Collapse the ribbon (Ctrl+F1)' })
+    expect(arrow).toHaveAttribute('aria-expanded', 'true')
+    await user.click(arrow)
+    expect(api.setSetting).toHaveBeenLastCalledWith({ key: 'ribbonCollapsed', value: true })
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Expand the ribbon (Ctrl+F1)' })).toHaveAttribute(
+        'aria-expanded',
+        'false',
+      ),
+    )
+    await user.keyboard('{Control>}{F1}{/Control}')
+    expect(api.setSetting).toHaveBeenLastCalledWith({ key: 'ribbonCollapsed', value: false })
+  })
+
+  it('collapsed shows only the tabs; a tab click opens the ribbon over the content until Escape', async () => {
+    const user = userEvent.setup()
+    renderRibbon(collapsedApi())
+    expect(screen.queryByRole('toolbar')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('tab')).toHaveLength(6)
+    await user.click(screen.getByRole('tab', { name: 'Home' }))
+    expect(screen.getByRole('toolbar')).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('toolbar')).not.toBeInTheDocument()
+  })
+
+  it('moving focus between tabs does not open a collapsed ribbon', async () => {
+    const user = userEvent.setup()
+    renderRibbon(collapsedApi())
+    await user.tab()
+    expect(screen.queryByRole('toolbar')).not.toBeInTheDocument()
+  })
+})

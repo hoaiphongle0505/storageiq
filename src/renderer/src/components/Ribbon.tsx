@@ -1,4 +1,4 @@
-import { type ReactNode, useId, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import type { SizeMode } from '@shared/tree-types'
 import { SIZE_UNITS, type SizeUnit } from '../lib/format'
 import {
@@ -73,6 +73,27 @@ export function Ribbon({ onAbout }: { onAbout(): void }) {
   const tablistRef = useRef<HTMLDivElement>(null)
   const toolbarRef = useRef<HTMLDivElement>(null)
   const baseId = useId()
+  const headerRef = useRef<HTMLElement>(null)
+  const collapsed = useWorkspace((s) => s.settings.ribbonCollapsed)
+  const changeSetting = useWorkspace((s) => s.changeSetting)
+  // A collapsed ribbon opens over the content while a tab is in use, and closes again on leaving it.
+  const [peek, setPeek] = useState(false)
+  const toggleCollapsed = () => {
+    setPeek(false)
+    void changeSetting({ key: 'ribbonCollapsed', value: !collapsed })
+  }
+  const toggleRef = useRef(toggleCollapsed)
+  toggleRef.current = toggleCollapsed
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'F1' && event.ctrlKey && !event.shiftKey && !event.altKey) {
+        event.preventDefault()
+        toggleRef.current()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   useFocusgroupFallback(tablistRef, 'tablist', tab)
   useFocusgroupFallback(toolbarRef, 'toolbar', tab)
 
@@ -372,48 +393,82 @@ export function Ribbon({ onAbout }: { onAbout(): void }) {
   const tabLabel = t.ribbon.tabs[tab]
 
   return (
-    <header className="border-b border-line bg-app">
-      <div
-        ref={tablistRef}
-        role="tablist"
-        aria-label={t.ribbon.label}
-        focusgroup="tablist nomemory"
-        className="flex h-(--size-tab-strip) items-end gap-0.5 px-1"
-      >
-        {TAB_IDS.map((id) => (
-          <button
-            key={id}
-            id={`${baseId}-${id}`}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            aria-label={
-              id === 'help' && updatePending ? t.ribbon.withUpdate(t.ribbon.tabs.help) : undefined
-            }
-            onClick={() => setTab(id)}
-            onFocus={() => setTab(id)}
-            className="relative min-h-6 rounded-control px-3 text-[13px] leading-[18px] font-medium text-ink-muted transition-colors duration-[120ms] after:absolute after:inset-x-2 after:bottom-0.5 after:h-0.5 after:rounded-[1px] after:bg-accent after:opacity-0 hover:bg-row-hover hover:text-ink aria-selected:font-semibold aria-selected:text-ink aria-selected:after:opacity-100 forced-colors:aria-selected:underline forced-colors:aria-selected:decoration-2 forced-colors:aria-selected:decoration-[Highlight] forced-colors:aria-selected:underline-offset-4"
-          >
-            {t.ribbon.tabs[id]}
-            {id === 'help' && updatePending && <NotificationDot className="top-0.5 right-0.5" />}
-          </button>
-        ))}
-      </div>
-      <div
-        role="tabpanel"
-        aria-labelledby={`${baseId}-${tab}`}
-        className="h-(--size-ribbon-body) bg-app px-2 py-1"
-      >
+    <header
+      ref={headerRef}
+      className="relative border-b border-line bg-app"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && peek) setPeek(false)
+      }}
+      onBlur={(event) => {
+        if (!headerRef.current?.contains(event.relatedTarget)) setPeek(false)
+      }}
+    >
+      <div className="flex h-(--size-tab-strip) items-end px-1">
         <div
-          ref={toolbarRef}
-          role="toolbar"
-          aria-label={t.ribbon.commands(tabLabel)}
-          focusgroup="toolbar wrap"
-          className="flex h-full items-start gap-2"
+          ref={tablistRef}
+          role="tablist"
+          aria-label={t.ribbon.label}
+          focusgroup="tablist nomemory"
+          className="flex h-full flex-1 items-end gap-0.5"
         >
-          {panels[tab]}
+          {TAB_IDS.map((id) => (
+            <button
+              key={id}
+              id={`${baseId}-${id}`}
+              type="button"
+              role="tab"
+              aria-selected={tab === id}
+              aria-label={
+                id === 'help' && updatePending ? t.ribbon.withUpdate(t.ribbon.tabs.help) : undefined
+              }
+              onClick={() => {
+                setTab(id)
+                if (collapsed) setPeek(true)
+              }}
+              onFocus={() => setTab(id)}
+              className="relative min-h-6 rounded-control px-3 text-[13px] leading-[18px] font-medium text-ink-muted transition-colors duration-[120ms] after:absolute after:inset-x-2 after:bottom-0.5 after:h-0.5 after:rounded-[1px] after:bg-accent after:opacity-0 hover:bg-row-hover hover:text-ink aria-selected:font-semibold aria-selected:text-ink aria-selected:after:opacity-100 forced-colors:aria-selected:underline forced-colors:aria-selected:decoration-2 forced-colors:aria-selected:decoration-[Highlight] forced-colors:aria-selected:underline-offset-4"
+            >
+              {t.ribbon.tabs[id]}
+              {id === 'help' && updatePending && <NotificationDot className="top-0.5 right-0.5" />}
+            </button>
+          ))}
         </div>
+        <button
+          type="button"
+          aria-expanded={!collapsed}
+          aria-label={collapsed ? t.ribbon.expandRibbon : t.ribbon.collapse}
+          title={tip(collapsed ? t.ribbon.expandRibbon : t.ribbon.collapse)}
+          onClick={toggleCollapsed}
+          className="mb-0.5 flex size-6 touch:size-10 items-center justify-center rounded-control text-ink-muted hover:bg-row-hover hover:text-ink"
+        >
+          <IconChevronDown
+            aria-hidden="true"
+            focusable={false}
+            className={collapsed ? '' : 'rotate-180'}
+          />
+        </button>
       </div>
+      {(!collapsed || peek) && (
+        <div
+          role="tabpanel"
+          aria-labelledby={`${baseId}-${tab}`}
+          className={`h-(--size-ribbon-body) bg-app px-2 py-1 ${
+            collapsed
+              ? 'absolute inset-x-0 top-full z-30 border-b border-line shadow-(--elevation-raised)'
+              : ''
+          }`}
+        >
+          <div
+            ref={toolbarRef}
+            role="toolbar"
+            aria-label={t.ribbon.commands(tabLabel)}
+            focusgroup="toolbar wrap"
+            className="flex h-full items-start gap-2"
+          >
+            {panels[tab]}
+          </div>
+        </div>
+      )}
     </header>
   )
 }

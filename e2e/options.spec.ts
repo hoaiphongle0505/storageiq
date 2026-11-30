@@ -97,10 +97,42 @@ test('Recent scans lists the scanned folder and Clear list empties it', async ()
 test('Tooltips off removes the hover tips but not the names', async () => {
   await expect(ribbonButton(page, 'Stop')).toHaveAttribute('title', /.+/)
   await openTab('Options')
-  await page.getByRole('button', { name: 'Tooltips' }).click()
+  await page.getByRole('button', { name: /^Tooltips/ }).click()
+  await page.getByRole('menuitemcheckbox', { name: 'Hints on buttons and commands' }).click()
   await expect.poll(() => saved()['tooltips']).toBe(false)
   await openTab('Home')
   await expect(ribbonButton(page, 'Stop')).not.toHaveAttribute('title')
+})
+
+test('Details on a tree row can be switched off from the Tooltips menu', async () => {
+  fixture = createScanFixture()
+  await scanFolder(app as ElectronApplication, page, fixture.root)
+  const row = page.getByRole('treegrid').getByRole('row').nth(1)
+  await expect(row).toHaveAttribute('title', /Allocated: .* bytes/)
+  await openTab('Options')
+  await page.getByRole('button', { name: /^Tooltips/ }).click()
+  await page.getByRole('menuitemcheckbox', { name: 'Details of a folder, file or block' }).click()
+  await expect.poll(() => saved()['tooltipDetails']).toBe(false)
+  await expect(row).not.toHaveAttribute('title')
+})
+
+test('collapsing the ribbon gives the tree the room, a tab opens it over the content', async () => {
+  const tree = page.getByRole('treegrid', { name: 'Folder tree' })
+  const before = (await tree.boundingBox())!.y
+  await page.getByRole('button', { name: 'Collapse the ribbon (Ctrl+F1)' }).click()
+  await expect(page.getByRole('toolbar', { name: /commands$/ })).toHaveCount(0)
+  await expect.poll(() => saved()['ribbonCollapsed']).toBe(true)
+  expect((await tree.boundingBox())!.y).toBeLessThan(before - 40)
+  // A tab opens it over the content without moving the tree.
+  const collapsedY = (await tree.boundingBox())!.y
+  await page.getByRole('tab', { name: 'Options', exact: true }).click()
+  await expect(page.getByRole('toolbar', { name: /commands$/ })).toBeVisible()
+  expect((await tree.boundingBox())!.y).toBe(collapsedY)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('toolbar', { name: /commands$/ })).toHaveCount(0)
+  await page.keyboard.press('Control+F1')
+  await expect(page.getByRole('toolbar', { name: /commands$/ })).toBeVisible()
+  await expect.poll(() => saved()['ribbonCollapsed']).toBe(false)
 })
 
 const LANGUAGES = {

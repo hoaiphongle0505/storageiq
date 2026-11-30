@@ -2,7 +2,7 @@
 
 A free, open-source disk space analyzer for Windows. StorageIQ shows where your disk space went, and explains it in plain words. It scans a drive or folder and shows which folders and files use the most space, so you can decide what to clean up.
 
-> **Status:** 1.1.0. Adds language (English, Vietnamese), theme and density settings, and Recent scans. The app has an analyzer workspace with a column tree, a file-type treemap and the Windows Explorer context menu. Side views list Top files, Types and Age, with charts and CSV/Excel export. A Search tab filters by name, size, type and age, and selected files and folders can be deleted to the Recycle Bin. See the [roadmap](docs/ROADMAP.md).
+> **Status:** 1.2.0. Adds a Tooltips menu, a collapsible ribbon, language (English, Vietnamese), theme and density settings, and Recent scans. The app has an analyzer workspace with a column tree, a file-type treemap and the Windows Explorer context menu. Side views list Top files, Types and Age, with charts and CSV/Excel export. A Search tab filters by name, size, type and age, and selected files and folders can be deleted to the Recycle Bin. See the [roadmap](docs/ROADMAP.md).
 
 ## Requirements
 
@@ -50,7 +50,7 @@ With **Always start StorageIQ as administrator** on, every launch of StorageIQ t
 
 ## Language and appearance (Options tab)
 
-The **View** group chooses the language (English or Tiếng Việt, or follow Windows), the theme (follow Windows, Light or Dark), the density (Compact, Normal or Touch) and whether hover tips are shown. Choices are saved in `settings.json` in StorageIQ's user data folder and apply at once.
+The **View** group chooses the language (English or Tiếng Việt, or follow Windows), the theme (follow Windows, Light or Dark), the density (Compact, Normal or Touch) and which hover tips are shown (the **Tooltips** menu: hints on buttons and commands, the full name of a cut-off name, and the details of a folder, file or treemap block). The arrow at the right end of the tab row collapses the ribbon to its tabs (Ctrl+F1); a tab opens it again over the content. Choices are saved in `settings.json` in StorageIQ's user data folder and apply at once.
 
 To add a language, copy `src/shared/i18n/en.ts` to a new file (for example `fr.ts`), translate every value (a function entry keeps its arguments), type the export as `Messages` like `vi.ts`, and add one entry to `LANGUAGES` in `src/shared/i18n/index.ts`. The compiler rejects a missing or extra key, and `npm test` checks that nothing is empty.
 

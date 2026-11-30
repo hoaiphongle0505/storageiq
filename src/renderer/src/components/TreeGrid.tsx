@@ -36,7 +36,7 @@ import { type ColumnId, effectiveSort } from '../stores/workspace-store'
 import { useWorkspace } from '../stores/workspace-store-context'
 import { useRowHeight, rowHeight } from '../lib/row-height'
 import { useT } from '../lib/use-t'
-import { useTip } from '../lib/use-tip'
+import { useDetailTip, useNameTip } from '../lib/use-tip'
 import { FileIcon } from './FileIcon'
 
 /** Must equal `--size-tree-row` in design/tokens.json. */
@@ -100,7 +100,8 @@ function GridRow({
   onContextMenu,
 }: RowProps) {
   const t = useT()
-  const tip = useTip()
+  const nameTip = useNameTip()
+  const detailTip = useDetailTip()
   const share = shareOfParent(row, parent, mode)
   const bold = share >= BOLD_SHARE
   const hasChildren = row.childCount > 0
@@ -115,6 +116,16 @@ function GridRow({
       aria-expanded={hasChildren ? expanded : undefined}
       aria-selected={selected}
       data-active={active ? 'true' : undefined}
+      title={detailTip(
+        [
+          rowName(row),
+          `${t.tree.columns.size}: ${t.fmt.bytes(formatCount(row.size))}`,
+          `${t.tree.columns.allocated}: ${t.fmt.bytes(formatCount(row.allocated))}`,
+          `${t.tree.columns.files}: ${formatCount(row.files)}`,
+          `${t.tree.columns.folders}: ${formatCount(row.folders)}`,
+          `${t.tree.columns.modified}: ${formatDate(row.modifiedMs)}`,
+        ].join('\n'),
+      )}
       onClick={(event) => onSelect(row.id, event)}
       onDoubleClick={(event) => {
         // Shift and Ctrl clicks select; they never expand or collapse.
@@ -162,25 +173,15 @@ function GridRow({
             style={{ width: `${Math.min(1, share) * 100}%` }}
           />
           <span className="relative shrink-0">{formatModeValue(row, mode, unit, share)}</span>
-          <span className="relative min-w-0 truncate" title={tip(rowName(row))}>
+          <span className="relative min-w-0 truncate" {...nameTip(rowName(row))}>
             {rowName(row)}
           </span>
         </span>
       </div>
-      <div
-        role="gridcell"
-        className="pr-3 text-right"
-        data-bytes={row.size}
-        title={tip(t.fmt.bytes(formatCount(row.size)))}
-      >
+      <div role="gridcell" className="pr-3 text-right" data-bytes={row.size}>
         {formatSize(row.size, unit)}
       </div>
-      <div
-        role="gridcell"
-        className="pr-3 text-right"
-        data-bytes={row.allocated}
-        title={tip(t.fmt.bytes(formatCount(row.allocated)))}
-      >
+      <div role="gridcell" className="pr-3 text-right" data-bytes={row.allocated}>
         {formatSize(row.allocated, unit)}
       </div>
       <div role="gridcell" className="pr-3 text-right">

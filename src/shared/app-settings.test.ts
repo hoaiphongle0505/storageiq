@@ -29,6 +29,9 @@ describe('parseSettings', () => {
         theme: 'light',
         density: 'touch',
         tooltips: false,
+        tooltipNames: false,
+        tooltipDetails: false,
+        ribbonCollapsed: true,
       }),
     ).toEqual({
       autoUpdate: true,
@@ -36,6 +39,9 @@ describe('parseSettings', () => {
       theme: 'light',
       density: 'touch',
       tooltips: false,
+      tooltipNames: false,
+      tooltipDetails: false,
+      ribbonCollapsed: true,
     })
   })
 })
@@ -61,6 +67,7 @@ describe('parseSettingChange', () => {
     { key: 'theme', value: 'purple' },
     { key: 'theme', value: 1 },
     { key: 'tooltips', value: 'false' },
+    { key: 'ribbonCollapsed', value: 1 },
     { key: 'autoUpdate', value: 0 },
     { key: 'language', value: 'de' },
     { key: 'density', value: 'Compact' },

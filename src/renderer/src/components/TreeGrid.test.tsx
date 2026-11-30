@@ -70,13 +70,12 @@ describe('<TreeGrid />', () => {
     expect(files.className).not.toContain('font-semibold')
   })
 
-  it('keeps exact byte counts on the size cells', async () => {
+  it('keeps exact byte counts on the size cells and lists the details on the row', async () => {
     await renderTree()
-    const [, size, allocated] = within(screen.getByRole('row', { name: /Photos/ })).getAllByRole(
-      'gridcell',
-    )
+    const row = screen.getByRole('row', { name: /Photos/ })
+    const [, size] = within(row).getAllByRole('gridcell')
     expect(size).toHaveAttribute('data-bytes', String(768 * 1024 ** 2))
-    expect(allocated).toHaveAttribute('title', '813,694,976 bytes')
+    expect(row.getAttribute('title')).toContain('Allocated: 813,694,976 bytes')
   })
 
   it('sorts by a header and reverses on a second click', async () => {

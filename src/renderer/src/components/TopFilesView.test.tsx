@@ -45,7 +45,7 @@ describe('<TopFilesView />', () => {
       'Modified',
       'Folder',
     ])
-    const [movie, holiday] = TEST_TOP_FILES
+    const [movie] = TEST_TOP_FILES
     expect(
       within(row(/movie\.mp4/))
         .getAllByRole('gridcell')
@@ -57,10 +57,8 @@ describe('<TopFilesView />', () => {
       formatDate(movie!.modifiedMs),
       'D:\\Videos',
     ])
-    expect(within(row(/holiday/)).getAllByRole('gridcell')[4]).toHaveAttribute(
-      'title',
-      holiday!.folder,
-    )
+    // A folder that fits needs no tip.
+    expect(within(row(/holiday/)).getAllByRole('gridcell')[4]).not.toHaveAttribute('title')
   })
 
   it('asks for the treemap folder and ranks by allocated size in Allocated mode', async () => {
