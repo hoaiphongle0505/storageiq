@@ -1,5 +1,4 @@
 import path from 'node:path'
-import { en } from '@shared/i18n/en'
 import type { LaunchRequest } from '@shared/ipc-contract'
 import { mainMessages } from '../i18n'
 import { DRIVE_ABSOLUTE, isNetworkRoot } from '../ipc/scan-handlers'
@@ -8,11 +7,6 @@ export const SCAN_FLAG = '--scan'
 export const MAX_LAUNCH_PATH_CHARS = 1024
 
 export type LaunchStat = (path: string) => Promise<{ isDirectory(): boolean }>
-
-export const MESSAGE_INVALID = en.main.launchInvalid
-export const MESSAGE_NETWORK = en.main.launchNetwork
-export const MESSAGE_RELATIVE = en.main.launchRelative
-export const MESSAGE_NOT_FOUND = en.main.launchNotFound
 
 /**
  * `"C:\"` reaches Chromium's argv as `C:"` (the `\"` is an escaped quote), swallowing later

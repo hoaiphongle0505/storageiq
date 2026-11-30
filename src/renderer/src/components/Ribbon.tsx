@@ -353,7 +353,7 @@ export function Ribbon({ onAbout }: { onAbout(): void }) {
               label={t.pane.tabs[entry.tab]}
               icon={entry.icon}
               pressed={treemapVisible && paneTab === entry.tab}
-              title={tip(t.ribbon.paneTips[entry.tab])}
+              title={t.ribbon.paneTips[entry.tab]}
               onClick={() => togglePane(entry.tab)}
             />
           ))}

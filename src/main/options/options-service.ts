@@ -1,4 +1,3 @@
-import { en } from '@shared/i18n/en'
 import type { OptionsChangeResult, OptionsState } from '@shared/ipc-contract'
 import { mainMessages } from '../i18n'
 import type { RegistryAdapter } from '../registry/registry-adapter'
@@ -10,9 +9,6 @@ import {
   relabelExplorerMenu,
 } from './explorer-menu'
 import { disableRunAsAdmin, enableRunAsAdmin, readRunAsAdmin } from './run-as-admin'
-
-export const UNAVAILABLE_MESSAGE = en.main.optionsUnavailable
-export const CHANGE_REFUSED_MESSAGE = en.main.optionsChangeRefused
 
 export interface OptionsService {
   getState(): OptionsState

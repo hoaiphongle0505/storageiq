@@ -325,7 +325,7 @@ export const en = {
     checkForUpdates: 'Check for updates',
     whatsNew: "What's new",
     repository: 'GitHub repository',
-    license: 'MIT licence',
+    license: 'MIT license',
     notices: 'Third-party notices',
     noticesMissing: 'The notices file was not found.',
   },
@@ -384,7 +384,6 @@ export const en = {
     unavailable: 'Available in the installed app',
     readFailed: 'Could not read this setting',
     changeFailed: 'Windows did not allow that change. Your settings are unchanged.',
-    restart: 'Takes effect the next time StorageIQ starts',
     menu: {
       label: 'Show StorageIQ in Explorer’s context menu',
       note: 'Adds “Scan with StorageIQ”',
@@ -393,6 +392,7 @@ export const en = {
     admin: {
       label: 'Always start StorageIQ as administrator',
       note: 'Windows asks at each start',
+      noteOn: 'Explorer commands as admin',
       tip: 'Windows asks for approval each time StorageIQ starts. While it runs as administrator, Explorer menu commands run as administrator too: Delete asks for no permission, and Open runs a program as administrator.',
       lockedNote: 'Set for all users by your administrator',
     },

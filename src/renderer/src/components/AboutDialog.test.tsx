@@ -129,7 +129,7 @@ describe('<AboutDialog />', () => {
     const user = userEvent.setup()
     const { api } = await renderAbout()
     await user.click(screen.getByRole('button', { name: 'GitHub repository' }))
-    await user.click(screen.getByRole('button', { name: 'MIT licence' }))
+    await user.click(screen.getByRole('button', { name: 'MIT license' }))
     expect(api.openLink).toHaveBeenNthCalledWith(1, 'repo')
     expect(api.openLink).toHaveBeenNthCalledWith(2, 'license')
   })

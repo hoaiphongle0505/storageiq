@@ -17,13 +17,13 @@ export interface AppSettings {
 export type SettingKey = keyof AppSettings
 export type SettingChange = { [K in SettingKey]: { key: K; value: AppSettings[K] } }[SettingKey]
 
-export const DEFAULT_SETTINGS: AppSettings = {
+export const DEFAULT_SETTINGS: Readonly<AppSettings> = Object.freeze({
   autoUpdate: true,
   language: 'system',
   theme: 'system',
   density: 'normal',
   tooltips: true,
-}
+})
 
 const SETTING_KEYS = Object.keys(DEFAULT_SETTINGS) as SettingKey[]
 

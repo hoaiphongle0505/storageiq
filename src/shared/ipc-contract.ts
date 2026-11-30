@@ -389,12 +389,13 @@ export interface StorageIQApi {
   markWhatsNewSeen(): Promise<void>
   /** What Windows has for the two Options switches (read from the registry on every call). */
   getOptionsState(): Promise<OptionsState>
-  /** Whether StorageIQ checks for updates by itself (on by default). */
   /** The settings and the Windows UI language as main read them before the window loaded. */
   readonly initialSettings: InitialSettings
+  /** The settings in effect now. */
   getSettings(): Promise<AppSettings>
   /** Saves one setting; resolves with the settings now in effect (the old ones when saving failed). */
   setSetting(change: SettingChange): Promise<AppSettings>
+  /** Whether StorageIQ checks for updates by itself (on by default). */
   getAutoUpdate(): Promise<boolean>
   /** Turns the automatic check on or off; resolves with the value now in effect. */
   setAutoUpdate(enabled: boolean): Promise<boolean>

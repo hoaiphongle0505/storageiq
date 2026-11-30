@@ -459,7 +459,7 @@ describe('<Ribbon /> in Vietnamese', () => {
     }
     expect(screen.getByRole('button', { name: 'Dừng' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^Chọn/ })).toBeInTheDocument()
-    expect(screen.getByRole('toolbar', { name: 'Lệnh trên tab Trang chủ' })).toBeInTheDocument()
+    expect(screen.getByRole('toolbar', { name: 'Lệnh của tab Trang chủ' })).toBeInTheDocument()
   })
 
   it('names the Recycle Bin the way Windows does', () => {
@@ -481,6 +481,7 @@ describe('<Ribbon /> with tooltips off', () => {
       },
     })
     renderWithStores(<Ribbon onAbout={() => undefined} />, api)
+    expect(screen.getAllByRole('button').length).toBeGreaterThan(0)
     for (const tab of screen.getAllByRole('tab')) {
       await user.click(tab)
       for (const button of screen.queryAllByRole('button')) {

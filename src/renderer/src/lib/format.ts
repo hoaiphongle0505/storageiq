@@ -76,16 +76,6 @@ export function formatDate(ms: number): string {
   return ms > 0 ? formats.date.format(new Date(ms)) : ''
 }
 
-export function formatDuration(ms: number): string {
-  if (ms < 100) return 'under 0.1 s'
-  if (ms < 10_000) return `${(ms / 1000).toFixed(1)} s`
-  const totalSeconds = Math.round(ms / 1000)
-  if (totalSeconds < 60) return `${totalSeconds} s`
-  const minutes = Math.floor(totalSeconds / 60)
-  if (minutes < 60) return `${minutes} min ${String(totalSeconds % 60).padStart(2, '0')} s`
-  return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min`
-}
-
 export function percentOf(part: number, total: number): number {
   return total > 0 ? part / total : 0
 }

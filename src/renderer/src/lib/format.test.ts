@@ -5,7 +5,6 @@ import {
   formatBytes,
   formatCount,
   formatDate,
-  formatDuration,
   formatModeValue,
   formatShare,
   formatSize,
@@ -64,18 +63,6 @@ describe('formatDate', () => {
   it('formats a date and leaves unknown dates empty', () => {
     expect(formatDate(new Date(2026, 10, 19, 14, 30).getTime())).toBe('11/19/2026')
     expect(formatDate(0)).toBe('')
-  })
-})
-
-describe('formatDuration', () => {
-  it.each([
-    [40, 'under 0.1 s'],
-    [1500, '1.5 s'],
-    [12_400, '12 s'],
-    [125_000, '2 min 05 s'],
-    [3_780_000, '1 h 03 min'],
-  ])('formats %d ms as %s', (ms, text) => {
-    expect(formatDuration(ms)).toBe(text)
   })
 })
 
