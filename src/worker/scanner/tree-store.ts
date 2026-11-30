@@ -102,7 +102,13 @@ export class TreeStore implements WalkSink<number> {
   private pCategory = new Uint8Array(INITIAL_FILES)
   private readonly fileNames: string[] = []
 
-  constructor(rootPath: string, clusterBytes: number, freeBytes: number | null = null) {
+  constructor(
+    rootPath: string,
+    clusterBytes: number,
+    freeBytes: number | null = null,
+    /** Dates after this (ms) are not rolled up into ancestors; the item still shows its own. */
+    readonly rollupCutoffMs: number = Number.POSITIVE_INFINITY,
+  ) {
     this.rootPath = rootPath
     this.clusterBytes = clusterBytes
     this.freeBytes = freeBytes
@@ -117,9 +123,10 @@ export class TreeStore implements WalkSink<number> {
     this.fNextSibling[index] = this.fFirstChild[parent] ?? NONE
     this.fFirstChild[parent] = index
     this.fChildCount[parent] = (this.fChildCount[parent] ?? 0) + 1
+    const rolls = modifiedMs <= this.rollupCutoffMs
     for (let a = parent; a >= 0; a = this.fParent[a] ?? NONE) {
       this.fFolders[a] = (this.fFolders[a] ?? 0) + 1
-      if ((this.fModified[a] ?? 0) < modifiedMs) this.fModified[a] = modifiedMs
+      if (rolls && (this.fModified[a] ?? 0) < modifiedMs) this.fModified[a] = modifiedMs
     }
     return index
   }
@@ -141,7 +148,10 @@ export class TreeStore implements WalkSink<number> {
     this.fDirectFiles[parent] = (this.fDirectFiles[parent] ?? 0) + 1
     this.fDirectSize[parent] = (this.fDirectSize[parent] ?? 0) + bytes
     this.fDirectAllocated[parent] = (this.fDirectAllocated[parent] ?? 0) + allocated
-    if ((this.fDirectModified[parent] ?? 0) < modifiedMs) this.fDirectModified[parent] = modifiedMs
+    const rolls = modifiedMs <= this.rollupCutoffMs
+    if (rolls && (this.fDirectModified[parent] ?? 0) < modifiedMs) {
+      this.fDirectModified[parent] = modifiedMs
+    }
     const directSlot = parent * CATEGORY_COUNT + category
     this.fDirectCategoryBytes[directSlot] = (this.fDirectCategoryBytes[directSlot] ?? 0) + bytes
     for (let a = parent; a >= 0; a = this.fParent[a] ?? NONE) {
@@ -150,7 +160,7 @@ export class TreeStore implements WalkSink<number> {
       this.fAllocated[a] = (this.fAllocated[a] ?? 0) + allocated
       const slot = a * CATEGORY_COUNT + category
       this.fCategoryBytes[slot] = (this.fCategoryBytes[slot] ?? 0) + bytes
-      if ((this.fModified[a] ?? 0) < modifiedMs) this.fModified[a] = modifiedMs
+      if (rolls && (this.fModified[a] ?? 0) < modifiedMs) this.fModified[a] = modifiedMs
     }
     this.version += 1
   }
@@ -337,8 +347,11 @@ export class TreeStore implements WalkSink<number> {
     this.fModified[index] = this.fOwnModified[index] ?? 0
     for (let a = this.fParent[index] ?? NONE; a >= 0; a = this.fParent[a] ?? NONE) {
       let newest = Math.max(this.fOwnModified[a] ?? 0, this.fDirectModified[a] ?? 0)
-      for (const child of this.childFolders(a))
-        newest = Math.max(newest, this.fModified[child] ?? 0)
+      for (const child of this.childFolders(a)) {
+        const childModified = this.fModified[child] ?? 0
+        // A child above the cut-off has only its own future date: it never dates its parent.
+        if (childModified <= this.rollupCutoffMs) newest = Math.max(newest, childModified)
+      }
       this.fModified[a] = newest
     }
     this.version += 1

@@ -29,6 +29,8 @@ import { WalkerStartupError } from './walker-pool'
 export const SNAPSHOT_INTERVAL_MS = 250
 export const REFRESH_BUSY_MESSAGE = 'A scan is running; refresh it when the scan ends.'
 export const ROOT_REFRESH_MESSAGE = 'The scan root is rescanned with a new scan, not refreshed.'
+/** Files dated more than this past scan start do not date their folders (clock skew, bad stamps). */
+export const FUTURE_TOLERANCE_MS = 24 * 60 * 60 * 1000
 
 export interface ScannerHostDeps {
   lister: DirectoryLister
@@ -341,7 +343,13 @@ export function createScannerHost(deps: ScannerHostDeps): ScannerHost {
       current?.controller.abort() // a new start supersedes the running scan
       refreshController?.abort() // and any refresh still walking the old tree
       // The previous tree is dropped now, so two full trees are never held at once.
-      store = new TreeStore(request.root, request.volume.clusterBytes, request.volume.freeBytes)
+      const scanStartMs = deps.wallClock?.() ?? Date.now()
+      store = new TreeStore(
+        request.root,
+        request.volume.clusterBytes,
+        request.volume.freeBytes,
+        scanStartMs + FUTURE_TOLERANCE_MS,
+      )
       sorter = new ChildSorter(store)
       sideViews = new SideViews(store, deps.wallClock)
       storeScanId = request.scanId

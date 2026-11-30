@@ -466,6 +466,25 @@ describe('createScannerHost', () => {
     })
   })
 
+  it('a file dated far in the future does not date its folders', async () => {
+    const DAY = 86_400_000
+    const t = setup(
+      {},
+      { Photos: dir({ 'a.jpg': file(300, 5_000), 'odd.jpg': file(1, 1_000_000 + 400 * DAY) }) },
+      { wallClock: () => 1_000_000 },
+    )
+    t.host.handle({ type: 'start', scanId: 's1', root: ROOT, volume: VOLUME })
+    await t.host.idle()
+    const root = (await t.query({
+      kind: 'node',
+      scanId: 's1',
+      nodeId: 'd0',
+      sortKey: 'name',
+      sortDir: 'asc',
+    })) as { row: { modifiedMs: number } }
+    expect(root.row.modifiedMs).toBe(5_000)
+  })
+
   it('stops a running refresh when a new scan starts and never touches the new tree', async () => {
     let gateOn = false
     let release: () => void = () => undefined
