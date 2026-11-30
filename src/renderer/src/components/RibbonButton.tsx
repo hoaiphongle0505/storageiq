@@ -1,5 +1,6 @@
 import type { FluentIcon } from '../lib/icons'
 import { useT } from '../lib/use-t'
+import { useTip } from '../lib/use-tip'
 
 /** Large ribbon command: icon above a short label (WCAG 2.5.8: well over 24 × 24 px). */
 export const RIBBON_BUTTON_CLASS =
@@ -47,10 +48,11 @@ export function RibbonButton({
   badge,
 }: RibbonButtonProps) {
   const t = useT()
+  const tip = useTip()
   return (
     <button
       type="button"
-      title={title}
+      title={tip(title)}
       aria-label={badge ? t.ribbon.withUpdate(label) : undefined}
       aria-pressed={pressed}
       aria-disabled={disabled ? 'true' : undefined}

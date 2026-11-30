@@ -10,6 +10,7 @@ import {
 } from 'react'
 import type { FluentIcon } from '../lib/icons'
 import { useFocusgroupFallback } from '../lib/use-focusgroup'
+import { useTip } from '../lib/use-tip'
 
 export interface MenuEntry {
   id: string
@@ -68,6 +69,7 @@ export function MenuButton({
   title,
   children,
 }: MenuButtonProps) {
+  const tip = useTip()
   const [open, setOpen] = useState(false)
   const enterOnOpen = useRef(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -138,7 +140,7 @@ export function MenuButton({
       <button
         ref={triggerRef}
         type="button"
-        title={title}
+        title={tip(title)}
         aria-label={triggerLabel}
         aria-haspopup="menu"
         aria-expanded={open}

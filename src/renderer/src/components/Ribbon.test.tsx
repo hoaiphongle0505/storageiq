@@ -3,6 +3,7 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { ExportResult } from '@shared/ipc-contract'
+import { DEFAULT_SETTINGS } from '@shared/app-settings'
 import { createFakeApi, createVietnameseApi } from '../test/fake-api'
 import { renderWithStores } from '../test/render'
 import { makeDone } from '../test/scan-fixtures'
@@ -467,5 +468,25 @@ describe('<Ribbon /> in Vietnamese', () => {
       'title',
       'Chuyển các mục đã chọn vào Thùng rác (Delete)',
     )
+  })
+})
+
+describe('<Ribbon /> with tooltips off', () => {
+  it('every button on every tab still has an accessible name and no title', async () => {
+    const user = userEvent.setup()
+    const api = createFakeApi({
+      initialSettings: {
+        settings: { ...DEFAULT_SETTINGS, tooltips: false },
+        systemLocale: 'en-US',
+      },
+    })
+    renderWithStores(<Ribbon onAbout={() => undefined} />, api)
+    for (const tab of screen.getAllByRole('tab')) {
+      await user.click(tab)
+      for (const button of screen.queryAllByRole('button')) {
+        expect(button, button.outerHTML).toHaveAccessibleName()
+        expect(button).not.toHaveAttribute('title')
+      }
+    }
   })
 })

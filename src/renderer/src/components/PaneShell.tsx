@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { IconDismiss } from '../lib/icons'
 import { useT } from '../lib/use-t'
+import { useTip } from '../lib/use-tip'
 import { usePaneFolderName } from '../lib/use-pane-folder'
 import { useWorkspace } from '../stores/workspace-store-context'
 import { BUTTON_VARIANT_CLASSES } from './Button'
@@ -27,6 +28,7 @@ export function PaneShell({
   children: ReactNode
 }) {
   const t = useT()
+  const tip = useTip()
   const paneTab = useWorkspace((s) => s.paneTab)
   const setTreemapVisible = useWorkspace((s) => s.setTreemapVisible)
   const folderName = usePaneFolderName()
@@ -51,7 +53,7 @@ export function PaneShell({
           <button
             type="button"
             aria-label={hideLabel ?? t.pane.hide}
-            title={hideLabel ?? t.pane.hide}
+            title={tip(hideLabel ?? t.pane.hide)}
             onClick={() => setTreemapVisible(false)}
             className={`flex size-6 items-center justify-center rounded-control ${BUTTON_VARIANT_CLASSES.quiet} transition-colors duration-[120ms]`}
           >

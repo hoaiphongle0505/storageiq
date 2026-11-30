@@ -29,6 +29,7 @@ import {
 } from '../lib/icons'
 import { useFocusgroupFallback } from '../lib/use-focusgroup'
 import { useT } from '../lib/use-t'
+import { useTip } from '../lib/use-tip'
 import { EXPAND_ALL_LEVELS, type PaneTab } from '../stores/workspace-store'
 import { useWorkspace } from '../stores/workspace-store-context'
 import { MenuButton } from './MenuButton'
@@ -64,6 +65,7 @@ const PANE_BUTTONS: Array<{ tab: Exclude<PaneTab, 'search'>; icon: FluentIcon }>
 /** The window's command ribbon: tabs File, Home, Scan, View, Options and Help over a toolbar of groups. */
 export function Ribbon({ onAbout }: { onAbout(): void }) {
   const t = useT()
+  const tip = useTip()
   const unitLabel = (value: SizeUnit) =>
     value === 'auto' ? t.ribbon.units.auto : value.toUpperCase()
   const [tab, setTab] = useState<RibbonTab>('home')
@@ -183,7 +185,9 @@ export function Ribbon({ onAbout }: { onAbout(): void }) {
             key={value}
             type="button"
             aria-pressed={unit === value}
-            title={value === 'auto' ? t.ribbon.units.autoTip : t.ribbon.units.tip(unitLabel(value))}
+            title={tip(
+              value === 'auto' ? t.ribbon.units.autoTip : t.ribbon.units.tip(unitLabel(value)),
+            )}
             onClick={() => setUnit(value)}
             className={RIBBON_SMALL_CLASS}
           >
@@ -348,7 +352,7 @@ export function Ribbon({ onAbout }: { onAbout(): void }) {
               label={t.pane.tabs[entry.tab]}
               icon={entry.icon}
               pressed={treemapVisible && paneTab === entry.tab}
-              title={t.ribbon.paneTips[entry.tab]}
+              title={tip(t.ribbon.paneTips[entry.tab])}
               onClick={() => togglePane(entry.tab)}
             />
           ))}

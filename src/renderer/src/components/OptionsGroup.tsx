@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import type { OptionsState } from '@shared/ipc-contract'
+import { useTip } from '../lib/use-tip'
 import { useWorkspace } from '../stores/workspace-store-context'
 import { Group } from './RibbonGroup'
 
@@ -35,6 +36,7 @@ const NOTE_CLASS = 'pl-6 text-xs leading-4 text-ink-muted'
  * the checkbox points to with aria-describedby, not only a tooltip.
  */
 export function OptionsGroup() {
+  const tip = useTip()
   const loadOptionsState = useWorkspace((s) => s.loadOptionsState)
   const changeExplorerMenu = useWorkspace((s) => s.changeExplorerMenu)
   const changeRunAsAdmin = useWorkspace((s) => s.changeRunAsAdmin)
@@ -108,7 +110,7 @@ export function OptionsGroup() {
   return (
     <Group label="Application">
       <div className="grid w-[40rem] grid-cols-2 gap-x-4 gap-y-0.5 p-1">
-        <label title={MENU_TITLE} className={LABEL_CLASS}>
+        <label title={tip(MENU_TITLE)} className={LABEL_CLASS}>
           <input
             type="checkbox"
             className={CHECKBOX_CLASS}
@@ -119,7 +121,7 @@ export function OptionsGroup() {
           />
           {MENU_LABEL}
         </label>
-        <label title={locked ? ADMIN_LOCKED_NOTE : ADMIN_TITLE} className={LABEL_CLASS}>
+        <label title={tip(locked ? ADMIN_LOCKED_NOTE : ADMIN_TITLE)} className={LABEL_CLASS}>
           <input
             type="checkbox"
             className={CHECKBOX_CLASS}
@@ -148,7 +150,7 @@ export function OptionsGroup() {
           </>
         )}
         <div className="col-span-2">
-          <label title={AUTO_TITLE} className={LABEL_CLASS}>
+          <label title={tip(AUTO_TITLE)} className={LABEL_CLASS}>
             <input
               type="checkbox"
               className={CHECKBOX_CLASS}

@@ -7,6 +7,7 @@ import { IconRowFile } from '../lib/icons'
 import { totalSize, typeIconKey, typeIconKeys } from '../lib/side-view-model'
 import { useSideView } from '../lib/use-side-view'
 import { useT } from '../lib/use-t'
+import { useTip } from '../lib/use-tip'
 import { useWorkspace } from '../stores/workspace-store-context'
 import { ChartLayout, ChartToggle } from './ChartParts'
 import { CopyCsvButton } from './CopyCsvButton'
@@ -56,6 +57,7 @@ function TypeIcon({ image }: { image: IconImage | undefined }) {
  */
 export function TypesView({ height }: { height: number }) {
   const t = useT()
+  const tip = useTip()
   const columns = [
     { label: t.types.columns.extension },
     { label: t.types.columns.category },
@@ -127,10 +129,13 @@ export function TypesView({ height }: { height: number }) {
                       {row.category === null ? '' : t.categories[row.category]}
                     </span>
                   </td>
-                  <td className="px-3 text-right" title={t.fmt.bytes(formatCount(row.size))}>
+                  <td className="px-3 text-right" title={tip(t.fmt.bytes(formatCount(row.size)))}>
                     {formatSize(row.size, unit)}
                   </td>
-                  <td className="px-3 text-right" title={t.fmt.bytes(formatCount(row.allocated))}>
+                  <td
+                    className="px-3 text-right"
+                    title={tip(t.fmt.bytes(formatCount(row.allocated)))}
+                  >
                     {formatSize(row.allocated, unit)}
                   </td>
                   <td className="px-3 text-right">{formatCount(row.files)}</td>

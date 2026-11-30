@@ -1,4 +1,5 @@
 import { useT } from '../lib/use-t'
+import { useTip } from '../lib/use-tip'
 import { useWorkspace } from '../stores/workspace-store-context'
 import { BUTTON_VARIANT_CLASSES } from './Button'
 
@@ -9,12 +10,13 @@ import { BUTTON_VARIANT_CLASSES } from './Button'
  */
 export function CopyCsvButton({ build, rows }: { build(): string; rows: number }) {
   const t = useT()
+  const tip = useTip()
   const copyCsv = useWorkspace((s) => s.copyCsv)
   const empty = rows === 0
   return (
     <button
       type="button"
-      title={t.side.copyCsv.tip}
+      title={tip(t.side.copyCsv.tip)}
       aria-disabled={empty ? 'true' : undefined}
       onClick={() => {
         if (!empty) void copyCsv(build(), rows)

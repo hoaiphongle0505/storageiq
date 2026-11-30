@@ -25,6 +25,7 @@ import {
 import { topFilesCsv } from '../lib/csv'
 import { activeMessages, formatCount, formatDate, formatSize, middleTruncate } from '../lib/format'
 import { useT } from '../lib/use-t'
+import { useTip } from '../lib/use-tip'
 import { extendBy, rangeTo, selectAll, type Selection, single, toggle } from '../lib/selection'
 import { useWorkspace } from '../stores/workspace-store-context'
 import { CopyCsvButton } from './CopyCsvButton'
@@ -90,6 +91,7 @@ type Status = 'idle' | 'ready' | 'gone' | 'error'
  */
 export function SearchView({ height }: { height: number }) {
   const t = useT()
+  const tip = useTip()
   const scanId = useWorkspace((s) => s.scanId)
   const treemapRootId = useWorkspace((s) => s.treemapRootId)
   const revision = useWorkspace((s) => s.revision)
@@ -291,18 +293,18 @@ export function SearchView({ height }: { height: number }) {
                       row={{ id: row.id, kind: row.isFolder ? 'folder' : 'file', name: row.name }}
                       root={false}
                     />
-                    <span className="min-w-0 truncate" title={row.name}>
+                    <span className="min-w-0 truncate" title={tip(row.name)}>
                       {row.name}
                     </span>
                   </span>
                 </td>
-                <td className="truncate px-3 text-ink-muted" title={row.folder}>
+                <td className="truncate px-3 text-ink-muted" title={tip(row.folder)}>
                   {middleTruncate(row.folder, FOLDER_CHARS)}
                 </td>
                 <td
                   className="px-3 text-right"
                   data-bytes={bytes}
-                  title={t.fmt.bytes(formatCount(bytes))}
+                  title={tip(t.fmt.bytes(formatCount(bytes)))}
                 >
                   {formatSize(bytes, unit)}
                 </td>

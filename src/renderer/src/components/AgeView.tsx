@@ -3,6 +3,7 @@ import { formatCount, formatSize, percentOf } from '../lib/format'
 import { totalSize } from '../lib/side-view-model'
 import { useSideView } from '../lib/use-side-view'
 import { useT } from '../lib/use-t'
+import { useTip } from '../lib/use-tip'
 import { useWorkspace } from '../stores/workspace-store-context'
 import { AgeChart } from './AgeChart'
 import { ChartLayout, ChartToggle } from './ChartParts'
@@ -24,6 +25,7 @@ import {
  */
 export function AgeView({ height }: { height: number }) {
   const t = useT()
+  const tip = useTip()
   const columns = [
     { label: t.age.columns.age },
     { label: t.age.columns.size, numeric: true },
@@ -59,10 +61,13 @@ export function AgeView({ height }: { height: number }) {
                 <th scope="row" className={`${SIDE_ROW_CLASS} px-3 text-left font-normal`}>
                   {t.age.buckets[row.id]}
                 </th>
-                <td className="px-3 text-right" title={t.fmt.bytes(formatCount(row.size))}>
+                <td className="px-3 text-right" title={tip(t.fmt.bytes(formatCount(row.size)))}>
                   {formatSize(row.size, unit)}
                 </td>
-                <td className="px-3 text-right" title={t.fmt.bytes(formatCount(row.allocated))}>
+                <td
+                  className="px-3 text-right"
+                  title={tip(t.fmt.bytes(formatCount(row.allocated)))}
+                >
                   {formatSize(row.allocated, unit)}
                 </td>
                 <td className="px-3 text-right">{formatCount(row.files)}</td>

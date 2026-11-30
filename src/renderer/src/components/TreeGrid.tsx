@@ -36,6 +36,7 @@ import { type ColumnId, effectiveSort } from '../stores/workspace-store'
 import { useWorkspace } from '../stores/workspace-store-context'
 import { useRowHeight, rowHeight } from '../lib/row-height'
 import { useT } from '../lib/use-t'
+import { useTip } from '../lib/use-tip'
 import { FileIcon } from './FileIcon'
 
 /** Must equal `--size-tree-row` in design/tokens.json. */
@@ -99,6 +100,7 @@ function GridRow({
   onContextMenu,
 }: RowProps) {
   const t = useT()
+  const tip = useTip()
   const share = shareOfParent(row, parent, mode)
   const bold = share >= BOLD_SHARE
   const hasChildren = row.childCount > 0
@@ -160,7 +162,7 @@ function GridRow({
             style={{ width: `${Math.min(1, share) * 100}%` }}
           />
           <span className="relative shrink-0">{formatModeValue(row, mode, unit, share)}</span>
-          <span className="relative min-w-0 truncate" title={rowName(row)}>
+          <span className="relative min-w-0 truncate" title={tip(rowName(row))}>
             {rowName(row)}
           </span>
         </span>
@@ -169,7 +171,7 @@ function GridRow({
         role="gridcell"
         className="pr-3 text-right"
         data-bytes={row.size}
-        title={t.fmt.bytes(formatCount(row.size))}
+        title={tip(t.fmt.bytes(formatCount(row.size)))}
       >
         {formatSize(row.size, unit)}
       </div>
@@ -177,7 +179,7 @@ function GridRow({
         role="gridcell"
         className="pr-3 text-right"
         data-bytes={row.allocated}
-        title={t.fmt.bytes(formatCount(row.allocated))}
+        title={tip(t.fmt.bytes(formatCount(row.allocated)))}
       >
         {formatSize(row.allocated, unit)}
       </div>
