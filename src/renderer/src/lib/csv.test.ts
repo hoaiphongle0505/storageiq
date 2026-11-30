@@ -50,7 +50,9 @@ describe('the list CSVs in Vietnamese', () => {
   it('Top files header follows the language', () => {
     setFormatLanguage('vi')
     expect(
-      topFilesCsv([]).startsWith('Tên,Thư mục,Kích thước (byte),Đã cấp phát (byte),Sửa đổi (UTC)'),
+      topFilesCsv([]).startsWith(
+        'Tên,Thư mục,Kích thước (byte),Đã cấp phát (byte),Ngày sửa đổi (UTC)',
+      ),
     ).toBe(true)
   })
 })

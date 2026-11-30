@@ -222,7 +222,7 @@ describe('<UpdateBanner />', () => {
   it('speaks Vietnamese', () => {
     const { api } = renderWithStores(<UpdateBanner />, createVietnameseApi())
     act(() => api.emitUpdateState(available))
-    expect(screen.getByRole('status')).toHaveTextContent('StorageIQ 0.2.0 có bản cập nhật.')
+    expect(screen.getByRole('status')).toHaveTextContent('Đã có StorageIQ 0.2.0.')
     for (const name of ['Cập nhật', 'Để sau']) {
       expect(screen.getByRole('button', { name })).toBeInTheDocument()
     }

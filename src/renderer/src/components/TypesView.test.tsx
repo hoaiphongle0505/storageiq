@@ -133,7 +133,7 @@ describe('<TypesView />', () => {
 
 it('shows the headers, the table name and the category in Vietnamese', async () => {
   await renderView(createVietnameseApi())
-  for (const name of ['Phần mở rộng', 'Loại', 'Kích thước']) {
+  for (const name of ['Phần mở rộng', 'Nhóm', 'Kích thước']) {
     expect(await screen.findByRole('columnheader', { name })).toBeInTheDocument()
   }
   expect(screen.getByRole('table', { name: 'Các loại tệp trong thư mục này' })).toBeInTheDocument()

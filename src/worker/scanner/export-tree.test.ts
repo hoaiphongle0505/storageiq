@@ -208,7 +208,7 @@ describe('export in Vietnamese', () => {
     const file = path.join(dir, 'vi.xlsx')
     await exportTree(store, views, 'd0', 'xlsx', file, undefined, 'vi')
     expect(unzip(readFileSync(file)).get('xl/workbook.xml')).toMatch(
-      /name="Cây".*name="Tệp lớn nhất".*name="Loại tệp".*name="Độ tuổi"/,
+      /name="Cây thư mục".*name="Tệp lớn nhất".*name="Loại tệp".*name="Độ tuổi"/,
     )
   })
 })
