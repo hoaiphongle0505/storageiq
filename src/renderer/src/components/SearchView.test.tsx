@@ -67,6 +67,14 @@ describe('<SearchView />', () => {
     expect(screen.getByRole('status')).toHaveTextContent('2 matches')
   })
 
+  it('sizes result rows from the density token, which compact and touch override', async () => {
+    await renderView()
+    type('mov')
+    expect(await screen.findByRole('row', { name: /movie\.mp4/ })).toHaveClass(
+      'h-(--size-tree-row)',
+    )
+  })
+
   it('a filter alone starts a search', async () => {
     const { api } = await renderView()
     fireEvent.change(screen.getByRole('combobox', { name: 'Min size' }), {

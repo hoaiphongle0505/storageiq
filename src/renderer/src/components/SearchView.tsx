@@ -30,7 +30,13 @@ import { useWorkspace } from '../stores/workspace-store-context'
 import { CopyCsvButton } from './CopyCsvButton'
 import { FileIcon } from './FileIcon'
 import { PaneShell } from './PaneShell'
-import { PaneMessage, ScanningNote, SideViewError, SideViewTable } from './SideViewParts'
+import {
+  PaneMessage,
+  ScanningNote,
+  SIDE_ROW_CLASS,
+  SideViewError,
+  SideViewTable,
+} from './SideViewParts'
 
 /** Quiet time after the last edit before the search runs. */
 export const SEARCH_DEBOUNCE_MS = 300
@@ -273,7 +279,7 @@ export function SearchView({ height }: { height: number }) {
                   if (!event.shiftKey && !event.ctrlKey && !event.metaKey) void reveal(row.id)
                 }}
                 onContextMenu={(event) => onRowContextMenu(row.id, event)}
-                className={`h-[30px] cursor-default select-none ${
+                className={`${SIDE_ROW_CLASS} cursor-default select-none ${
                   selected
                     ? 'bg-selection shadow-[inset_2px_0_0_var(--accent)]'
                     : 'hover:bg-row-hover'
