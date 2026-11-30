@@ -34,6 +34,7 @@ import { EXPAND_ALL_LEVELS, type PaneTab } from '../stores/workspace-store'
 import { useWorkspace } from '../stores/workspace-store-context'
 import { MenuButton } from './MenuButton'
 import { OptionsGroup } from './OptionsGroup'
+import { ViewGroup } from './ViewGroup'
 import {
   NotificationDot,
   RIBBON_BUTTON_CLASS,
@@ -359,7 +360,12 @@ export function Ribbon({ onAbout }: { onAbout(): void }) {
         </Group>
       </>
     ),
-    options: <OptionsGroup />,
+    options: (
+      <>
+        <ViewGroup />
+        <OptionsGroup />
+      </>
+    ),
     help: helpPanel,
   }
 

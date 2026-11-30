@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import type { FluentIcon } from '../lib/icons'
+import { IconCheck, type FluentIcon } from '../lib/icons'
 import { useFocusgroupFallback } from '../lib/use-focusgroup'
 import { useTip } from '../lib/use-tip'
 
@@ -19,6 +19,8 @@ export interface MenuEntry {
   /** Extra text at the end of the item, for example a drive letter. */
   hint?: string
   disabled?: boolean
+  /** When defined the entry is a radio item: aria-checked, and a check mark when true. */
+  checked?: boolean
   onSelect(): void
 }
 
@@ -86,7 +88,9 @@ export function MenuButton({
 
   const focusFirstItem = useCallback(() => {
     listRef.current
-      ?.querySelector<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])')
+      ?.querySelector<HTMLElement>(
+        '[role="menuitem"]:not([aria-disabled="true"]), [role="menuitemradio"]:not([aria-disabled="true"])',
+      )
       ?.focus()
   }, [])
 
@@ -232,14 +236,21 @@ function MenuGroup({
               <button
                 key={entry.id}
                 type="button"
-                role="menuitem"
+                role={entry.checked === undefined ? 'menuitem' : 'menuitemradio'}
+                aria-checked={entry.checked}
                 aria-disabled={entry.disabled ? 'true' : undefined}
                 onClick={() => {
                   if (!entry.disabled) onChoose(entry)
                 }}
                 className="flex min-h-8 touch:min-h-10 w-full items-center gap-2 rounded-control px-2.5 text-left text-[13px] leading-[18px] text-ink transition-colors duration-[120ms] hover:bg-row-hover focus-visible:bg-row-hover focus-visible:outline-offset-[-2px] aria-disabled:text-ink-subtle aria-disabled:hover:bg-transparent"
               >
-                {Icon ? (
+                {entry.checked === true ? (
+                  <IconCheck
+                    aria-hidden="true"
+                    focusable={false}
+                    className="shrink-0 text-accent"
+                  />
+                ) : Icon ? (
                   <Icon aria-hidden="true" focusable={false} className="shrink-0 text-ink-muted" />
                 ) : (
                   <span aria-hidden="true" className="size-5 shrink-0" />

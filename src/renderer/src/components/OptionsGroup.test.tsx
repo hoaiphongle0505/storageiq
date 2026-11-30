@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { OptionsChangeResult, OptionsState } from '@shared/ipc-contract'
-import { createFakeApi } from '../test/fake-api'
+import { createFakeApi, createVietnameseApi } from '../test/fake-api'
 import { renderWithStores } from '../test/render'
 import { OptionsGroup } from './OptionsGroup'
 
@@ -26,6 +26,7 @@ function renderOptions(state: OptionsState = OFF, overrides = {}) {
 
 const menuBox = () => screen.getByRole('checkbox', { name: MENU })
 const adminBox = () => screen.getByRole('checkbox', { name: ADMIN })
+const columnOf = (box: HTMLElement) => box.closest('label')!.parentElement as HTMLElement
 
 describe('<OptionsGroup />', () => {
   it('renders the Application group with three checkboxes', async () => {
@@ -37,11 +38,12 @@ describe('<OptionsGroup />', () => {
 
   it('both are disabled with “Available in the installed app” when unavailable', async () => {
     renderOptions(UNAVAILABLE)
-    const caption = await screen.findByText('Available in the installed app')
+    const captions = await screen.findAllByText('Available in the installed app')
+    expect(captions).toHaveLength(2)
     expect(menuBox()).toBeDisabled()
     expect(adminBox()).toBeDisabled()
-    expect(menuBox().getAttribute('aria-describedby')).toContain(caption.id)
-    expect(adminBox().getAttribute('aria-describedby')).toContain(caption.id)
+    expect(menuBox().getAttribute('aria-describedby')).toContain((captions[0] as HTMLElement).id)
+    expect(adminBox().getAttribute('aria-describedby')).toContain((captions[1] as HTMLElement).id)
   })
 
   it('reflects the system state (checked and unchecked)', async () => {
@@ -55,17 +57,21 @@ describe('<OptionsGroup />', () => {
     await waitFor(() => expect(menuBox()).toBeEnabled())
     const menuNote = screen.getByText('Adds “Scan with StorageIQ” to right-click menus')
     const adminNote = screen.getByText(
-      /^Windows asks for approval each time StorageIQ starts\. While it runs as administrator, Explorer menu commands run as administrator too/,
+      'Windows asks for approval at each start. Explorer menu commands then run as administrator too.',
     )
-    expect(adminNote.textContent).toContain('Delete asks for no permission')
-    expect(adminNote.textContent).toContain('Open runs a program as administrator')
+    expect(adminBox().closest('label')).toHaveAttribute(
+      'title',
+      expect.stringContaining('Delete asks for no permission'),
+    )
     expect(menuBox().getAttribute('aria-describedby')).toContain(menuNote.id)
     expect(adminBox().getAttribute('aria-describedby')).toContain(adminNote.id)
   })
 
   it('shows a visible note and disabled boxes when the registry cannot be read', async () => {
     renderOptions({ ...UNAVAILABLE, readFailed: true })
-    const note = await screen.findByText('Could not read this setting')
+    const notes = await screen.findAllByText('Could not read this setting')
+    expect(notes).toHaveLength(2)
+    const note = notes[0] as HTMLElement
     expect(menuBox()).toBeDisabled()
     expect(adminBox()).toBeDisabled()
     expect(menuBox()).not.toBeChecked()
@@ -75,7 +81,7 @@ describe('<OptionsGroup />', () => {
 
   it('shows the same note when the state call itself rejects', async () => {
     renderOptions(OFF, { getOptionsState: vi.fn().mockRejectedValue(new Error('ipc')) })
-    expect(await screen.findByText('Could not read this setting')).toBeVisible()
+    expect((await screen.findAllByText('Could not read this setting'))[0]).toBeVisible()
     expect(menuBox()).toBeDisabled()
   })
 
@@ -114,7 +120,8 @@ describe('<OptionsGroup />', () => {
     renderOptions(OFF, { setExplorerMenu })
     await waitFor(() => expect(menuBox()).toBeEnabled())
     await user.click(menuBox())
-    expect(await screen.findByRole('status')).toHaveTextContent(CALM)
+    expect(await within(columnOf(menuBox())).findByRole('status')).toHaveTextContent(CALM)
+    expect(screen.getAllByRole('status')).toHaveLength(1)
     expect(menuBox()).not.toBeChecked()
     expect(screen.queryByText('Takes effect the next time StorageIQ starts')).toBeNull()
   })
@@ -124,7 +131,7 @@ describe('<OptionsGroup />', () => {
     renderOptions(OFF, { setRunAsAdmin: vi.fn().mockRejectedValue(new Error('ipc')) })
     await waitFor(() => expect(adminBox()).toBeEnabled())
     await user.click(adminBox())
-    expect(await screen.findByRole('status')).toHaveTextContent(CALM)
+    expect(await within(columnOf(adminBox())).findByRole('status')).toHaveTextContent(CALM)
     expect(adminBox()).not.toBeChecked()
   })
 
@@ -184,7 +191,7 @@ describe('<OptionsGroup /> automatic update checks', () => {
 
   it('is enabled even when the Windows switches are unavailable (unpackaged)', async () => {
     renderOptions(UNAVAILABLE)
-    await screen.findByText('Available in the installed app')
+    await screen.findAllByText('Available in the installed app')
     await waitFor(() => expect(autoBox()).toBeEnabled())
     expect(menuBox()).toBeDisabled()
   })
@@ -208,7 +215,42 @@ describe('<OptionsGroup /> automatic update checks', () => {
     renderOptions(OFF, { setAutoUpdate: vi.fn().mockRejectedValue(new Error('no')) })
     await waitFor(() => expect(autoBox()).toBeEnabled())
     await user.click(autoBox())
-    expect(await screen.findByText(/Your settings are unchanged/)).toBeInTheDocument()
+    expect(await within(columnOf(autoBox())).findByRole('status')).toHaveTextContent(
+      'StorageIQ could not save that setting. Your settings are unchanged.',
+    )
     expect(autoBox()).toBeChecked()
+  })
+
+  it('keeps the old value and says so when main returns a different value', async () => {
+    const user = userEvent.setup()
+    renderOptions(OFF, { setAutoUpdate: vi.fn(async () => true) })
+    await waitFor(() => expect(autoBox()).toBeEnabled())
+    await user.click(autoBox())
+    expect(await within(columnOf(autoBox())).findByRole('status')).toBeInTheDocument()
+    expect(autoBox()).toBeChecked()
+  })
+})
+
+describe('<OptionsGroup /> layout and language', () => {
+  it('puts the three checkboxes in three sibling columns of one grid', async () => {
+    renderOptions()
+    await waitFor(() => expect(menuBox()).toBeEnabled())
+    const boxes = screen.getAllByRole('checkbox')
+    const columns = boxes.map(columnOf)
+    const grid = (columns[0] as HTMLElement).parentElement as HTMLElement
+    expect(grid).toHaveClass('grid-cols-3')
+    expect(columns.every((column) => column.parentElement === grid)).toBe(true)
+    expect(grid.children).toHaveLength(3)
+    for (const column of columns) {
+      expect(column.querySelectorAll('label')).toHaveLength(1)
+      expect(column.querySelectorAll('p')).toHaveLength(1)
+    }
+  })
+
+  it('is in Vietnamese when the language is Vietnamese', async () => {
+    renderWithStores(<OptionsGroup />, createVietnameseApi())
+    expect(screen.getAllByRole('checkbox')[0]).toHaveAccessibleName(
+      'Hiện StorageIQ trong menu chuột phải của Explorer',
+    )
   })
 })
