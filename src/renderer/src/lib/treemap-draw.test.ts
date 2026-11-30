@@ -101,6 +101,13 @@ describe('fillFor and rectLabel', () => {
     setFormatLanguage('en')
   })
 
+  it('labels free space in Vietnamese', () => {
+    setFormatLanguage('vi')
+    const label = rectLabel(rect({ kind: 'free', id: null, name: 'Free space' }), 'files', 'auto')
+    setFormatLanguage('en')
+    expect(label.startsWith('Dung lượng trống (')).toBe(true)
+  })
+
   it('labels with the name and the Mode value', () => {
     expect(rectLabel(rect({}), 'size', 'auto')).toBe('Videos (2.0 GB)')
     expect(rectLabel(rect({ kind: 'files', name: '', files: 7 }), 'allocated', 'gb')).toBe(

@@ -514,7 +514,7 @@ describe('<TreeGrid /> Delete key repeat', () => {
   it('shows the column headers and the empty text in Vietnamese', () => {
     renderWithStores(<TreeGrid />, createVietnameseApi())
     expect(
-      screen.getByText('Chọn ổ đĩa hoặc thư mục từ mục Chọn để xem cái gì đang chiếm dung lượng.'),
+      screen.getByText('Chọn ổ đĩa hoặc thư mục từ mục Chọn để xem thứ gì đang chiếm dung lượng.'),
     ).toBeInTheDocument()
     expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
       'Tên',

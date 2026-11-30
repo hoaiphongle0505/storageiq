@@ -128,6 +128,14 @@ describe('<TreemapPane />', () => {
     )
   })
 
+  it('repaints the labels when the language changes', async () => {
+    const { workspace } = await renderPane()
+    await waitFor(() => expect(fakeContext.fillText).toHaveBeenCalled())
+    fakeContext.fillText.mockClear()
+    await act(() => workspace.getState().changeSetting({ key: 'language', value: 'vi' }))
+    await waitFor(() => expect(fakeContext.fillText).toHaveBeenCalled())
+  })
+
   it('never draws the previous layout with the new Mode’s labels', async () => {
     const { api, workspace } = await renderPane()
     await waitFor(() => expect(fakeContext.fillText).toHaveBeenCalled())

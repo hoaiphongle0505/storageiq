@@ -102,7 +102,7 @@ describe('<TreemapLegend />', () => {
     renderWithStores(<TreemapLegend layout={data} />, createVietnameseApi())
     expect(screen.getByRole('list', { name: 'Các loại tệp trong thư mục này' })).toBeInTheDocument()
     expect(screen.getByText('Dung lượng trống')).toBeInTheDocument()
-    expect(screen.getByText('Thư mục hỗn hợp')).toBeInTheDocument()
+    expect(screen.getByText('Thư mục nhiều loại tệp')).toBeInTheDocument()
     expect(screen.getByText('Hình ảnh')).toBeInTheDocument()
   })
 })

@@ -158,7 +158,7 @@ export const vi: Messages = {
       percent: '% của thư mục cha',
       modified: 'Sửa đổi lần cuối',
     },
-    empty: 'Chọn ổ đĩa hoặc thư mục từ mục Chọn để xem cái gì đang chiếm dung lượng.',
+    empty: 'Chọn ổ đĩa hoặc thư mục từ mục Chọn để xem thứ gì đang chiếm dung lượng.',
     singleItem: 'Hãy chọn một mục trước.',
   },
   treemap: {
@@ -168,7 +168,7 @@ export const vi: Messages = {
     failed: 'Không vẽ được sơ đồ cây. Hãy chọn thư mục khác hoặc quét lại.',
     legendLabel: 'Các loại tệp trong thư mục này',
     free: 'Dung lượng trống',
-    mixed: 'Thư mục hỗn hợp',
+    mixed: 'Thư mục nhiều loại tệp',
   },
   categories: {
     video: 'Video',
