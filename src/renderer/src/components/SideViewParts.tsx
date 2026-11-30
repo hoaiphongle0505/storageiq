@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
+import { en } from '@shared/i18n/en'
 import { formatShare } from '../lib/format'
+import { useT } from '../lib/use-t'
 import { useWorkspace } from '../stores/workspace-store-context'
 import { Button } from './Button'
 
@@ -26,12 +28,11 @@ export function ShareBar({ share }: { share: number }) {
 
 /** A line above the list while the scan is still running: the rows are what was found so far. */
 export function ScanningNote() {
+  const t = useT()
   const scanning = useWorkspace((s) => s.phase === 'scanning')
   if (!scanning) return null
   return (
-    <p className="shrink-0 px-3 pb-1 text-xs leading-4 text-ink-muted">
-      Scanning… These are the results so far.
-    </p>
+    <p className="shrink-0 px-3 pb-1 text-xs leading-4 text-ink-muted">{t.side.scanningNote}</p>
   )
 }
 
@@ -40,15 +41,16 @@ export function PaneMessage({ children }: { children: ReactNode }) {
   return <p className="px-4 py-3 text-ink-muted">{children}</p>
 }
 
-export const LOAD_ERROR_TEXT = 'Couldn’t load this view.'
+export const LOAD_ERROR_TEXT = en.side.loadError
 
 /** The view could not be loaded (the scanner did not answer): say so and offer to ask again. */
 export function SideViewError({ onRetry }: { onRetry(): void }) {
+  const t = useT()
   return (
     <div className="flex items-center gap-3 px-4 py-3 text-ink-muted">
-      <p>{LOAD_ERROR_TEXT}</p>
+      <p>{t.side.loadError}</p>
       <Button variant="secondary" onClick={onRetry}>
-        Try again
+        {t.side.tryAgain}
       </Button>
     </div>
   )

@@ -7,7 +7,8 @@ import {
   useRef,
   useState,
 } from 'react'
-import { CATEGORY_LABELS } from '@shared/file-category'
+import { en } from '@shared/i18n/en'
+import type { Messages } from '@shared/i18n'
 import {
   hasSearchCriteria,
   MAX_SEARCH_TEXT,
@@ -22,49 +23,44 @@ import {
   type SearchResult,
 } from '@shared/tree-types'
 import { topFilesCsv } from '../lib/csv'
-import { formatCount, formatDate, formatSize, middleTruncate } from '../lib/format'
+import { activeMessages, formatCount, formatDate, formatSize, middleTruncate } from '../lib/format'
+import { useT } from '../lib/use-t'
 import { extendBy, rangeTo, selectAll, type Selection, single, toggle } from '../lib/selection'
 import { GONE_MESSAGE } from '../stores/workspace-store'
 import { useWorkspace } from '../stores/workspace-store-context'
 import { CopyCsvButton } from './CopyCsvButton'
 import { FileIcon } from './FileIcon'
 import { PaneShell } from './PaneShell'
-import { SINGLE_ITEM_MESSAGE } from './TreeGrid'
 import { PaneMessage, ScanningNote, SideViewError, SideViewTable } from './SideViewParts'
 
 /** Quiet time after the last edit before the search runs. */
 export const SEARCH_DEBOUNCE_MS = 300
-export const NO_CRITERIA_TEXT = 'Type a name or choose a filter to search this folder.'
-export const NO_MATCHES_TEXT = 'Nothing matches.'
+export const NO_CRITERIA_TEXT = en.search.noCriteria
+export const NO_MATCHES_TEXT = en.search.noMatches
 const FOLDER_CHARS = 48
 const NO_SELECTION: Selection = { ids: new Set(), activeId: null, anchorId: null }
 
+// Sizes are units, the same in every language; 0 (any) is the catalogue's.
 const MIN_BYTES_LABELS: Record<number, string> = {
-  0: 'Any',
   1048576: '1 MB',
   10485760: '10 MB',
   104857600: '100 MB',
   1073741824: '1 GB',
 }
-const OLDER_LABELS: Record<number, string> = {
-  0: 'Any',
-  30: 'Older than 30 days',
-  91: 'Older than 3 months',
-  182: 'Older than 6 months',
-  365: 'Older than 1 year',
-  730: 'Older than 2 years',
-  1826: 'Older than 5 years',
-}
-const SHOW_LABELS = { all: 'Files and folders', files: 'Files only', folders: 'Folders only' }
 
 export function searchRowDomId(id: NodeId): string {
   return `search-row-${id}`
 }
 
 /** "1,234 matches" or, when the list is capped, "Showing 1,000 of 12,345 matches". */
-export function searchStatusText(total: number, shown: number): string {
-  if (total > shown) return `Showing ${formatCount(shown)} of ${formatCount(total)} matches`
-  return `${formatCount(total)} ${total === 1 ? 'match' : 'matches'}`
+export function searchStatusText(
+  total: number,
+  shown: number,
+  t: Messages = activeMessages(),
+): string {
+  return total > shown
+    ? t.search.showing(formatCount(shown), formatCount(total))
+    : t.search.matches(formatCount(total), total)
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
@@ -88,6 +84,7 @@ type Status = 'idle' | 'ready' | 'gone' | 'error'
  * are the scanner's top 1,000; selection, Delete and the Explorer menu work as in the folder tree.
  */
 export function SearchView({ height }: { height: number }) {
+  const t = useT()
   const scanId = useWorkspace((s) => s.scanId)
   const treemapRootId = useWorkspace((s) => s.treemapRootId)
   const revision = useWorkspace((s) => s.revision)
@@ -210,7 +207,7 @@ export function SearchView({ height }: { height: number }) {
       if (several && selection.activeId !== null) setSelection(single(selection.activeId))
       else handled = false
     } else if (key === 'Enter' && selection.activeId !== null) {
-      if (several) announce(SINGLE_ITEM_MESSAGE)
+      if (several) announce(t.tree.singleItem)
       else void openInExplorer(selection.activeId)
     } else if ((key === 'F10' && event.shiftKey) || key === 'ContextMenu') {
       openMenuForActive()
@@ -244,7 +241,7 @@ export function SearchView({ height }: { height: number }) {
     void showContextMenu(sent, event.clientX, event.clientY, event.shiftKey)
   }
 
-  const sizeLabel = mode === 'allocated' ? 'Allocated' : 'Size'
+  const sizeLabel = mode === 'allocated' ? t.top.columns.allocated : t.top.columns.size
 
   let body
   if (status === 'idle') body = <PaneMessage>{NO_CRITERIA_TEXT}</PaneMessage>
@@ -255,12 +252,12 @@ export function SearchView({ height }: { height: number }) {
     body = (
       <div className="flex min-h-0 flex-1 flex-col" onKeyDown={onKeyDown}>
         <SideViewTable
-          label="Search results"
+          label={t.search.results}
           columns={[
-            { label: 'Name' },
-            { label: 'Folder' },
+            { label: t.search.columns.name },
+            { label: t.search.columns.folder },
             { label: sizeLabel, numeric: true },
-            { label: 'Modified' },
+            { label: t.search.columns.modified },
           ]}
         >
           {rows.map((row) => {
@@ -300,7 +297,7 @@ export function SearchView({ height }: { height: number }) {
                 <td
                   className="px-3 text-right"
                   data-bytes={bytes}
-                  title={`${formatCount(bytes)} bytes`}
+                  title={t.fmt.bytes(formatCount(bytes))}
                 >
                   {formatSize(bytes, unit)}
                 </td>
@@ -316,22 +313,22 @@ export function SearchView({ height }: { height: number }) {
   return (
     <PaneShell
       height={height}
-      label="Search"
+      label={t.pane.tabs.search}
       actions={
         <>
           <input
             ref={inputRef}
             type="text"
-            aria-label="Search by name"
-            placeholder="Search by name (Ctrl+F)"
+            aria-label={t.search.nameLabel}
+            placeholder={t.search.placeholder}
             maxLength={MAX_SEARCH_TEXT}
             value={criteria.text}
             onChange={(event) => edit({ text: event.target.value })}
             className={`${CONTROL_CLASS} w-48`}
           />
-          <Field label="Min size">
+          <Field label={t.search.minSize}>
             <select
-              aria-label="Min size"
+              aria-label={t.search.minSize}
               value={criteria.minBytes}
               onChange={(event) =>
                 edit({ minBytes: Number(event.target.value) as SearchCriteria['minBytes'] })
@@ -340,31 +337,31 @@ export function SearchView({ height }: { height: number }) {
             >
               {MIN_BYTES_OPTIONS.map((bytes) => (
                 <option key={bytes} value={bytes}>
-                  {MIN_BYTES_LABELS[bytes]}
+                  {bytes === 0 ? t.search.any : MIN_BYTES_LABELS[bytes]}
                 </option>
               ))}
             </select>
           </Field>
-          <Field label="Type">
+          <Field label={t.search.type}>
             <select
-              aria-label="Type"
+              aria-label={t.search.type}
               value={criteria.category}
               onChange={(event) =>
                 edit({ category: event.target.value as SearchCriteria['category'] })
               }
               className={CONTROL_CLASS}
             >
-              <option value="all">All</option>
+              <option value="all">{t.search.typeAll}</option>
               {FILE_CATEGORIES.map((category) => (
                 <option key={category} value={category}>
-                  {CATEGORY_LABELS[category]}
+                  {t.categories[category]}
                 </option>
               ))}
             </select>
           </Field>
-          <Field label="Age">
+          <Field label={t.search.age}>
             <select
-              aria-label="Age"
+              aria-label={t.search.age}
               value={criteria.olderThanDays}
               onChange={(event) =>
                 edit({
@@ -375,21 +372,21 @@ export function SearchView({ height }: { height: number }) {
             >
               {OLDER_THAN_OPTIONS.map((days) => (
                 <option key={days} value={days}>
-                  {OLDER_LABELS[days]}
+                  {days === 0 ? t.search.any : t.search.older[days]}
                 </option>
               ))}
             </select>
           </Field>
-          <Field label="Show">
+          <Field label={t.search.show}>
             <select
-              aria-label="Show"
+              aria-label={t.search.show}
               value={criteria.show}
               onChange={(event) => edit({ show: event.target.value as SearchCriteria['show'] })}
               className={CONTROL_CLASS}
             >
               {SHOW_OPTIONS.map((show) => (
                 <option key={show} value={show}>
-                  {SHOW_LABELS[show]}
+                  {t.search.shows[show]}
                 </option>
               ))}
             </select>
@@ -401,7 +398,7 @@ export function SearchView({ height }: { height: number }) {
       <ScanningNote />
       {status === 'ready' && result !== null && (
         <p role="status" className="shrink-0 px-3 pb-1 text-xs leading-4 text-ink-muted">
-          {searchStatusText(result.total, rows.length)}
+          {searchStatusText(result.total, rows.length, t)}
         </p>
       )}
       {body}

@@ -1,20 +1,22 @@
 import type { ReactNode } from 'react'
+import { useT } from '../lib/use-t'
 import { useWorkspace } from '../stores/workspace-store-context'
 import { BUTTON_VARIANT_CLASSES } from './Button'
 
 /** The "Chart" button in the header of the Types and Age views: shows or hides their chart. */
 export function ChartToggle() {
+  const t = useT()
   const chartVisible = useWorkspace((s) => s.chartVisible)
   const toggleChart = useWorkspace((s) => s.toggleChart)
   return (
     <button
       type="button"
       aria-pressed={chartVisible}
-      title={chartVisible ? 'Hide the chart' : 'Show the chart'}
+      title={chartVisible ? t.side.chart.hide : t.side.chart.show}
       onClick={toggleChart}
       className={`h-6 rounded-control px-2 text-[13px] leading-[18px] font-medium transition-colors duration-[120ms] aria-pressed:bg-accent-subtle aria-pressed:text-accent ${BUTTON_VARIANT_CLASSES.quiet}`}
     >
-      Chart
+      {t.side.chart.label}
     </button>
   )
 }

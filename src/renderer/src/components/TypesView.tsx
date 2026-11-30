@@ -2,16 +2,12 @@ import { useEffect, useState } from 'react'
 import type { IconImage } from '@shared/ipc-contract'
 import { typesCsv } from '../lib/csv'
 import { formatCount, formatSize, percentOf } from '../lib/format'
+import { en } from '@shared/i18n/en'
 import { IconRowFile } from '../lib/icons'
-import {
-  totalSize,
-  typeCategoryLabel,
-  typeIconKey,
-  typeIconKeys,
-  typeLabel,
-} from '../lib/side-view-model'
+import { totalSize, typeIconKey, typeIconKeys } from '../lib/side-view-model'
 import { useSideView } from '../lib/use-side-view'
 import { GONE_MESSAGE } from '../stores/workspace-store'
+import { useT } from '../lib/use-t'
 import { useWorkspace } from '../stores/workspace-store-context'
 import { ChartLayout, ChartToggle } from './ChartParts'
 import { CopyCsvButton } from './CopyCsvButton'
@@ -28,17 +24,7 @@ import {
 import { CategorySwatch } from './TreemapLegend'
 import { TypesChart } from './TypesChart'
 
-export const NO_TYPES_TEXT = 'There are no files in this folder.'
-
-const COLUMNS = [
-  { label: 'Extension' },
-  { label: 'Category' },
-  { label: 'Size', numeric: true },
-  { label: 'Allocated', numeric: true },
-  { label: 'Files', numeric: true },
-  { label: '% of folder' },
-]
-
+export const NO_TYPES_TEXT = en.types.empty
 /** A type's Windows icon (16 CSS px, like the tree's), or the file placeholder until it arrives. */
 function TypeIcon({ image }: { image: IconImage | undefined }) {
   if (image === undefined) {
@@ -70,6 +56,15 @@ function TypeIcon({ image }: { image: IconImage | undefined }) {
  * Size; the scanner folds extensions beyond the 500 biggest into "Other extensions".
  */
 export function TypesView({ height }: { height: number }) {
+  const t = useT()
+  const columns = [
+    { label: t.types.columns.extension },
+    { label: t.types.columns.category },
+    { label: t.types.columns.size, numeric: true },
+    { label: t.types.columns.allocated, numeric: true },
+    { label: t.types.columns.files, numeric: true },
+    { label: t.types.columns.share },
+  ]
   const unit = useWorkspace((s) => s.unit)
   const fetchTypes = useWorkspace((s) => s.fetchTypes)
   const loadTypeIcons = useWorkspace((s) => s.loadTypeIcons)
@@ -93,7 +88,7 @@ export function TypesView({ height }: { height: number }) {
   return (
     <PaneShell
       height={height}
-      label="Types"
+      label={t.pane.tabs.types}
       actions={
         <>
           <ChartToggle />
@@ -107,10 +102,10 @@ export function TypesView({ height }: { height: number }) {
       <ScanningNote />
       {state.status === 'gone' && <PaneMessage>{GONE_MESSAGE}</PaneMessage>}
       {state.status === 'error' && <SideViewError onRetry={state.retry} />}
-      {rows !== null && rows.length === 0 && <PaneMessage>{NO_TYPES_TEXT}</PaneMessage>}
+      {rows !== null && rows.length === 0 && <PaneMessage>{t.types.empty}</PaneMessage>}
       {rows !== null && rows.length > 0 && (
         <ChartLayout chart={<TypesChart rows={rows} />}>
-          <SideViewTable label="File types in this folder" columns={COLUMNS}>
+          <SideViewTable label={t.types.label} columns={columns}>
             {rows.map((row) => {
               const key = typeIconKey(row)
               return (
@@ -118,19 +113,25 @@ export function TypesView({ height }: { height: number }) {
                   <td className={`${SIDE_ROW_CLASS} px-3`}>
                     <span className="flex min-w-0 items-center gap-2">
                       <TypeIcon image={key === null ? undefined : icons[key]} />
-                      <span className="truncate">{typeLabel(row)}</span>
+                      <span className="truncate">
+                        {row.kind === 'none'
+                          ? t.types.noExtension
+                          : row.kind === 'other'
+                            ? t.types.otherExtensions
+                            : `.${row.ext}`}
+                      </span>
                     </span>
                   </td>
                   <td className="px-3">
                     <span className="flex items-center gap-1.5">
                       {row.category !== null && <CategorySwatch category={row.category} />}
-                      {typeCategoryLabel(row)}
+                      {row.category === null ? '' : t.categories[row.category]}
                     </span>
                   </td>
-                  <td className="px-3 text-right" title={`${formatCount(row.size)} bytes`}>
+                  <td className="px-3 text-right" title={t.fmt.bytes(formatCount(row.size))}>
                     {formatSize(row.size, unit)}
                   </td>
-                  <td className="px-3 text-right" title={`${formatCount(row.allocated)} bytes`}>
+                  <td className="px-3 text-right" title={t.fmt.bytes(formatCount(row.allocated))}>
                     {formatSize(row.allocated, unit)}
                   </td>
                   <td className="px-3 text-right">{formatCount(row.files)}</td>

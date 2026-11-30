@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { EMPTY_SEARCH } from '@shared/search-criteria'
 import type { SearchResult } from '@shared/tree-types'
 import { GONE_MESSAGE } from '../stores/workspace-store'
-import { createFakeApi, TEST_SEARCH_ROWS } from '../test/fake-api'
+import { createFakeApi, createVietnameseApi, TEST_SEARCH_ROWS } from '../test/fake-api'
 import { renderWithStores } from '../test/render'
 import { makeDone } from '../test/scan-fixtures'
 import { LOAD_ERROR_TEXT } from './SideViewParts'
@@ -196,4 +196,17 @@ describe('<SearchView />', () => {
     await act(() => Promise.resolve())
     expect(api.deleteNodes).not.toHaveBeenCalled()
   })
+})
+
+it('shows the fields, the options and the match count in Vietnamese', async () => {
+  await renderView(createVietnameseApi())
+  expect(screen.getByRole('textbox', { name: 'Tìm theo tên' })).toBeInTheDocument()
+  for (const name of ['Kích thước tối thiểu', 'Loại', 'Độ tuổi', 'Hiển thị']) {
+    expect(screen.getByRole('combobox', { name })).toBeInTheDocument()
+  }
+  expect(screen.getByRole('option', { name: 'Tệp và thư mục' })).toBeInTheDocument()
+  fireEvent.change(screen.getByRole('textbox', { name: 'Tìm theo tên' }), {
+    target: { value: 'mp4' },
+  })
+  expect(await screen.findByRole('status')).toHaveTextContent(/^\d+ kết quả$/)
 })

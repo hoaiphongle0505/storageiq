@@ -7,11 +7,13 @@ import {
   useRef,
   useState,
 } from 'react'
+import { en } from '@shared/i18n/en'
 import type { NodeId, TopFileRow } from '@shared/tree-types'
 import { topFilesCsv } from '../lib/csv'
 import { formatCount, formatDate, formatSize, middleTruncate } from '../lib/format'
 import { useIconCache } from '../lib/icon-cache-context'
 import { extendBy, rangeTo, selectAll, type Selection, single, toggle } from '../lib/selection'
+import { useT } from '../lib/use-t'
 import { useSideView } from '../lib/use-side-view'
 import { GONE_MESSAGE } from '../stores/workspace-store'
 import { useWorkspace } from '../stores/workspace-store-context'
@@ -19,8 +21,8 @@ import { CopyCsvButton } from './CopyCsvButton'
 import { FileIcon } from './FileIcon'
 import { PaneShell } from './PaneShell'
 import { Button } from './Button'
-import { LOAD_ERROR_TEXT, ScanningNote } from './SideViewParts'
-import { SINGLE_ITEM_MESSAGE, TREE_ROW_HEIGHT } from './TreeGrid'
+import { ScanningNote } from './SideViewParts'
+import { TREE_ROW_HEIGHT } from './TreeGrid'
 
 const OVERSCAN = 10
 /** The folder column is shortened in the middle to this many characters. */
@@ -28,13 +30,13 @@ const FOLDER_CHARS = 48
 const NO_ROWS: TopFileRow[] = []
 const NO_SELECTION: Selection = { ids: new Set(), activeId: null, anchorId: null }
 
-export const NO_FILES_TEXT = 'There are no files in this folder.'
+export const NO_FILES_TEXT = en.top.empty
 
 const GRID_TEMPLATE =
   'minmax(var(--size-col-name-min),1.2fr) var(--size-col-size) var(--size-col-allocated) var(--size-col-modified) minmax(160px,1fr)'
 
-const COLUMNS = ['Name', 'Size', 'Allocated', 'Modified', 'Folder'] as const
-const NUMERIC = new Set<string>(['Size', 'Allocated'])
+const COLUMNS = ['name', 'size', 'allocated', 'modified', 'folder'] as const
+const NUMERIC = new Set<string>(['size', 'allocated'])
 
 export function topRowDomId(id: NodeId): string {
   return `top-row-${id}`
@@ -49,6 +51,7 @@ export function topRowDomId(id: NodeId): string {
  * menu; Ctrl+C copies the paths. Double-click reveals the file in the folder tree.
  */
 export function TopFilesView({ height }: { height: number }) {
+  const t = useT()
   const scanId = useWorkspace((s) => s.scanId)
   const treemapRootId = useWorkspace((s) => s.treemapRootId)
   const mode = useWorkspace((s) => s.mode)
@@ -159,7 +162,7 @@ export function TopFilesView({ height }: { height: number }) {
       if (several && selection.activeId !== null) setSelection(single(selection.activeId))
       else handled = false
     } else if (key === 'Enter' && selection.activeId !== null) {
-      if (several) announce(SINGLE_ITEM_MESSAGE)
+      if (several) announce(t.tree.singleItem)
       else void openInExplorer(selection.activeId)
     } else if ((key === 'F10' && event.shiftKey) || key === 'ContextMenu') {
       openMenuForActive()
@@ -228,7 +231,7 @@ export function TopFilesView({ height }: { height: number }) {
           role="gridcell"
           className="pr-3 text-right"
           data-bytes={row.size}
-          title={`${formatCount(row.size)} bytes`}
+          title={t.fmt.bytes(formatCount(row.size))}
         >
           {formatSize(row.size, unit)}
         </div>
@@ -236,7 +239,7 @@ export function TopFilesView({ height }: { height: number }) {
           role="gridcell"
           className="pr-3 text-right"
           data-bytes={row.allocated}
-          title={`${formatCount(row.allocated)} bytes`}
+          title={t.fmt.bytes(formatCount(row.allocated))}
         >
           {formatSize(row.allocated, unit)}
         </div>
@@ -250,32 +253,32 @@ export function TopFilesView({ height }: { height: number }) {
     )
   }
 
-  const ranked = mode === 'allocated' ? 'Allocated' : 'Size'
+  const ranked = mode === 'allocated' ? 'allocated' : 'size'
   const activeRendered = activeIndex >= first && activeIndex <= last
   const message: ReactNode =
     state.status === 'gone' ? (
       GONE_MESSAGE
     ) : state.status === 'error' ? (
       <>
-        <span>{LOAD_ERROR_TEXT}</span>
+        <span>{t.side.loadError}</span>
         <Button variant="secondary" onClick={state.retry}>
-          Try again
+          {t.side.tryAgain}
         </Button>
       </>
     ) : state.status === 'ready' && rows.length === 0 ? (
-      NO_FILES_TEXT
+      t.top.empty
     ) : null
 
   return (
     <PaneShell
       height={height}
-      label="Top files"
+      label={t.pane.tabs.top}
       actions={<CopyCsvButton build={() => topFilesCsv(rows)} rows={rows.length} />}
     >
       <ScanningNote />
       <div
         role="grid"
-        aria-label="Largest files"
+        aria-label={t.top.label}
         aria-rowcount={rows.length + 1}
         aria-colcount={COLUMNS.length}
         aria-multiselectable="true"
@@ -303,7 +306,7 @@ export function TopFilesView({ height }: { height: number }) {
                 aria-sort={column === ranked ? 'descending' : undefined}
                 className={`flex items-center gap-1 px-3 ${column === ranked ? 'font-semibold text-ink' : 'font-medium text-ink-muted'} ${NUMERIC.has(column) ? 'justify-end' : ''}`}
               >
-                {column}
+                {t.top.columns[column]}
                 {column === ranked && (
                   <span aria-hidden="true" className="text-xs text-accent">
                     ▼

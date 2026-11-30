@@ -1,3 +1,4 @@
+import { useT } from '../lib/use-t'
 import { useWorkspace } from '../stores/workspace-store-context'
 import { BUTTON_VARIANT_CLASSES } from './Button'
 
@@ -7,19 +8,20 @@ import { BUTTON_VARIANT_CLASSES } from './Button'
  * no rows the button stays reachable but does nothing (`aria-disabled`).
  */
 export function CopyCsvButton({ build, rows }: { build(): string; rows: number }) {
+  const t = useT()
   const copyCsv = useWorkspace((s) => s.copyCsv)
   const empty = rows === 0
   return (
     <button
       type="button"
-      title="Copy this list to the clipboard as CSV"
+      title={t.side.copyCsv.tip}
       aria-disabled={empty ? 'true' : undefined}
       onClick={() => {
         if (!empty) void copyCsv(build(), rows)
       }}
       className={`h-6 rounded-control px-2 text-[13px] leading-[18px] font-medium transition-colors duration-[120ms] aria-disabled:cursor-default aria-disabled:opacity-60 ${BUTTON_VARIANT_CLASSES.quiet}`}
     >
-      Copy as CSV
+      {t.side.copyCsv.label}
     </button>
   )
 }

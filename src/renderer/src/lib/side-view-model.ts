@@ -4,6 +4,7 @@ import {
   type FileCategory,
   type TypeRow,
 } from '@shared/tree-types'
+import { activeMessages } from './format'
 
 export {
   NO_EXTENSION_LABEL,
@@ -59,7 +60,7 @@ export function categoryTotals(rows: readonly TypeRow[]): CategoryShare[] {
 /** A chart's accessible name: its three biggest entries and their shares, like `Video 41 %, …`. */
 export function chartSummary(entries: ReadonlyArray<{ label: string; value: number }>): string {
   const total = entries.reduce((sum, entry) => sum + Math.max(0, entry.value), 0)
-  if (total === 0) return 'No data'
+  if (total === 0) return activeMessages().side.noData
   return entries
     .filter((entry) => entry.value > 0)
     .sort((a, b) => b.value - a.value)
