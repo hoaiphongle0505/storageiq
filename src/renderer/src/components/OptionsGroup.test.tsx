@@ -63,6 +63,15 @@ describe('<OptionsGroup />', () => {
     )
     expect(menuBox().getAttribute('aria-describedby')).toContain(menuNote.id)
     expect(adminBox().getAttribute('aria-describedby')).toContain(adminNote.id)
+    // The full sentence about Explorer commands is read out too, not only shown as a tip.
+    const more = document.getElementById(`${adminNote.id}-more`)
+    expect(more).toHaveTextContent('Explorer menu commands run as administrator too')
+    expect(adminBox().getAttribute('aria-describedby')).toContain(more!.id)
+  })
+
+  it('says Explorer commands as administrator when the box is checked', async () => {
+    renderOptions({ ...OFF, runAsAdmin: true })
+    expect(await screen.findByText('Explorer commands as admin')).toBeVisible()
   })
 
   it('shows a visible note and disabled boxes when the registry cannot be read', async () => {
@@ -95,21 +104,21 @@ describe('<OptionsGroup />', () => {
     expect(adminBox()).not.toBeChecked()
   })
 
-  it('shows the restart line after changing the administrator option', async () => {
+  it('shows the Explorer-commands note after changing the administrator option', async () => {
     const user = userEvent.setup()
     const setRunAsAdmin = vi.fn(async () => ({ state: { ...OFF, runAsAdmin: true }, error: null }))
     renderOptions(OFF, { setRunAsAdmin })
     await waitFor(() => expect(adminBox()).toBeEnabled())
     await user.click(adminBox())
     expect(setRunAsAdmin).toHaveBeenCalledWith(true)
-    expect(await screen.findByText('Takes effect the next time StorageIQ starts')).toBeVisible()
+    expect(await screen.findByText('Explorer commands as admin')).toBeVisible()
     await waitFor(() => expect(adminBox()).toBeChecked())
   })
 
-  it('does not show the restart line before a change', async () => {
+  it('does not show the Explorer-commands note before a change', async () => {
     renderOptions()
     await waitFor(() => expect(adminBox()).toBeEnabled())
-    expect(screen.queryByText('Takes effect the next time StorageIQ starts')).toBeNull()
+    expect(screen.queryByText('Explorer commands as admin')).toBeNull()
   })
 
   it('shows the calm error and keeps the real state when the change fails', async () => {
@@ -121,7 +130,7 @@ describe('<OptionsGroup />', () => {
     expect(await within(columnOf(menuBox())).findByRole('status')).toHaveTextContent(CALM)
     expect(screen.getAllByRole('status')).toHaveLength(1)
     expect(menuBox()).not.toBeChecked()
-    expect(screen.queryByText('Takes effect the next time StorageIQ starts')).toBeNull()
+    expect(screen.queryByText('Explorer commands as admin')).toBeNull()
   })
 
   it('shows the calm error when the call itself rejects', async () => {
@@ -247,7 +256,7 @@ describe('<OptionsGroup /> layout and language', () => {
   it('is in Vietnamese when the language is Vietnamese', async () => {
     renderWithStores(<OptionsGroup />, createVietnameseApi())
     expect(screen.getAllByRole('checkbox')[0]).toHaveAccessibleName(
-      'Hiện StorageIQ trong menu chuột phải của Explorer',
+      'Hiển thị StorageIQ trong menu chuột phải của Explorer',
     )
   })
 })

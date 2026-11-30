@@ -16,12 +16,24 @@ interface ColumnProps {
   disabled: boolean
   noteId: string
   note: string
+  /** Extra description for screen readers only (the full explanation the tip carries). */
+  extra?: string
   /** A message about the last change of this control; replaces the note while it shows. */
   failure?: string
   onChange(checked: boolean): void
 }
 
-function Column({ label, hint, checked, disabled, noteId, onChange, note, failure }: ColumnProps) {
+function Column({
+  label,
+  hint,
+  checked,
+  disabled,
+  noteId,
+  onChange,
+  note,
+  extra,
+  failure,
+}: ColumnProps) {
   const tip = useTip()
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
@@ -31,7 +43,7 @@ function Column({ label, hint, checked, disabled, noteId, onChange, note, failur
           className={CHECKBOX_CLASS}
           checked={checked}
           disabled={disabled}
-          aria-describedby={noteId}
+          aria-describedby={extra ? `${noteId} ${noteId}-more` : noteId}
           onChange={(event) => onChange(event.target.checked)}
         />
         {label}
@@ -46,6 +58,11 @@ function Column({ label, hint, checked, disabled, noteId, onChange, note, failur
             {note}
           </p>
         )}
+        {extra ? (
+          <span id={`${noteId}-more`} className="sr-only">
+            {extra}
+          </span>
+        ) : null}
       </div>
     </div>
   )
@@ -68,7 +85,6 @@ export function OptionsGroup() {
   const [loadFailed, setLoadFailed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [messages, setMessages] = useState<{ menu?: string; admin?: string; auto?: string }>({})
-  const [restartNote, setRestartNote] = useState(false)
   const baseId = useId()
 
   useEffect(() => {
@@ -109,8 +125,6 @@ export function OptionsGroup() {
     setState(result.state)
     if (result.error !== null) {
       setMessages({ [which]: result.error })
-    } else if (which === 'admin') {
-      setRestartNote(true)
     }
   }
 
@@ -145,12 +159,13 @@ export function OptionsGroup() {
           noteId={`${baseId}-admin`}
           note={
             stateNote ??
-            (restartNote
-              ? t.options.restart
-              : locked
-                ? t.options.admin.lockedNote
+            (locked
+              ? t.options.admin.lockedNote
+              : available && state?.runAsAdmin === true
+                ? t.options.admin.noteOn
                 : t.options.admin.note)
           }
+          extra={t.options.admin.tip}
           failure={messages.admin}
           onChange={(checked) => void change('admin', checked)}
         />

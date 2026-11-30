@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { type ElectronApplication, expect, type Page, test } from '@playwright/test'
+import { en } from '../src/shared/i18n/en'
+import { vi } from '../src/shared/i18n/vi'
 import { createScanFixture, type ScanFixture } from './support/fixture'
 import { launchApp } from './support/launch'
 import { ribbonButton, scanFolder } from './support/workspace'
@@ -113,7 +115,7 @@ const LANGUAGES = {
   vi: {
     tab: 'Tùy chọn',
     boxes: [
-      'Hiện StorageIQ trong menu chuột phải của Explorer',
+      'Hiển thị StorageIQ trong menu chuột phải của Explorer',
       'Luôn khởi động StorageIQ với quyền quản trị viên',
       'Tự động kiểm tra cập nhật',
     ],
@@ -139,7 +141,9 @@ for (const language of ['en', 'vi'] as const) {
         expect(inner && box && inner.x + inner.width <= box.x + box.width).toBe(true)
         // The note the checkbox points to shows in full: line-clamp must not cut it.
         const note = await checkbox.evaluate((el) => {
-          const p = el.ownerDocument.getElementById(el.getAttribute('aria-describedby') ?? '')
+          const p = el.ownerDocument.getElementById(
+            (el.getAttribute('aria-describedby') ?? '').split(' ')[0] ?? '',
+          )
           return (
             p && {
               scroll: p.scrollHeight,
@@ -151,6 +155,21 @@ for (const language of ['en', 'vi'] as const) {
         expect(note).not.toBeNull()
         expect(note && note.scroll <= note.client + 1).toBe(true)
         expect(note && box && note.bottom <= box.y + box.height).toBe(true)
+      }
+      // The note the admin column shows once ticked fits on one line too (it cannot be ticked unpackaged).
+      const dict = language === 'en' ? en : vi
+      {
+        const fit = await page
+          .getByRole('checkbox', { name: LANGUAGES[language].boxes[1] })
+          .evaluate((el, value) => {
+            const p = el.ownerDocument.getElementById(
+              (el.getAttribute('aria-describedby') ?? '').split(' ')[0] ?? '',
+            )
+            if (!p) return null
+            p.textContent = value
+            return p.scrollHeight <= p.clientHeight + 1
+          }, dict.options.admin.noteOn)
+        expect(fit, dict.options.admin.noteOn).toBe(true)
       }
       // Nothing is clipped inside the ribbon panel.
       const clipped = await panel.evaluate(
