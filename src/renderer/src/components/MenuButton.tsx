@@ -218,7 +218,7 @@ function MenuGroup({
             type="button"
             role="menuitem"
             aria-disabled="true"
-            className="flex min-h-8 w-full items-center gap-2 rounded-control px-2.5 text-left text-[13px] leading-[18px] text-ink-subtle"
+            className="flex min-h-8 touch:min-h-10 w-full items-center gap-2 rounded-control px-2.5 text-left text-[13px] leading-[18px] text-ink-subtle"
           >
             <span aria-hidden="true" className="size-5 shrink-0" />
             {section.emptyText}
@@ -235,7 +235,7 @@ function MenuGroup({
                 onClick={() => {
                   if (!entry.disabled) onChoose(entry)
                 }}
-                className="flex min-h-8 w-full items-center gap-2 rounded-control px-2.5 text-left text-[13px] leading-[18px] text-ink transition-colors duration-[120ms] hover:bg-row-hover focus-visible:bg-row-hover focus-visible:outline-offset-[-2px] aria-disabled:text-ink-subtle aria-disabled:hover:bg-transparent"
+                className="flex min-h-8 touch:min-h-10 w-full items-center gap-2 rounded-control px-2.5 text-left text-[13px] leading-[18px] text-ink transition-colors duration-[120ms] hover:bg-row-hover focus-visible:bg-row-hover focus-visible:outline-offset-[-2px] aria-disabled:text-ink-subtle aria-disabled:hover:bg-transparent"
               >
                 {Icon ? (
                   <Icon aria-hidden="true" focusable={false} className="shrink-0 text-ink-muted" />

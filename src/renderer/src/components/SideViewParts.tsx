@@ -6,7 +6,7 @@ import { useWorkspace } from '../stores/workspace-store-context'
 import { Button } from './Button'
 
 /** Row height of the side-view tables (the same as the folder tree's rows). */
-export const SIDE_ROW_CLASS = 'h-[30px]'
+export const SIDE_ROW_CLASS = 'h-(--size-tree-row)'
 
 /** A bar and the share as text, like the tree's "% of Parent" cell; the text is the accessible value. */
 export function ShareBar({ share }: { share: number }) {

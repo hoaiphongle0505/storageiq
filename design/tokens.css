@@ -205,3 +205,19 @@
     --elevation-dialog: 0 24px 48px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.4);
   }
 }
+
+:root[data-density="compact"] {
+  --size-tree-row: 24px;
+  --size-header-row: 28px;
+  --size-level-bar: 30px;
+  --size-status-bar: 22px;
+  --size-ribbon-body: 92px;
+}
+
+:root[data-density="touch"] {
+  --size-tree-row: 40px;
+  --size-header-row: 40px;
+  --size-level-bar: 44px;
+  --size-status-bar: 30px;
+  --size-ribbon-body: 104px;
+}

@@ -34,11 +34,12 @@ import { IconChevronRight } from '../lib/icons'
 import { buildVisibleModel, chunksFor, type VisibleRow } from '../lib/tree-view-model'
 import { type ColumnId, effectiveSort } from '../stores/workspace-store'
 import { useWorkspace } from '../stores/workspace-store-context'
+import { useRowHeight, rowHeight } from '../lib/row-height'
 import { useT } from '../lib/use-t'
 import { FileIcon } from './FileIcon'
 
 /** Must equal `--size-tree-row` in design/tokens.json. */
-export const TREE_ROW_HEIGHT = 30
+export const TREE_ROW_HEIGHT = rowHeight('normal')
 const OVERSCAN = 10
 /** Rows taking this share of their parent or more are bold. */
 export const BOLD_SHARE = 0.1
@@ -76,6 +77,7 @@ interface RowProps {
   active: boolean
   mode: SizeMode
   unit: SizeUnit
+  rowHeight: number
   onSelect(id: NodeId, event: MouseEvent): void
   onToggle(id: NodeId, open: boolean): void
   onContextMenu(id: NodeId, event: MouseEvent): void
@@ -91,6 +93,7 @@ function GridRow({
   active,
   mode,
   unit,
+  rowHeight,
   onSelect,
   onToggle,
   onContextMenu,
@@ -122,8 +125,8 @@ function GridRow({
       } ${bold ? 'font-semibold' : ''}`}
       style={{
         gridTemplateColumns: GRID_TEMPLATE,
-        height: TREE_ROW_HEIGHT,
-        transform: `translateY(${rowIndex * TREE_ROW_HEIGHT}px)`,
+        height: rowHeight,
+        transform: `translateY(${rowIndex * rowHeight}px)`,
       }}
     >
       <div
@@ -216,6 +219,7 @@ function GridRow({
  */
 export function TreeGrid() {
   const t = useT()
+  const rowH = useRowHeight()
   const phase = useWorkspace((s) => s.phase)
   const scanId = useWorkspace((s) => s.scanId)
   const lists = useWorkspace((s) => s.lists)
@@ -247,11 +251,8 @@ export function TreeGrid() {
   const handledScroll = useRef(0)
 
   const model = useMemo(() => buildVisibleModel(lists, expanded, ROOT_NODE_ID), [lists, expanded])
-  const first = Math.max(0, Math.floor(scrollTop / TREE_ROW_HEIGHT) - OVERSCAN)
-  const last = Math.min(
-    model.count - 1,
-    Math.ceil((scrollTop + viewport) / TREE_ROW_HEIGHT) + OVERSCAN,
-  )
+  const first = Math.max(0, Math.floor(scrollTop / rowH) - OVERSCAN)
+  const last = Math.min(model.count - 1, Math.ceil((scrollTop + viewport) / rowH) + OVERSCAN)
 
   useEffect(() => {
     const element = scrollRef.current
@@ -284,11 +285,11 @@ export function TreeGrid() {
   const ensureVisible = (index: number) => {
     const element = scrollRef.current
     if (element === null || index < 0) return
-    const top = index * TREE_ROW_HEIGHT
+    const top = index * rowH
     const height = element.clientHeight || viewport
     if (top < element.scrollTop) element.scrollTop = top
-    else if (top + TREE_ROW_HEIGHT > element.scrollTop + height) {
-      element.scrollTop = top + TREE_ROW_HEIGHT - height
+    else if (top + rowH > element.scrollTop + height) {
+      element.scrollTop = top + rowH - height
     }
     setScrollTop(element.scrollTop)
   }
@@ -348,7 +349,7 @@ export function TreeGrid() {
     if (event.target !== event.currentTarget) return
     if (model.count === 0) return
     const row = selectedLine?.row ?? null
-    const pageRows = Math.max(1, Math.floor(viewport / TREE_ROW_HEIGHT) - 1)
+    const pageRows = Math.max(1, Math.floor(viewport / rowH) - 1)
     const isExpanded = row !== null && expanded.has(row.id)
     const several = selectedIds.size > 1
     const key = event.key
@@ -440,8 +441,8 @@ export function TreeGrid() {
           aria-level={line.depth + 1}
           className="absolute inset-x-0 flex items-center text-ink-muted"
           style={{
-            height: TREE_ROW_HEIGHT,
-            transform: `translateY(${i * TREE_ROW_HEIGHT}px)`,
+            height: rowH,
+            transform: `translateY(${i * rowH}px)`,
             paddingLeft: line.depth * INDENT + 32,
           }}
         >
@@ -463,6 +464,7 @@ export function TreeGrid() {
         active={line.row.id === selectedId}
         mode={mode}
         unit={unit}
+        rowHeight={rowH}
         onSelect={onRowClick}
         onToggle={setExpanded}
         onContextMenu={onRowContextMenu}
@@ -535,7 +537,7 @@ export function TreeGrid() {
             </p>
           </div>
         ) : (
-          <div className="relative" style={{ height: model.count * TREE_ROW_HEIGHT }}>
+          <div className="relative" style={{ height: model.count * rowH }}>
             {lines}
           </div>
         )}

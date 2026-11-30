@@ -2,6 +2,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { DEFAULT_SETTINGS } from '@shared/app-settings'
 import { createFakeApi, createVietnameseApi } from '../test/fake-api'
 import { renderWithStores } from '../test/render'
 import { makeDone, makeProgress } from '../test/scan-fixtures'
@@ -526,5 +527,18 @@ describe('<TreeGrid /> Delete key repeat', () => {
       'Sửa đổi lần cuối',
     ])
     expect(screen.getByRole('treegrid', { name: 'Cây thư mục' })).toBeInTheDocument()
+  })
+
+  it('draws and positions rows at the height of the density', async () => {
+    const api = createFakeApi({
+      initialSettings: {
+        settings: { ...DEFAULT_SETTINGS, density: 'touch' },
+        systemLocale: 'en-US',
+      },
+    })
+    await renderTree(api)
+    const rows = screen.getAllByRole('row').filter((r) => r.getAttribute('aria-level') !== null)
+    expect(rows[0]).toHaveStyle({ height: '40px' })
+    expect(rows[2]?.style.transform).toContain('80px')
   })
 })

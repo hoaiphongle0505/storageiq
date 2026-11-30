@@ -22,6 +22,11 @@ const layout = Object.entries(tokens.layout)
   .map(([name, value]) => `  --size-${name}: ${value}px;`)
   .join('\n')
 
+const densityBlock = (name) =>
+  `:root[data-density="${name}"] {\n${Object.entries(tokens.density[name])
+    .map(([key, value]) => `  --size-${key}: ${value}px;`)
+    .join('\n')}\n}\n`
+
 const darkColours = (indent) =>
   `${colorBlock(tokens.color.dark, indent)}
 ${elevationBlock(tokens.elevation.dark, indent)}`
@@ -56,7 +61,9 @@ ${darkColours('  ')}
 ${darkColours('    ')}
   }
 }
-`
+
+${densityBlock('compact')}
+${densityBlock('touch')}`
 
 if (process.argv.includes('--check')) {
   let current

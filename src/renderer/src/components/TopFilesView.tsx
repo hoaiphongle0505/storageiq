@@ -19,9 +19,9 @@ import { useWorkspace } from '../stores/workspace-store-context'
 import { CopyCsvButton } from './CopyCsvButton'
 import { FileIcon } from './FileIcon'
 import { PaneShell } from './PaneShell'
+import { useRowHeight } from '../lib/row-height'
 import { Button } from './Button'
 import { ScanningNote } from './SideViewParts'
-import { TREE_ROW_HEIGHT } from './TreeGrid'
 
 const OVERSCAN = 10
 /** The folder column is shortened in the middle to this many characters. */
@@ -51,6 +51,7 @@ export function topRowDomId(id: NodeId): string {
  */
 export function TopFilesView({ height }: { height: number }) {
   const t = useT()
+  const rowH = useRowHeight()
   const scanId = useWorkspace((s) => s.scanId)
   const treemapRootId = useWorkspace((s) => s.treemapRootId)
   const mode = useWorkspace((s) => s.mode)
@@ -72,11 +73,8 @@ export function TopFilesView({ height }: { height: number }) {
   const [viewport, setViewport] = useState(400)
   const [selection, setSelection] = useState<Selection>(NO_SELECTION)
 
-  const first = Math.max(0, Math.floor(scrollTop / TREE_ROW_HEIGHT) - OVERSCAN)
-  const last = Math.min(
-    rows.length - 1,
-    Math.ceil((scrollTop + viewport) / TREE_ROW_HEIGHT) + OVERSCAN,
-  )
+  const first = Math.max(0, Math.floor(scrollTop / rowH) - OVERSCAN)
+  const last = Math.min(rows.length - 1, Math.ceil((scrollTop + viewport) / rowH) + OVERSCAN)
 
   useEffect(() => {
     const element = scrollRef.current
@@ -104,11 +102,11 @@ export function TopFilesView({ height }: { height: number }) {
   const ensureVisible = (index: number) => {
     const element = scrollRef.current
     if (element === null || index < 0) return
-    const top = index * TREE_ROW_HEIGHT
+    const top = index * rowH
     const visible = element.clientHeight || viewport
     if (top < element.scrollTop) element.scrollTop = top
-    else if (top + TREE_ROW_HEIGHT > element.scrollTop + visible) {
-      element.scrollTop = top + TREE_ROW_HEIGHT - visible
+    else if (top + rowH > element.scrollTop + visible) {
+      element.scrollTop = top + rowH - visible
     }
     setScrollTop(element.scrollTop)
   }
@@ -139,7 +137,7 @@ export function TopFilesView({ height }: { height: number }) {
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.target !== event.currentTarget || ids.length === 0) return
-    const pageRows = Math.max(1, Math.floor(viewport / TREE_ROW_HEIGHT) - 1)
+    const pageRows = Math.max(1, Math.floor(viewport / rowH) - 1)
     const several = selection.ids.size > 1
     const key = event.key
     let handled = true
@@ -216,8 +214,8 @@ export function TopFilesView({ height }: { height: number }) {
         }`}
         style={{
           gridTemplateColumns: GRID_TEMPLATE,
-          height: TREE_ROW_HEIGHT,
-          transform: `translateY(${i * TREE_ROW_HEIGHT}px)`,
+          height: rowH,
+          transform: `translateY(${i * rowH}px)`,
         }}
       >
         <div role="gridcell" className="flex min-w-0 items-center gap-2 px-3">
@@ -328,7 +326,7 @@ export function TopFilesView({ height }: { height: number }) {
               </div>
             </div>
           ) : (
-            <div className="relative" style={{ height: rows.length * TREE_ROW_HEIGHT }}>
+            <div className="relative" style={{ height: rows.length * rowH }}>
               {lines}
             </div>
           )}

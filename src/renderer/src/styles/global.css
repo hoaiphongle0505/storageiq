@@ -50,6 +50,9 @@
   --shadow-dialog: var(--elevation-dialog);
 }
 
+/* `touch:` utilities apply under <html data-density="touch">. */
+@custom-variant touch (&:where([data-density='touch'], [data-density='touch'] *));
+
 @layer base {
   html,
   body,

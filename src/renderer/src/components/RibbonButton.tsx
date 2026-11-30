@@ -7,7 +7,7 @@ export const RIBBON_BUTTON_CLASS =
 
 /** Small ribbon toggle (the unit buttons). */
 export const RIBBON_SMALL_CLASS =
-  'min-h-6 min-w-11 rounded-pill px-2.5 text-xs leading-4 font-small text-ink-muted transition-colors duration-[120ms] hover:text-ink aria-pressed:bg-raised aria-pressed:font-semibold aria-pressed:text-ink aria-pressed:shadow-[inset_0_0_0_1px_var(--accent),var(--elevation-raised)] aria-disabled:text-ink-subtle'
+  'min-h-6 touch:min-h-10 min-w-11 rounded-pill px-2.5 text-xs leading-4 font-small text-ink-muted transition-colors duration-[120ms] hover:text-ink aria-pressed:bg-raised aria-pressed:font-semibold aria-pressed:text-ink aria-pressed:shadow-[inset_0_0_0_1px_var(--accent),var(--elevation-raised)] aria-disabled:text-ink-subtle'
 
 export interface RibbonButtonProps {
   label: string

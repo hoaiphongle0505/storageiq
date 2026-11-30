@@ -27,3 +27,46 @@ describe('tokens.css theme selectors', () => {
     expect(system).toEqual(explicit)
   })
 })
+
+describe('tokens.css density blocks', () => {
+  const SPEC = {
+    compact: {
+      'tree-row': 24,
+      'header-row': 28,
+      'level-bar': 30,
+      'status-bar': 22,
+      'ribbon-body': 92,
+    },
+    touch: {
+      'tree-row': 40,
+      'header-row': 40,
+      'level-bar': 44,
+      'status-bar': 30,
+      'ribbon-body': 104,
+    },
+  } as const
+
+  it.each(Object.entries(SPEC))(
+    '%s overrides every layout token of the spec table',
+    (density, tokens) => {
+      const start = css.indexOf(`:root[data-density="${density}"] {`)
+      expect(start).toBeGreaterThanOrEqual(0)
+      const block = css.slice(start, css.indexOf('}', start))
+      for (const [name, value] of Object.entries(tokens)) {
+        expect(block, `${density} ${name}`).toContain(`--size-${name}: ${value}px;`)
+      }
+    },
+  )
+
+  it('normal keeps the base layout values', () => {
+    for (const [name, value] of Object.entries({
+      'tree-row': 30,
+      'header-row': 32,
+      'level-bar': 36,
+      'status-bar': 26,
+      'ribbon-body': 92,
+    })) {
+      expect(css).toContain(`--size-${name}: ${value}px;`)
+    }
+  })
+})

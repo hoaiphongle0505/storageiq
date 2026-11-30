@@ -19,9 +19,9 @@ export function LevelBar() {
       role="toolbar"
       aria-label={t.levels.label}
       focusgroup="toolbar wrap"
-      className="h-(--size-level-bar) shrink-0 border-t border-line bg-panel px-2 py-1"
+      className="h-(--size-level-bar) shrink-0 border-t border-line bg-panel px-2 py-1 touch:py-0"
     >
-      <div className="grid size-full grid-cols-6 gap-0.5 rounded-pill bg-sunken p-0.5">
+      <div className="grid size-full grid-cols-6 gap-0.5 rounded-pill bg-sunken p-0.5 touch:p-0">
         {LEVELS.map((level) => (
           <button
             key={level}
