@@ -1,7 +1,7 @@
 {
   "name": "storageiq",
   "productName": "StorageIQ",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Free, open-source disk space analyzer for Windows.",
   "author": "StorageIQ contributors",
   "license": "MIT",

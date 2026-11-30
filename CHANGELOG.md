@@ -4,6 +4,8 @@ All notable changes to StorageIQ are listed here, newest first. The format follo
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-30
+
 ### Added
 
 - A Language setting on the Options tab: English and Tiếng Việt, or follow the Windows language. The ribbon, tree, treemap, side views, dialogs, messages, the “Scan with StorageIQ” Explorer entry and the column headers and sheet names of CSV and Excel exports all follow it, with no restart. Numbers and dates use the language's format (for example 2.024.136 and 30/11/2026). Known limit: the labels StorageIQ adds to the native Explorer right-click menu stay in English for now. Rare error details from inside the scanner (for example a disk reader failure) may also still appear in English.
