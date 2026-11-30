@@ -76,6 +76,30 @@ describe('createWorkspaceStore', () => {
       menuDataStatus: 'error',
     })
   })
+
+  it('clearRecent replaces places with the list the bridge returns', async () => {
+    const api = createFakeApi({
+      listPlaces: vi.fn(async () => ({ ...TEST_PLACES, recent: ['D:\\Old scan'] })),
+    })
+    const store = createWorkspaceStore(api)
+    await store.getState().loadMenuData()
+    expect(store.getState().places.recent).toEqual(['D:\\Old scan'])
+    await store.getState().clearRecent()
+    expect(api.clearRecentScans).toHaveBeenCalledTimes(1)
+    expect(store.getState().places.recent).toEqual([])
+  })
+
+  it('clearRecent keeps the list and shows the error banner when the bridge fails', async () => {
+    const api = createFakeApi({
+      listPlaces: vi.fn(async () => ({ ...TEST_PLACES, recent: ['D:\\Old scan'] })),
+      clearRecentScans: vi.fn().mockRejectedValue(new Error('disk full')),
+    })
+    const store = createWorkspaceStore(api)
+    await store.getState().loadMenuData()
+    await store.getState().clearRecent()
+    expect(store.getState().places.recent).toEqual(['D:\\Old scan'])
+    expect(store.getState().banner?.tone).toBe('error')
+  })
 })
 
 describe('a scan', () => {

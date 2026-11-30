@@ -35,10 +35,11 @@ describe('<RecentMenu />', () => {
       return { ...TEST_PLACES, recent: [] }
     })
     const listPlaces = vi.fn(async () => ({ ...TEST_PLACES, recent: cleared ? [] : RECENT }))
-    const { user, menu } = await openMenu(RECENT, { clearRecentScans, listPlaces })
+    const { workspace, user, menu } = await openMenu(RECENT, { clearRecentScans, listPlaces })
     await within(menu).findByRole('menuitem', { name: 'D:\\Old scan' })
     await user.click(within(menu).getByRole('menuitem', { name: 'Clear list' }))
     expect(clearRecentScans).toHaveBeenCalledTimes(1)
+    expect(workspace.getState().places.recent).toEqual([])
     await user.click(screen.getByRole('button', { name: /^Recent scans/ }))
     const reopened = await screen.findByRole('menu', { name: 'Recent scans' })
     expect(within(reopened).getByRole('menuitem', { name: '(none)' })).toHaveAttribute(
