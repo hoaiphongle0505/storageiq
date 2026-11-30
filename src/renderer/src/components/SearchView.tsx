@@ -243,10 +243,10 @@ export function SearchView({ height }: { height: number }) {
   const sizeLabel = mode === 'allocated' ? t.top.columns.allocated : t.top.columns.size
 
   let body
-  if (status === 'idle') body = <PaneMessage>{NO_CRITERIA_TEXT}</PaneMessage>
+  if (status === 'idle') body = <PaneMessage>{t.search.noCriteria}</PaneMessage>
   else if (status === 'gone') body = <PaneMessage>{t.announce.gone}</PaneMessage>
   else if (status === 'error') body = <SideViewError onRetry={() => setAttempt((n) => n + 1)} />
-  else if (rows.length === 0) body = <PaneMessage>{NO_MATCHES_TEXT}</PaneMessage>
+  else if (rows.length === 0) body = <PaneMessage>{t.search.noMatches}</PaneMessage>
   else {
     body = (
       <div className="flex min-h-0 flex-1 flex-col" onKeyDown={onKeyDown}>

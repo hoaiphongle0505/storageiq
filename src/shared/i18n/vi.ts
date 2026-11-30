@@ -273,7 +273,7 @@ export const vi: Messages = {
     pathsCopied: (count) => `Đã sao chép ${count} đường dẫn.`,
     gone: 'Mục đó không còn tồn tại. Danh sách đã được làm mới.',
     busy: 'Windows vẫn đang xử lý các thao tác trước. Hãy thử lại sau giây lát.',
-    binMixed: 'Hãy chọn riêng Thùng rác để làm trống nó.',
+    binMixed: 'Hãy chọn riêng Thùng rác để làm trống thùng rác.',
     tooMany: 'Đã chọn quá nhiều mục (tối đa 1.000 mục).',
     csvTooLarge: 'Có quá nhiều dòng để sao chép.',
     rowsCopied: (_count, formatted) => `Đã sao chép ${formatted} dòng.`,
@@ -282,13 +282,13 @@ export const vi: Messages = {
     opened: 'Đã mở trong Explorer.',
     shellWorking: (_count, formatted) => `Windows đang xử lý ${formatted} mục…`,
     exportCut:
-      'Đã đạt giới hạn số dòng của Excel nên phần còn lại của cây không có trong tệp. Hãy xuất ra CSV để có đủ mọi dòng.',
+      'Đã đạt giới hạn số dòng của Excel nên phần còn lại của cây thư mục không có trong tệp. Hãy xuất ra CSV để có tất cả các dòng.',
     exported: (_count, formatted, file) => `Đã xuất ${formatted} dòng ra ${file}.`,
     exportFailed: (detail) => `Không xuất được cây thư mục. ${detail}`,
     actionFailed: 'StorageIQ không thực hiện được thao tác đó.',
     actionFailedWith: (detail) => `StorageIQ không thực hiện được thao tác đó: ${detail}`,
   },
-  banner: { retry: 'Thử lại', showInFolder: 'Hiện trong thư mục', dismiss: 'Đóng' },
+  banner: { retry: 'Thử lại', showInFolder: 'Hiển thị trong thư mục', dismiss: 'Đóng' },
   update: {
     checking: 'Đang kiểm tra cập nhật…',
     available: (version) => `StorageIQ ${version} có bản cập nhật.`,
@@ -307,7 +307,8 @@ export const vi: Messages = {
     title: 'Giới thiệu về StorageIQ',
     version: (version) => `Phiên bản ${version}`,
     engines: (electron, chromium) => `Electron ${electron}, Chromium ${chromium}`,
-    tagline: 'Cho bạn thấy dung lượng ổ đĩa đã đi đâu. Miễn phí và mã nguồn mở theo giấy phép MIT.',
+    tagline:
+      'Cho biết dung lượng ổ đĩa của bạn đã đi đâu. Miễn phí và mã nguồn mở theo giấy phép MIT.',
     checkForUpdates: 'Kiểm tra cập nhật',
     whatsNew: 'Có gì mới',
     repository: 'Kho mã trên GitHub',
@@ -319,7 +320,7 @@ export const vi: Messages = {
     title: 'Có gì mới',
     loading: 'Đang tải…',
     version: (version, date) => `Phiên bản ${version}${date === null ? '' : ` (${date})`}`,
-    onReleasePage: 'Ghi chú phát hành có trên trang phát hành.',
+    onReleasePage: 'Ghi chú phát hành có trên trang Bản phát hành.',
     noneBundled: 'Phiên bản này không kèm ghi chú phát hành.',
     viewReleasePage: 'Xem trang phát hành',
   },
@@ -329,7 +330,7 @@ export const vi: Messages = {
     scan: (leaf) => `Quét ${leaf}`,
     aFolder: 'một thư mục',
     body: (current, pending) =>
-      `StorageIQ vẫn đang quét ${current}. Dừng lần quét đó và quét ${pending} thay thế?`,
+      `StorageIQ vẫn đang quét ${current}. Dừng lần quét đó và quét ${pending} thay vào đó?`,
   },
   dialog: { close: 'Đóng' },
   fmt: {

@@ -13,7 +13,7 @@ type Content =
   | { kind: 'loading' }
   | { kind: 'entries'; entries: ChangelogEntry[] }
   | { kind: 'notes'; text: string }
-  | { kind: 'page'; message: string }
+  | { kind: 'page'; message: 'onReleasePage' | 'noneBundled' }
 
 function entryHeading(entry: ChangelogEntry, t: Messages): string {
   return t.whatsNew.version(entry.version, entry.date)
@@ -59,12 +59,12 @@ export function WhatsNewDialog({ target }: { target: WhatsNewTarget }) {
           setContent(
             notes?.text && notes.version === version
               ? { kind: 'notes', text: notes.text }
-              : { kind: 'page', message: t.whatsNew.onReleasePage },
+              : { kind: 'page', message: 'onReleasePage' },
           )
         },
         () => {
           if (current) {
-            setContent({ kind: 'page', message: t.whatsNew.onReleasePage })
+            setContent({ kind: 'page', message: 'onReleasePage' })
           }
         },
       )
@@ -79,14 +79,14 @@ export function WhatsNewDialog({ target }: { target: WhatsNewTarget }) {
         setContent(
           match.length > 0
             ? { kind: 'entries', entries: match }
-            : { kind: 'page', message: t.whatsNew.noneBundled },
+            : { kind: 'page', message: 'noneBundled' },
         )
       })
     }
     return () => {
       current = false
     }
-  }, [kind, version, loadChangelog, loadReleaseNotes, t])
+  }, [kind, version, loadChangelog, loadReleaseNotes])
 
   return (
     <Dialog title={t.whatsNew.title} onClose={closeWhatsNew}>
@@ -106,7 +106,7 @@ export function WhatsNewDialog({ target }: { target: WhatsNewTarget }) {
         )}
         {content.kind === 'page' && (
           <div className="flex flex-col items-start gap-3">
-            <p className="text-sm text-ink">{content.message}</p>
+            <p className="text-sm text-ink">{t.whatsNew[content.message]}</p>
             <Button variant="secondary" onClick={() => void openLink('releases')}>
               {t.whatsNew.viewReleasePage}
             </Button>

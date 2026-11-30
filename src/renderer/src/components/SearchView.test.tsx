@@ -210,3 +210,16 @@ it('shows the fields, the options and the match count in Vietnamese', async () =
   })
   expect(await screen.findByRole('status')).toHaveTextContent(/^\d+ kết quả$/)
 })
+
+it('shows the empty states in Vietnamese', async () => {
+  const api = createVietnameseApi()
+  vi.mocked(api.searchNodes).mockResolvedValue({ rows: [], total: 0 })
+  await renderView(api)
+  expect(
+    screen.getByText('Nhập tên hoặc chọn bộ lọc để tìm trong thư mục này.'),
+  ).toBeInTheDocument()
+  fireEvent.change(screen.getByRole('textbox', { name: 'Tìm theo tên' }), {
+    target: { value: 'zzz' },
+  })
+  expect(await screen.findByText('Không có kết quả nào khớp.')).toBeInTheDocument()
+})

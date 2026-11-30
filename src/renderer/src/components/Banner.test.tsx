@@ -56,7 +56,7 @@ describe('<Banner />', () => {
   it('shows its buttons in Vietnamese', () => {
     const { workspace } = renderWithStores(<Banner />, createVietnameseApi())
     act(() => workspace.setState({ banner: { tone: 'crash', message: 'm', showExport: true } }))
-    for (const name of ['Thử lại', 'Hiện trong thư mục', 'Đóng']) {
+    for (const name of ['Thử lại', 'Hiển thị trong thư mục', 'Đóng']) {
       expect(screen.getByRole('button', { name })).toBeInTheDocument()
     }
   })
