@@ -41,12 +41,18 @@ Select rows in the tree and press **Delete** to send them to the Recycle Bin, or
 
 ## Windows integration (Options tab)
 
-The installed app has an **Options** tab with two switches. Both show what Windows has set (they are read from the registry each time the tab opens, and StorageIQ keeps no copy). They are disabled in `npm run dev`, so a development run never writes to the registry.
+The installed app has an **Options** tab where two Windows switches share the tab with the View group (below). Both switches show what Windows has set (they are read from the registry each time the tab opens, and StorageIQ keeps no copy). They are disabled in `npm run dev`, so a development run never writes to the registry.
 
 - **Show StorageIQ in Explorer's context menu** adds “Scan with StorageIQ” when you right-click a folder, a drive or the empty space inside a folder. It writes three per-user keys under `HKEY_CURRENT_USER\Software\Classes` (no administrator approval needed) and starts the app with `--scan <folder>`; if StorageIQ is already open it comes forward and scans that folder, and if a scan is running it asks first. On Windows 11 the entry sits under **Show more options** (or Shift+F10): per-user registry entries do not appear in the new top-level menu, which needs a packaged shell extension (not built yet).
 - **Always start StorageIQ as administrator** sets Windows' own “Run this program as an administrator” compatibility flag for StorageIQ (the same setting as the exe's Properties, Compatibility tab), so protected folders such as the Windows folder and other users' profiles can be read. Windows asks for approval each time StorageIQ starts. While StorageIQ runs as administrator, the commands in its Explorer right-click menu run as administrator too: Delete gets no permission prompt, and Open on a program runs it as administrator. The change takes effect the next time it starts. The scanner itself never asks for elevation, and nothing in StorageIQ elevates itself. If an administrator or a policy sets the flag for all users, the box is checked and disabled.
 
 With **Always start StorageIQ as administrator** on, every launch of StorageIQ through the shell is elevated, Explorer's “Scan with StorageIQ” included: each click shows a Windows approval prompt, and then the scan starts in the open window (both copies are elevated, so Windows delivers the request). If StorageIQ was elevated some other way while the switch is off (for example right-click, Run as administrator), or you decline the prompt, a click on “Scan with StorageIQ” does nothing: Windows does not let a normal program send messages to an elevated window (Chromium's single-instance hand-off is blocked), and the second copy exits silently. Also, Windows does not let a non-elevated Explorer drop files onto an elevated window (StorageIQ accepts no dropped files today, so nothing is lost yet). Approve a StorageIQ approval prompt only for a launch you started yourself: an elevated program accepts the same extra Chromium command-line switches as a normal one, so a shortcut someone else made could carry switches that you would then be approving with administrator rights. Uninstalling removes both settings for the current user.
+
+## Language and appearance (Options tab)
+
+The **View** group chooses the language (English or Tiếng Việt, or follow Windows), the theme (follow Windows, Light or Dark), the density (Compact, Normal or Touch) and whether hover tips are shown. Choices are saved in `settings.json` in StorageIQ's user data folder and apply at once.
+
+To add a language, copy `src/shared/i18n/en.ts` to a new file (for example `fr.ts`), translate every value (a function entry keeps its arguments), type the export as `Messages` like `vi.ts`, and add one entry to `LANGUAGES` in `src/shared/i18n/index.ts`. The compiler rejects a missing or extra key, and `npm test` checks that nothing is empty.
 
 ## Architecture
 

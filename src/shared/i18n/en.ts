@@ -387,18 +387,18 @@ export const en = {
     restart: 'Takes effect the next time StorageIQ starts',
     menu: {
       label: 'Show StorageIQ in Explorer’s context menu',
-      note: 'Adds “Scan with StorageIQ” to right-click menus',
+      note: 'Adds “Scan with StorageIQ”',
       tip: 'Adds “Scan with StorageIQ” when you right-click a folder, a drive or the empty space in a folder',
     },
     admin: {
       label: 'Always start StorageIQ as administrator',
-      note: 'Windows asks for approval at each start. Explorer menu commands then run as administrator too.',
+      note: 'Windows asks at each start',
       tip: 'Windows asks for approval each time StorageIQ starts. While it runs as administrator, Explorer menu commands run as administrator too: Delete asks for no permission, and Open runs a program as administrator.',
       lockedNote: 'Set for all users by your administrator',
     },
     auto: {
       label: 'Check for updates automatically',
-      note: 'When off, StorageIQ checks for a new version only when you choose Check for updates.',
+      note: 'Off: checks only on request',
       tip: 'Look for a new StorageIQ on GitHub shortly after start and every few hours',
     },
   },

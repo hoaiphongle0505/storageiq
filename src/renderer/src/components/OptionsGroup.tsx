@@ -126,7 +126,7 @@ export function OptionsGroup() {
 
   return (
     <Group label={t.options.application}>
-      <div className="grid w-[46rem] grid-cols-3 items-start gap-x-4 px-1">
+      <div className="grid w-[40rem] grid-cols-3 items-start gap-x-4 px-1">
         <Column
           label={t.options.menu.label}
           hint={t.options.menu.tip}

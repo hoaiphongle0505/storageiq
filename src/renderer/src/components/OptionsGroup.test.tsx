@@ -55,10 +55,8 @@ describe('<OptionsGroup />', () => {
   it('shows the explanations as visible text that describes each box', async () => {
     renderOptions()
     await waitFor(() => expect(menuBox()).toBeEnabled())
-    const menuNote = screen.getByText('Adds “Scan with StorageIQ” to right-click menus')
-    const adminNote = screen.getByText(
-      'Windows asks for approval at each start. Explorer menu commands then run as administrator too.',
-    )
+    const menuNote = screen.getByText('Adds “Scan with StorageIQ”')
+    const adminNote = screen.getByText('Windows asks at each start')
     expect(adminBox().closest('label')).toHaveAttribute(
       'title',
       expect.stringContaining('Delete asks for no permission'),
@@ -172,8 +170,7 @@ describe('<OptionsGroup />', () => {
 
 describe('<OptionsGroup /> automatic update checks', () => {
   const AUTO = 'Check for updates automatically'
-  const CAPTION =
-    'When off, StorageIQ checks for a new version only when you choose Check for updates.'
+  const CAPTION = 'Off: checks only on request'
   const autoBox = () => screen.getByRole('checkbox', { name: AUTO })
 
   it('is checked by default, with a visible caption that describes it', async () => {

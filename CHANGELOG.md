@@ -2,6 +2,19 @@
 
 All notable changes to StorageIQ are listed here, newest first. The format follows Keep a Changelog and the versions follow Semantic Versioning.
 
+## [Unreleased]
+
+### Added
+
+- A Language setting on the Options tab: English and Tiếng Việt, or follow the Windows language. The ribbon, tree, treemap, side views, dialogs, messages, the “Scan with StorageIQ” Explorer entry and the column headers and sheet names of CSV and Excel exports all follow it, with no restart. Numbers and dates use the language's format (for example 2.024.136 and 30/11/2026). Known limit: the labels StorageIQ adds to the native Explorer right-click menu stay in English for now.
+- A View group on the Options tab: Tooltips can be turned off; User Interface chooses the theme (Use Windows setting, Light or Dark) and the density (Compact, Normal or Touch).
+- A Recent scans menu on the File tab lists the folders you scanned lately and has a Clear list command.
+
+### Fixed
+
+- The Options tab no longer hides “Check for updates automatically”: its three switches now sit in three columns.
+- A file dated in the far future no longer makes every folder above it show that date in Last Modified. Dates more than a day after the scan started are not added up into folders; the file itself still shows its own date.
+
 ## [1.0.0] - 2026-11-29
 
 ### Added

@@ -372,18 +372,18 @@ export const vi: Messages = {
     restart: 'Có hiệu lực vào lần StorageIQ khởi động tiếp theo',
     menu: {
       label: 'Hiện StorageIQ trong menu chuột phải của Explorer',
-      note: 'Thêm “Quét bằng StorageIQ” vào menu chuột phải',
+      note: 'Thêm “Quét bằng StorageIQ”',
       tip: 'Thêm “Quét bằng StorageIQ” khi bạn bấm chuột phải vào thư mục, ổ đĩa hoặc khoảng trống trong thư mục',
     },
     admin: {
       label: 'Luôn khởi động StorageIQ với quyền quản trị viên',
-      note: 'Windows hỏi xác nhận mỗi lần khởi động. Khi đó các lệnh trong menu Explorer cũng chạy với quyền quản trị viên.',
+      note: 'Windows hỏi mỗi lần khởi động',
       tip: 'Windows hỏi xác nhận mỗi lần StorageIQ khởi động. Khi StorageIQ chạy với quyền quản trị viên, các lệnh trong menu Explorer cũng chạy với quyền quản trị viên: Xóa không hỏi quyền, và Mở sẽ chạy chương trình với quyền quản trị viên.',
       lockedNote: 'Do quản trị viên của bạn đặt cho mọi người dùng',
     },
     auto: {
       label: 'Tự động kiểm tra cập nhật',
-      note: 'Khi tắt, StorageIQ chỉ kiểm tra phiên bản mới khi bạn chọn Kiểm tra cập nhật.',
+      note: 'Tắt: chỉ kiểm tra khi cần',
       tip: 'Tìm bản StorageIQ mới trên GitHub ngay sau khi khởi động và cách vài giờ một lần',
     },
   },
