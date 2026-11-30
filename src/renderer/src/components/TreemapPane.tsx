@@ -29,6 +29,7 @@ interface Shown {
 export function TreemapPane({ height }: { height: number }) {
   const t = useT()
   const language = useWorkspace((s) => s.language)
+  const theme = useWorkspace((s) => s.settings.theme)
   const scanId = useWorkspace((s) => s.scanId)
   const treemapRootId = useWorkspace((s) => s.treemapRootId)
   const mode = useWorkspace((s) => s.mode)
@@ -86,7 +87,7 @@ export function TreemapPane({ height }: { height: number }) {
   }, [])
 
   // The block labels come from the language catalogue: redraw when it changes.
-  useEffect(() => setThemeVersion((version) => version + 1), [language])
+  useEffect(() => setThemeVersion((version) => version + 1), [language, theme])
 
   // Ask the scanner for a layout; only the newest answer is drawn.
   useEffect(() => {

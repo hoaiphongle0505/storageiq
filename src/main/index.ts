@@ -11,6 +11,7 @@ import {
   dialog,
   ipcMain,
   Menu,
+  nativeTheme,
   screen,
   session,
   shell,
@@ -498,10 +499,14 @@ if (process.argv.includes(SELF_TEST_FLAG)) {
           systemLocale,
           setLanguage: setMainLanguage,
           relabelExplorerMenu: () => options.relabelExplorerMenu(),
+          setThemeSource: (theme) => {
+            nativeTheme.themeSource = theme
+          },
         }),
       })
       await settings.load() // before the window: the preload hands these to the first paint
       setMainLanguage(resolveLanguage(settings.get().language, systemLocale))
+      nativeTheme.themeSource = settings.get().theme
       if (app.isPackaged) {
         Menu.setApplicationMenu(null)
       }

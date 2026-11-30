@@ -5,10 +5,17 @@ import { createSettingsEffects } from './settings-effects'
 function setup(systemLocale = 'en-US') {
   const setLanguage = vi.fn()
   const relabelExplorerMenu = vi.fn()
+  const setThemeSource = vi.fn()
   return {
-    apply: createSettingsEffects({ systemLocale, setLanguage, relabelExplorerMenu }),
+    apply: createSettingsEffects({
+      systemLocale,
+      setLanguage,
+      relabelExplorerMenu,
+      setThemeSource,
+    }),
     setLanguage,
     relabelExplorerMenu,
+    setThemeSource,
   }
 }
 
@@ -31,5 +38,13 @@ describe('settings effects', () => {
     apply({ ...DEFAULT_SETTINGS, tooltips: false }, DEFAULT_SETTINGS)
     expect(setLanguage).not.toHaveBeenCalled()
     expect(relabelExplorerMenu).not.toHaveBeenCalled()
+  })
+
+  it('a theme change sets the native theme source', () => {
+    const { apply, setThemeSource } = setup()
+    apply({ ...DEFAULT_SETTINGS, theme: 'dark' }, DEFAULT_SETTINGS)
+    expect(setThemeSource).toHaveBeenCalledWith('dark')
+    apply({ ...DEFAULT_SETTINGS, theme: 'dark' }, { ...DEFAULT_SETTINGS, theme: 'dark' })
+    expect(setThemeSource).toHaveBeenCalledTimes(1)
   })
 })
