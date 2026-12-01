@@ -8,15 +8,25 @@ import { renderWithStores } from '../test/render'
 import { ViewGroup } from './ViewGroup'
 
 describe('<ViewGroup />', () => {
-  it('Tooltips is a toggle that saves the opposite value', async () => {
+  it('Tooltips is a menu of three independent switches that each save the opposite value', async () => {
     const api = createFakeApi()
     const user = userEvent.setup()
     renderWithStores(<ViewGroup />, api)
-    const toggle = screen.getByRole('button', { name: 'Tooltips' })
-    expect(toggle).toHaveAttribute('aria-pressed', 'true')
-    await user.click(toggle)
-    expect(api.setSetting).toHaveBeenCalledWith({ key: 'tooltips', value: false })
-    await waitFor(() => expect(toggle).toHaveAttribute('aria-pressed', 'false'))
+    await user.click(screen.getByRole('button', { name: /^Tooltips/ }))
+    const menu = await screen.findByRole('menu', { name: 'Tooltips' })
+    const items = within(menu).getAllByRole('menuitemcheckbox')
+    expect(items.map((item) => item.getAttribute('aria-checked'))).toEqual(['true', 'true', 'true'])
+    await user.click(
+      within(menu).getByRole('menuitemcheckbox', { name: 'Full name when it is cut off' }),
+    )
+    expect(api.setSetting).toHaveBeenCalledWith({ key: 'tooltipNames', value: false })
+    await user.click(screen.getByRole('button', { name: /^Tooltips/ }))
+    await user.click(
+      within(await screen.findByRole('menu', { name: 'Tooltips' })).getByRole('menuitemcheckbox', {
+        name: 'Details of a folder, file or block',
+      }),
+    )
+    expect(api.setSetting).toHaveBeenLastCalledWith({ key: 'tooltipDetails', value: false })
   })
 
   it('User Interface has Theme and Density radio sections, with the current values checked', async () => {
@@ -71,10 +81,20 @@ describe('<ViewGroup />', () => {
     const api = createFakeApi({ setSetting: vi.fn(async () => DEFAULT_SETTINGS) })
     const user = userEvent.setup()
     renderWithStores(<ViewGroup />, api)
-    await user.click(screen.getByRole('button', { name: 'Tooltips' }))
+    await user.click(screen.getByRole('button', { name: /^Tooltips/ }))
+    await user.click(
+      within(await screen.findByRole('menu', { name: 'Tooltips' })).getByRole('menuitemcheckbox', {
+        name: 'Hints on buttons and commands',
+      }),
+    )
     expect(await screen.findByRole('status')).toHaveTextContent(
       'StorageIQ could not save that setting. Your settings are unchanged.',
     )
-    expect(screen.getByRole('button', { name: 'Tooltips' })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(screen.getByRole('button', { name: /^Tooltips/ }))
+    expect(
+      within(await screen.findByRole('menu', { name: 'Tooltips' })).getByRole('menuitemcheckbox', {
+        name: 'Hints on buttons and commands',
+      }),
+    ).toHaveAttribute('aria-checked', 'true')
   })
 })

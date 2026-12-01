@@ -12,6 +12,8 @@ export const vi: Messages = {
   ribbon: {
     label: 'Dải lệnh',
     commands: (tab) => `Lệnh của tab ${tab}`,
+    collapse: 'Thu gọn ribbon (Ctrl+F1)',
+    expandRibbon: 'Mở rộng ribbon (Ctrl+F1)',
     withUpdate: (label) => `${label}, có bản cập nhật`,
     tabs: {
       file: 'Tệp',
@@ -344,7 +346,10 @@ export const vi: Messages = {
     application: 'Ứng dụng',
     tooltips: {
       label: 'Gợi ý',
-      tip: 'Hiển thị hoặc ẩn chú giải công cụ khi bạn trỏ chuột vào một nút hay lệnh',
+      tip: 'Chọn những gợi ý hiện ra khi bạn trỏ chuột vào một thành phần',
+      commands: 'Gợi ý cho nút và lệnh',
+      names: 'Tên đầy đủ khi bị cắt bớt',
+      details: 'Chi tiết của thư mục, tệp hoặc khối',
     },
     userInterface: {
       label: 'Giao diện',

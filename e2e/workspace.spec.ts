@@ -189,7 +189,7 @@ test('sorts by a column and reverses on a second click', async () => {
   const names = async () =>
     (
       await treegrid(page)
-        .locator('[role="row"] > [role="gridcell"]:first-child span[title]')
+        .locator('[role="row"] > [role="gridcell"]:first-child span.truncate')
         .allTextContents()
     ).slice(1, 4)
   expect(await names()).toEqual(['folder-12', 'folder-11', 'folder-10'])

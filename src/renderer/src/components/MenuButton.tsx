@@ -21,6 +21,8 @@ export interface MenuEntry {
   disabled?: boolean
   /** When defined the entry is a radio item: aria-checked, and a check mark when true. */
   checked?: boolean
+  /** With `checked`: an independent on/off item (a checkbox) instead of one choice of several. */
+  toggle?: boolean
   onSelect(): void
 }
 
@@ -89,7 +91,7 @@ export function MenuButton({
   const focusFirstItem = useCallback(() => {
     listRef.current
       ?.querySelector<HTMLElement>(
-        '[role="menuitem"]:not([aria-disabled="true"]), [role="menuitemradio"]:not([aria-disabled="true"])',
+        '[role="menuitem"]:not([aria-disabled="true"]), [role="menuitemradio"]:not([aria-disabled="true"]), [role="menuitemcheckbox"]:not([aria-disabled="true"])',
       )
       ?.focus()
   }, [])
@@ -236,7 +238,13 @@ function MenuGroup({
               <button
                 key={entry.id}
                 type="button"
-                role={entry.checked === undefined ? 'menuitem' : 'menuitemradio'}
+                role={
+                  entry.checked === undefined
+                    ? 'menuitem'
+                    : entry.toggle === true
+                      ? 'menuitemcheckbox'
+                      : 'menuitemradio'
+                }
                 aria-checked={entry.checked}
                 aria-disabled={entry.disabled ? 'true' : undefined}
                 onClick={() => {

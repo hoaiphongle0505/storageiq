@@ -14,7 +14,7 @@ import { formatCount, formatDate, formatSize, middleTruncate } from '../lib/form
 import { useIconCache } from '../lib/icon-cache-context'
 import { extendBy, rangeTo, selectAll, type Selection, single, toggle } from '../lib/selection'
 import { useT } from '../lib/use-t'
-import { useTip } from '../lib/use-tip'
+import { useDetailTip, useNameTip } from '../lib/use-tip'
 import { useSideView } from '../lib/use-side-view'
 import { useWorkspace } from '../stores/workspace-store-context'
 import { CopyCsvButton } from './CopyCsvButton'
@@ -52,7 +52,8 @@ export function topRowDomId(id: NodeId): string {
  */
 export function TopFilesView({ height }: { height: number }) {
   const t = useT()
-  const tip = useTip()
+  const nameTip = useNameTip()
+  const detailTip = useDetailTip()
   const rowH = useRowHeight()
   const scanId = useWorkspace((s) => s.scanId)
   const treemapRootId = useWorkspace((s) => s.treemapRootId)
@@ -222,7 +223,7 @@ export function TopFilesView({ height }: { height: number }) {
       >
         <div role="gridcell" className="flex min-w-0 items-center gap-2 px-3">
           <FileIcon row={{ id: row.id, kind: 'file', name: row.name }} root={false} />
-          <span className="min-w-0 truncate" title={tip(row.name)}>
+          <span className="min-w-0 truncate" {...nameTip(row.name)}>
             {row.name}
           </span>
         </div>
@@ -230,7 +231,7 @@ export function TopFilesView({ height }: { height: number }) {
           role="gridcell"
           className="pr-3 text-right"
           data-bytes={row.size}
-          title={tip(t.fmt.bytes(formatCount(row.size)))}
+          title={detailTip(t.fmt.bytes(formatCount(row.size)))}
         >
           {formatSize(row.size, unit)}
         </div>
@@ -238,14 +239,21 @@ export function TopFilesView({ height }: { height: number }) {
           role="gridcell"
           className="pr-3 text-right"
           data-bytes={row.allocated}
-          title={tip(t.fmt.bytes(formatCount(row.allocated)))}
+          title={detailTip(t.fmt.bytes(formatCount(row.allocated)))}
         >
           {formatSize(row.allocated, unit)}
         </div>
         <div role="gridcell" className="truncate pr-2">
           {formatDate(row.modifiedMs)}
         </div>
-        <div role="gridcell" className="truncate pr-3 text-ink-muted" title={tip(row.folder)}>
+        <div
+          role="gridcell"
+          className="truncate pr-3 text-ink-muted"
+          {...nameTip(
+            row.folder,
+            middleTruncate(row.folder, FOLDER_CHARS) !== row.folder ? true : undefined,
+          )}
+        >
           {middleTruncate(row.folder, FOLDER_CHARS)}
         </div>
       </div>,

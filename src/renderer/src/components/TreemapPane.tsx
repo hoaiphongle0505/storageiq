@@ -1,6 +1,7 @@
 import { type MouseEvent, useEffect, useRef, useState } from 'react'
 import type { SizeMode, TreemapLayout } from '@shared/tree-types'
-import { drawTreemap, hitTest, readTreemapColors } from '../lib/treemap-draw'
+import { drawTreemap, hitTest, readTreemapColors, rectLabel } from '../lib/treemap-draw'
+import { useDetailTip } from '../lib/use-tip'
 import { useT } from '../lib/use-t'
 import { usePaneFolderName } from '../lib/use-pane-folder'
 import { useWorkspace } from '../stores/workspace-store-context'
@@ -143,6 +144,7 @@ export function TreemapPane({ height }: { height: number }) {
   const clickable =
     shown !== null && shown.scanId === scanId && shown.layout.nodeId === treemapRootId
 
+  const detailTip = useDetailTip()
   const folderName = usePaneFolderName()
   const title = folderName === null ? t.pane.tabs.treemap : t.treemap.titleOf(folderName)
 
@@ -164,6 +166,14 @@ export function TreemapPane({ height }: { height: number }) {
             aria-label={t.treemap.imageLabel(title)}
             className="absolute inset-0 size-full"
             style={{ width: layout.width, height: layout.height }}
+            onMouseMove={(event) => {
+              // The tip names the block under the pointer; the browser re-reads `title` as it moves.
+              const { x, y } = pointOf(event)
+              const hit = shown === null ? null : hitTest(shown.layout, x, y)
+              const text = hit === null ? undefined : detailTip(rectLabel(hit, shown!.mode, unit))
+              if (text === undefined) event.currentTarget.removeAttribute('title')
+              else if (event.currentTarget.title !== text) event.currentTarget.title = text
+            }}
             onClick={(event) => {
               if (!clickable) return
               const { x, y } = pointOf(event)

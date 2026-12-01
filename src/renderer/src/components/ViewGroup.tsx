@@ -5,7 +5,7 @@ import { IconChevronDown, IconLanguage, IconTheme, IconTooltips } from '../lib/i
 import { useT } from '../lib/use-t'
 import { useWorkspace } from '../stores/workspace-store-context'
 import { MenuButton, type MenuSection } from './MenuButton'
-import { RIBBON_BUTTON_CLASS, RibbonButton } from './RibbonButton'
+import { RIBBON_BUTTON_CLASS } from './RibbonButton'
 import { Group } from './RibbonGroup'
 
 /** Options tab, left group: Tooltips, User Interface (theme, density) and Language. */
@@ -30,6 +30,23 @@ export function ViewGroup() {
     normal: t.options.userInterface.normal,
     touch: t.options.userInterface.touch,
   }
+  const tooltipEntries = [
+    { key: 'tooltips', label: t.options.tooltips.commands },
+    { key: 'tooltipNames', label: t.options.tooltips.names },
+    { key: 'tooltipDetails', label: t.options.tooltips.details },
+  ] as const
+  const tooltipSections: MenuSection[] = [
+    {
+      id: 'tooltips',
+      entries: tooltipEntries.map(({ key, label }) => ({
+        id: key,
+        label,
+        checked: settings[key],
+        toggle: true,
+        onSelect: () => void save({ key, value: !settings[key] }),
+      })),
+    },
+  ]
   const interfaceSections: MenuSection[] = [
     {
       id: 'theme',
@@ -64,13 +81,18 @@ export function ViewGroup() {
 
   return (
     <Group label={t.options.view}>
-      <RibbonButton
-        label={t.options.tooltips.label}
-        icon={IconTooltips}
+      <MenuButton
+        menuLabel={t.options.tooltips.label}
         title={t.options.tooltips.tip}
-        pressed={settings.tooltips}
-        onClick={() => void save({ key: 'tooltips', value: !settings.tooltips })}
-      />
+        className={RIBBON_BUTTON_CLASS}
+        sections={tooltipSections}
+      >
+        <IconTooltips aria-hidden="true" focusable={false} />
+        <span className="flex items-center gap-0.5">
+          {t.options.tooltips.label}
+          <IconChevronDown aria-hidden="true" focusable={false} />
+        </span>
+      </MenuButton>
       <MenuButton
         menuLabel={t.options.userInterface.menuLabel}
         title={t.options.userInterface.tip}

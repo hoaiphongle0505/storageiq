@@ -11,7 +11,14 @@ export interface AppSettings {
   language: LanguageSetting
   theme: ThemeSetting
   density: DensitySetting
+  /** Hints on buttons and commands. */
   tooltips: boolean
+  /** The full name of a cut-off name or folder, on hover. */
+  tooltipNames: boolean
+  /** Size, allocated, counts and date of a tree row or treemap block, on hover. */
+  tooltipDetails: boolean
+  /** The ribbon shows only its tabs. */
+  ribbonCollapsed: boolean
 }
 
 export type SettingKey = keyof AppSettings
@@ -23,17 +30,24 @@ export const DEFAULT_SETTINGS: Readonly<AppSettings> = Object.freeze({
   theme: 'system',
   density: 'normal',
   tooltips: true,
+  tooltipNames: true,
+  tooltipDetails: true,
+  ribbonCollapsed: false,
 })
 
 const SETTING_KEYS = Object.keys(DEFAULT_SETTINGS) as SettingKey[]
 
 const isOneOf = (values: readonly unknown[]) => (value: unknown) => values.includes(value)
+const isBoolean = (value: unknown) => typeof value === 'boolean'
 const IS_VALID: Record<SettingKey, (value: unknown) => boolean> = {
-  autoUpdate: (value) => typeof value === 'boolean',
+  autoUpdate: isBoolean,
   language: isOneOf(LANGUAGE_SETTINGS),
   theme: isOneOf(THEME_SETTINGS),
   density: isOneOf(DENSITY_SETTINGS),
-  tooltips: (value) => typeof value === 'boolean',
+  tooltips: isBoolean,
+  tooltipNames: isBoolean,
+  tooltipDetails: isBoolean,
+  ribbonCollapsed: isBoolean,
 }
 
 /** Each key is checked on its own: a bad or missing one takes its default, the rest are kept. */

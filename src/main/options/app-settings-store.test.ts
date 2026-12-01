@@ -59,6 +59,9 @@ describe('app settings store', () => {
       theme: 'dark',
       density: 'compact',
       tooltips: false,
+      tooltipNames: false,
+      tooltipDetails: true,
+      ribbonCollapsed: true,
     } as const
     expect(await store.write(next)).toBe(true)
     expect(calls).toEqual([

@@ -55,7 +55,7 @@ export const treegrid = (page: Page) => page.getByRole('treegrid', { name: 'Fold
 export function treeRow(page: Page, name: string): Locator {
   return treegrid(page)
     .getByRole('row')
-    .filter({ has: page.getByRole('gridcell').first().getByTitle(name, { exact: true }) })
+    .filter({ has: page.getByRole('gridcell').first().getByText(name, { exact: true }) })
 }
 
 export async function cellTexts(row: Locator): Promise<string[]> {

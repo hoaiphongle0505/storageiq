@@ -21,6 +21,8 @@ export const en = {
   ribbon: {
     label: 'Ribbon',
     commands: (tab: string) => `${tab} commands`,
+    collapse: 'Collapse the ribbon (Ctrl+F1)',
+    expandRibbon: 'Expand the ribbon (Ctrl+F1)',
     withUpdate: (label: string) => `${label}, update available`,
     tabs: {
       file: 'File',
@@ -359,7 +361,10 @@ export const en = {
     application: 'Application',
     tooltips: {
       label: 'Tooltips',
-      tip: 'Show or hide the hint that appears when you point at a control',
+      tip: 'Choose which hints appear when you point at something',
+      commands: 'Hints on buttons and commands',
+      names: 'Full name when it is cut off',
+      details: 'Details of a folder, file or block',
     },
     userInterface: {
       label: 'User Interface',
