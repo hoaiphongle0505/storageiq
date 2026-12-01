@@ -89,6 +89,7 @@ export function AboutDialog({ onClose }: { onClose(): void }) {
             state.kind === 'up-to-date' ||
             state.kind === 'unavailable' ||
             state.kind === 'error') &&
+            appInfo?.store !== true &&
             checkButton}
           {state.kind === 'available' && (
             <>

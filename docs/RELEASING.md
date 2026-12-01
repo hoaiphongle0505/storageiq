@@ -55,6 +55,15 @@ The Options tab writes two things for the current user, both removed by the unin
 
 **Two installed copies.** Every start of an installed build re-points the three Explorer verbs at the running exe when any of them exists, so with two installed copies (for example a per-user and a per-machine install) the copy started last owns the menu entry. Any packaged copy counts, including one run straight from a build folder such as `win-unpacked`; only `npm run dev` never touches the keys.
 
+## Microsoft Store package (MSIX)
+
+The Store build is the same code as the GitHub build. Inside the MSIX package Electron sets `process.windowsStore`; StorageIQ then reports `AppInfo.store`, never runs electron-updater and hides the update controls, the Explorer menu entry and run as administrator (MSIX redirects HKCU writes into a private hive, and the Store forbids self-update). It is built by hand and is not part of CI or GitHub Releases: an unsigned MSIX cannot be installed by users, and the Store signs it on submission.
+
+1. Create the Partner Center account and reserve the name. Copy **Package/Identity/Name**, **Publisher** and **PublisherDisplayName** into the `appx` block of `electron-builder.store.yml` (they are placeholders now; a package built with them is rejected).
+2. `npm run dist:store` writes `release/<version>-store/StorageIQ-<version>-x64.appx`. The version becomes `X.Y.Z.0` (the Store reserves the fourth part). The tiles come from `build/appx/`, which `npm run icon` regenerates. A "Cannot create symbolic link" message from winCodeSign is harmless (the cache holds macOS files); turn on Windows Developer Mode to silence it.
+3. Before submitting, sideload the package with a self-signed certificate that has the same Publisher, run the Windows App Certification Kit, and check on that install: a scan of a drive and of a folder, the language, theme and Tooltips settings surviving a restart, and no update or Explorer-menu controls anywhere.
+4. Upload the .appx in Partner Center. Listing: category Utilities, privacy policy URL = PRIVACY.md on GitHub, an age rating, and screenshots. The listing text is written there, not in this repo.
+
 ## TODO: code signing (SignPath)
 
 The installer is **unsigned** today. Windows SmartScreen shows “unknown publisher”, and the per-machine install’s administrator prompt shows the same. electron-updater does not require a signature for updates hosted on GitHub today, but a signed build is planned: signing with SignPath is a later step and is not set up yet (the application is pending).

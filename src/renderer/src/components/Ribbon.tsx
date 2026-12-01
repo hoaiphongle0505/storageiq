@@ -31,6 +31,7 @@ import { useFocusgroupFallback } from '../lib/use-focusgroup'
 import { useT } from '../lib/use-t'
 import { useTip } from '../lib/use-tip'
 import { EXPAND_ALL_LEVELS, type PaneTab } from '../stores/workspace-store'
+import { useAppStore } from '../stores/app-store-context'
 import { useWorkspace } from '../stores/workspace-store-context'
 import { MenuButton } from './MenuButton'
 import { OptionsGroup } from './OptionsGroup'
@@ -117,6 +118,7 @@ export function Ribbon({ onAbout }: { onAbout(): void }) {
   const deleteSelection = useWorkspace((s) => s.deleteSelection)
   const togglePane = useWorkspace((s) => s.togglePane)
   const quit = useWorkspace((s) => s.quit)
+  const store = useAppStore((s) => s.appInfo?.store === true)
   const checkForUpdates = useWorkspace((s) => s.checkForUpdates)
   const openLink = useWorkspace((s) => s.openLink)
   const openWhatsNew = useWorkspace((s) => s.openWhatsNew)
@@ -297,16 +299,18 @@ export function Ribbon({ onAbout }: { onAbout(): void }) {
           title={t.ribbon.help.about.tip}
           onClick={onAbout}
         />
-        <RibbonButton
-          label={t.ribbon.help.checkUpdates.label}
-          icon={IconCheckUpdates}
-          title={t.ribbon.help.checkUpdates.tip}
-          badge={updatePending}
-          onClick={() => {
-            void checkForUpdates()
-            onAbout()
-          }}
-        />
+        {!store && (
+          <RibbonButton
+            label={t.ribbon.help.checkUpdates.label}
+            icon={IconCheckUpdates}
+            title={t.ribbon.help.checkUpdates.tip}
+            badge={updatePending}
+            onClick={() => {
+              void checkForUpdates()
+              onAbout()
+            }}
+          />
+        )}
         <RibbonButton
           label={t.ribbon.help.whatsNew.label}
           icon={IconWhatsNew}

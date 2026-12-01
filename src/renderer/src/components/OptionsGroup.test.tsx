@@ -3,7 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { OptionsChangeResult, OptionsState } from '@shared/ipc-contract'
-import { createFakeApi, createVietnameseApi } from '../test/fake-api'
+import { createFakeApi, createVietnameseApi, TEST_APP_INFO } from '../test/fake-api'
 import { renderWithStores } from '../test/render'
 import { OptionsGroup } from './OptionsGroup'
 
@@ -29,6 +29,15 @@ const adminBox = () => screen.getByRole('checkbox', { name: ADMIN })
 const columnOf = (box: HTMLElement) => box.closest('label')!.parentElement as HTMLElement
 
 describe('<OptionsGroup />', () => {
+  it('shows nothing in the Store build', async () => {
+    const { appStore } = renderOptions(OFF, {
+      getAppInfo: vi.fn(async () => ({ ...TEST_APP_INFO, store: true })),
+    })
+    expect(screen.getByRole('group', { name: 'Application' })).toBeInTheDocument()
+    await appStore.getState().loadAppInfo()
+    await waitFor(() => expect(screen.queryByRole('group')).not.toBeInTheDocument())
+  })
+
   it('renders the Application group with three checkboxes', async () => {
     renderOptions()
     expect(screen.getByRole('group', { name: 'Application' })).toBeInTheDocument()

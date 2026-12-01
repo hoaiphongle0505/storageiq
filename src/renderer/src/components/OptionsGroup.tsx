@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react'
 import type { OptionsState } from '@shared/ipc-contract'
 import { useT } from '../lib/use-t'
 import { useTip } from '../lib/use-tip'
+import { useAppStore } from '../stores/app-store-context'
 import { useWorkspace } from '../stores/workspace-store-context'
 import { Group } from './RibbonGroup'
 
@@ -86,6 +87,7 @@ export function OptionsGroup() {
   const [busy, setBusy] = useState(false)
   const [messages, setMessages] = useState<{ menu?: string; admin?: string; auto?: string }>({})
   const baseId = useId()
+  const store = useAppStore((s) => s.appInfo?.store === true)
 
   useEffect(() => {
     let current = true
@@ -127,6 +129,9 @@ export function OptionsGroup() {
       setMessages({ [which]: result.error })
     }
   }
+
+  // Store build: the Store updates the app and MSIX hides registry writes, so every control is moot.
+  if (store) return null
 
   const readFailed = loadFailed || state?.readFailed === true
   const available = state?.available === true && !readFailed

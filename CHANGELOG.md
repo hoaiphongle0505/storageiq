@@ -4,6 +4,10 @@ All notable changes to StorageIQ are listed here, newest first. The format follo
 
 ## [Unreleased]
 
+### Added
+
+- A Microsoft Store (MSIX) package. In it the Store keeps the app up to date, so the update checks, the Explorer menu entry and run as administrator are hidden.
+
 ## [1.2.0] - 2026-11-30
 
 ### Added

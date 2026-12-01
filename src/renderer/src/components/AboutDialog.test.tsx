@@ -40,6 +40,12 @@ describe('<AboutDialog />', () => {
     expect(dialog()).not.toHaveTextContent('Stable')
   })
 
+  it('the Store build has no Check for updates button', async () => {
+    await renderAbout({ info: { ...TEST_APP_INFO, store: true } })
+    expect(screen.queryByRole('button', { name: 'Check for updates' })).not.toBeInTheDocument()
+    expect(dialog()).toHaveTextContent('Version 0.1.0')
+  })
+
   it('idle offers Check for updates and clicking it calls checkForUpdates', async () => {
     const user = userEvent.setup()
     const { api } = await renderAbout()
