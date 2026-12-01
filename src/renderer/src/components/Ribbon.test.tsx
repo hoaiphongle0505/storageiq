@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { ExportResult } from '@shared/ipc-contract'
 import { DEFAULT_SETTINGS } from '@shared/app-settings'
-import { createFakeApi, createVietnameseApi } from '../test/fake-api'
+import { createFakeApi, createVietnameseApi, TEST_APP_INFO } from '../test/fake-api'
 import { renderWithStores } from '../test/render'
 import { makeDone } from '../test/scan-fixtures'
 import { Ribbon } from './Ribbon'
@@ -307,6 +307,18 @@ describe('<Ribbon />', () => {
     await user.click(screen.getByRole('tab', { name: 'Help' }))
     await user.click(command('About'))
     expect(onAbout).toHaveBeenCalledTimes(1)
+  })
+
+  it('the Store build has no Check for updates button', async () => {
+    const user = userEvent.setup()
+    const api = createFakeApi({
+      getAppInfo: vi.fn(async () => ({ ...TEST_APP_INFO, store: true })),
+    })
+    const { appStore } = renderRibbon(api)
+    await appStore.getState().loadAppInfo()
+    await user.click(screen.getByRole('tab', { name: 'Help' }))
+    expect(command('About')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Check for updates' })).not.toBeInTheDocument()
   })
 
   it('Check for updates calls checkForUpdates and opens the About dialog', async () => {

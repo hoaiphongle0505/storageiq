@@ -1,0 +1,31 @@
+# Microsoft Store (MSIX) package. Same code as the GitHub build; the app detects the package at
+# run time (process.windowsStore). Build with `npm run dist:store`, see docs/RELEASING.md.
+extends: electron-builder.yml
+
+directories:
+  output: release/${version}-store
+
+win:
+  target:
+    - target: appx
+      arch:
+        - x64
+  artifactName: ${productName}-${version}-${arch}.${ext}
+
+# The Store updates the app: no update feed and no app-update.yml in the package.
+publish: null
+
+appx:
+  # PLACEHOLDERS until the Partner Center account exists: take the three values from
+  # Partner Center > Product identity. A package built with these is rejected by the Store.
+  identityName: StorageIQ.Placeholder
+  publisher: CN=00000000-0000-0000-0000-000000000000
+  publisherDisplayName: StorageIQ
+  applicationId: StorageIQ
+  displayName: StorageIQ
+  languages:
+    - en-US
+    - vi-VN
+  # A Win32 app that scans every drive.
+  capabilities:
+    - runFullTrust

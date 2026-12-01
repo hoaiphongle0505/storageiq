@@ -1,6 +1,6 @@
 # Microsoft Store (MSIX) build — design
 
-Status: approved 2026-11-30. Target: StorageIQ 1.2.0 (the Store build is the same code as the GitHub build).
+Status: approved 2026-11-30. Target: StorageIQ 1.3.0 (the Store build is the same code as the GitHub build).
 
 ## Goal
 
@@ -19,7 +19,7 @@ Ship StorageIQ through the Microsoft Store as an MSIX package signed by Microsof
    - Capability `runFullTrust` (Win32 app that scans drives).
    - Languages `en-US`, `vi-VN`.
    - Tiles and Store logo generated from `build/icon.svg` into `build/appx/`.
-   - electron-builder maps `1.2.0` to `1.2.0.0` (the Store reserves the fourth part).
+   - electron-builder maps `1.3.0` to `1.3.0.0` (the Store reserves the fourth part).
 4. **Not in CI, not in GitHub Releases.** An unsigned MSIX cannot be installed by users and the Store re-signs on submission. The owner builds locally and uploads to Partner Center. Steps go into `docs/RELEASING.md`, plus a short "Store listing" checklist (privacy URL = PRIVACY.md on GitHub, age rating, category Utilities).
 5. **Tests.**
    - Unit: `process.windowsStore` true means no update check is scheduled and `AppInfo.store` is true; the renderer hides the three controls and the About check button when `store` is true, and shows them otherwise.

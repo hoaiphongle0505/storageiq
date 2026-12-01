@@ -41,6 +41,7 @@ const appInfo: AppInfo = {
   electronVersion: '38.0.0',
   chromeVersion: '140.0.0',
   channel: 'Stable',
+  store: false,
 }
 
 function createHandlers(overrides: Partial<IpcHandlerMap> = {}): IpcHandlerMap {

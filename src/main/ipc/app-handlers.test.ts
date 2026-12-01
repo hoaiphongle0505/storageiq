@@ -19,6 +19,7 @@ function setup(overrides: Partial<AppHandlerDeps> = {}) {
       arch: 'x64',
       electronVersion: '38.0.0',
       chromeVersion: '140.0.0',
+      store: false,
     },
     installUpdate,
     ...overrides,
@@ -59,6 +60,22 @@ describe('app:get-info', () => {
       electronVersion: '38.0.0',
       chromeVersion: '140.0.0',
       channel: 'Stable',
+      store: false,
+    })
+  })
+
+  it('reports the Store package through the runtime flag', async () => {
+    const { handlers } = setup({
+      runtime: {
+        platform: 'win32',
+        arch: 'x64',
+        electronVersion: '1',
+        chromeVersion: '1',
+        store: true,
+      },
+    })
+    await expect(Promise.resolve(handlers['app:get-info'].handle(event))).resolves.toMatchObject({
+      store: true,
     })
   })
 })

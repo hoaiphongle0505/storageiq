@@ -47,6 +47,7 @@ export const TEST_APP_INFO: AppInfo = {
   electronVersion: '45.3.4',
   chromeVersion: '150.0.7000.0',
   channel: 'Stable',
+  store: false,
 }
 
 /** The file the fake bridge says an export wrote. */

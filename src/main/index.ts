@@ -110,6 +110,8 @@ async function readBounded(file: string, max: number): Promise<string> {
 
 let mainWindow: BrowserWindow | null = null
 let quitting = false
+// The Microsoft Store (MSIX) package: the Store updates the app, and HKCU writes are redirected.
+const isStore = process.windowsStore === true
 let updater: Updater | null = null
 let driveApi: Promise<DriveApi> | null = null
 let shellPool: ShellWorkerPool | null = null
@@ -550,6 +552,7 @@ if (process.argv.includes(SELF_TEST_FLAG)) {
             arch: process.arch,
             electronVersion: process.versions.electron,
             chromeVersion: process.versions.chrome,
+            store: isStore,
           },
           installUpdate: () => updater?.install(),
         }),
@@ -675,7 +678,7 @@ if (process.argv.includes(SELF_TEST_FLAG)) {
       watchRendererLifecycle(mainWindow.webContents, () => launch.rendererGone())
       void launch.handleArgv(process.argv)
       // The install folder may have changed (update, moved app): point the menu at this exe.
-      if (app.isPackaged) {
+      if (app.isPackaged && !isStore) {
         options.repairExplorerMenu()
         options.relabelExplorerMenu() // a language chosen earlier
       }
@@ -683,7 +686,7 @@ if (process.argv.includes(SELF_TEST_FLAG)) {
       updater = createUpdater({
         autoUpdater,
         autoCheck: () => settings.get().autoUpdate,
-        isPackaged: app.isPackaged,
+        isPackaged: app.isPackaged && !isStore,
         selfTest: process.argv.includes(SELF_TEST_FLAG),
         version: app.getVersion(),
         send: sendEvent,

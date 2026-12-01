@@ -28,7 +28,7 @@ app.commandLine.appendSwitch('high-dpi-support', '1')
 async function createRasteriser() {
   const win = new BrowserWindow({
     show: false,
-    width: 256,
+    width: 310,
     height: 256,
     useContentSize: true,
     frame: false,
@@ -41,20 +41,20 @@ async function createRasteriser() {
     '<img id="i" style="display:block"></body></html>'
   await win.loadURL(`data:text/html;base64,${Buffer.from(page).toString('base64')}`)
   return {
-    async render(svgText, size) {
+    async render(svgText, size, height = size) {
       const dataUrl = `data:image/svg+xml;base64,${Buffer.from(svgText).toString('base64')}`
       await win.webContents.executeJavaScript(`(async () => {
         const img = document.getElementById('i')
         img.width = ${size}
-        img.height = ${size}
+        img.height = ${height}
         img.src = ${JSON.stringify(dataUrl)}
         await img.decode()
       })()`)
       await new Promise((resolve) => setTimeout(resolve, 200))
-      const image = await win.webContents.capturePage({ x: 0, y: 0, width: size, height: size })
+      const image = await win.webContents.capturePage({ x: 0, y: 0, width: size, height })
       const actual = image.getSize()
-      if (actual.width !== size || actual.height !== size) {
-        throw new Error(`Captured ${actual.width}x${actual.height}, expected ${size}x${size}`)
+      if (actual.width !== size || actual.height !== height) {
+        throw new Error(`Captured ${actual.width}x${actual.height}, expected ${size}x${height}`)
       }
       return image.toPNG()
     },
@@ -100,6 +100,21 @@ async function main() {
       for (const { size, png } of entries) {
         writeFileSync(path.join(process.env.ICON_SHEET_DIR, `icon-${size}.png`), png)
       }
+    }
+    // Tiles for the Microsoft Store package (electron-builder reads build/appx/ by these names).
+    const logo = readFileSync(path.join(buildDir, 'icon.svg'), 'utf8')
+    const wide =
+      '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="310" height="150" viewBox="0 0 310 150">' +
+      `<image x="80" width="150" height="150" xlink:href="data:image/svg+xml;base64,${Buffer.from(logo).toString('base64')}"/></svg>`
+    const tiles = [
+      ['Square44x44Logo.png', logo, 44],
+      ['StoreLogo.png', logo, 50],
+      ['Square150x150Logo.png', logo, 150],
+      ['Wide310x150Logo.png', wide, 310, 150],
+    ]
+    mkdirSync(path.join(buildDir, 'appx'), { recursive: true })
+    for (const [name, svg, width, height] of tiles) {
+      writeFileSync(path.join(buildDir, 'appx', name), await rasteriser.render(svg, width, height))
     }
     console.log(`Wrote build/icon.ico (${SIZES.join(', ')}) and build/icon.png`)
   } finally {

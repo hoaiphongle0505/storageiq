@@ -40,6 +40,8 @@ export interface AppInfo {
   chromeVersion: string
   /** `Beta` when the version has a pre-release tag, else `Stable`. */
   channel: 'Beta' | 'Stable'
+  /** True inside the Microsoft Store (MSIX) package: the Store updates the app and owns its install. */
+  store: boolean
 }
 
 /** Outcome of the native "choose a folder" dialog. */

@@ -13,7 +13,13 @@ export interface AppHandlerDeps {
     ): Promise<OpenDialogReturnValue>
   }
   getMainWindow(): BrowserWindow | null
-  runtime: { platform: string; arch: string; electronVersion: string; chromeVersion: string }
+  runtime: {
+    platform: string
+    arch: string
+    electronVersion: string
+    chromeVersion: string
+    store: boolean
+  }
   installUpdate(): void
 }
 
