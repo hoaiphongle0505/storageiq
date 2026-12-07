@@ -30,6 +30,7 @@ import { extendBy, rangeTo, selectAll, type Selection, single, toggle } from '..
 import { useWorkspace } from '../stores/workspace-store-context'
 import { CopyCsvButton } from './CopyCsvButton'
 import { FileIcon } from './FileIcon'
+import { KnownBadge } from './KnownBadge'
 import { PaneShell } from './PaneShell'
 import {
   PaneMessage,
@@ -294,6 +295,7 @@ export function SearchView({ height }: { height: number }) {
                       row={{ id: row.id, kind: row.isFolder ? 'folder' : 'file', name: row.name }}
                       root={false}
                     />
+                    <KnownBadge name={row.name} kind={row.isFolder ? 'folder' : 'file'} />
                     <span className="min-w-0 truncate" {...nameTip(row.name)}>
                       {row.name}
                     </span>
