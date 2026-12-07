@@ -19,6 +19,7 @@ import { useSideView } from '../lib/use-side-view'
 import { useWorkspace } from '../stores/workspace-store-context'
 import { CopyCsvButton } from './CopyCsvButton'
 import { FileIcon } from './FileIcon'
+import { KnownBadge } from './KnownBadge'
 import { PaneShell } from './PaneShell'
 import { useRowHeight } from '../lib/row-height'
 import { Button } from './Button'
@@ -223,6 +224,7 @@ export function TopFilesView({ height }: { height: number }) {
       >
         <div role="gridcell" className="flex min-w-0 items-center gap-2 px-3">
           <FileIcon row={{ id: row.id, kind: 'file', name: row.name }} root={false} />
+          <KnownBadge name={row.name} kind="file" />
           <span className="min-w-0 truncate" {...nameTip(row.name)}>
             {row.name}
           </span>

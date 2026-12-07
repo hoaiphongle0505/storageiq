@@ -38,6 +38,7 @@ import { useRowHeight, rowHeight } from '../lib/row-height'
 import { useT } from '../lib/use-t'
 import { useDetailTip, useNameTip } from '../lib/use-tip'
 import { FileIcon } from './FileIcon'
+import { KnownBadge, knownLines } from './KnownBadge'
 
 /** Must equal `--size-tree-row` in design/tokens.json. */
 export const TREE_ROW_HEIGHT = rowHeight('normal')
@@ -124,7 +125,10 @@ function GridRow({
           `${t.tree.columns.files}: ${formatCount(row.files)}`,
           `${t.tree.columns.folders}: ${formatCount(row.folders)}`,
           `${t.tree.columns.modified}: ${formatDate(row.modifiedMs)}`,
-        ].join('\n'),
+          knownLines(t, row.name, row.kind),
+        ]
+          .filter(Boolean)
+          .join('\n'),
       )}
       onClick={(event) => onSelect(row.id, event)}
       onDoubleClick={(event) => {
@@ -173,6 +177,7 @@ function GridRow({
             style={{ width: `${Math.min(1, share) * 100}%` }}
           />
           <span className="relative shrink-0">{formatModeValue(row, mode, unit, share)}</span>
+          {row.kind !== 'files' && <KnownBadge name={row.name} kind={row.kind} />}
           <span className="relative min-w-0 truncate" {...nameTip(rowName(row))}>
             {rowName(row)}
           </span>

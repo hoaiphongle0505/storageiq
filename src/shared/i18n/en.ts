@@ -454,4 +454,106 @@ export const en = {
     fileBusy: 'The file is open in another program, or StorageIQ is not allowed to write there.',
     noSpace: 'There is not enough free space to save the file.',
   },
+  known: {
+    safety: { safe: 'Safe to clean up', careful: 'Be careful', keep: 'Do not delete by hand' },
+    items: {
+      recycleBin: {
+        what: 'Where Windows keeps files you deleted until you empty the Recycle Bin.',
+        advice: 'Empty the Recycle Bin to free this space.',
+      },
+      winSxS: {
+        what: "Windows' component store: the files Windows needs to update, repair and roll back itself.",
+        advice:
+          'Do not delete it by hand. Use Disk Cleanup, or DISM /Online /Cleanup-Image /StartComponentCleanup, to shrink it safely.',
+      },
+      windowsOld: {
+        what: 'The previous Windows installation, kept after an upgrade so you can go back.',
+        advice:
+          'Safe to remove once you will not go back. Remove it with Disk Cleanup (Previous Windows installation), not with Delete.',
+      },
+      systemVolumeInformation: {
+        what: 'Restore points and other system data that Windows keeps on each drive.',
+        advice:
+          'Do not delete it. Reduce the space restore points use in the System Protection settings.',
+      },
+      upgradeTemp: {
+        what: 'Temporary files left by a Windows upgrade.',
+        advice: 'Disk Cleanup can remove them. Leave them while an upgrade is running.',
+      },
+      softwareDistribution: {
+        what: 'Windows updates that were downloaded.',
+        advice:
+          'Disk Cleanup (Windows Update Cleanup) removes the old ones. Leave the folder while an update is installing.',
+      },
+      msoCache: {
+        what: 'Install files of an older Microsoft Office, used to repair it.',
+        advice:
+          'Removing it can stop Office from repairing itself. Leave it unless you need the space.',
+      },
+      configMsi: {
+        what: 'Temporary files of the Windows Installer, left behind by installs that did not finish.',
+        advice: 'Let Windows manage it. Do not delete it while something is installing.',
+      },
+      driverStore: {
+        what: 'The driver packages that Windows keeps for your hardware.',
+        advice:
+          'Do not delete it. Unused drivers can be removed with Disk Cleanup (Device driver packages).',
+      },
+      windowsApps: {
+        what: 'The files of apps installed from the Microsoft Store.',
+        advice: 'Do not delete it by hand. Uninstall the apps in Settings instead.',
+      },
+      recovery: {
+        what: 'The Windows recovery tools and the reset image.',
+        advice: 'Do not delete it. Windows may then be unable to reset or repair itself.',
+      },
+      minidump: {
+        what: 'Small crash reports that Windows wrote after a blue-screen crash.',
+        advice: 'Safe to delete if you are not investigating a crash.',
+      },
+      crashDumps: {
+        what: 'Crash reports that apps wrote when they stopped working.',
+        advice: 'Safe to delete.',
+      },
+      nodeModules: {
+        what: 'The libraries a JavaScript project downloaded.',
+        advice:
+          'Safe to delete. npm install brings it back, and the project will not run until you do.',
+      },
+      gradle: {
+        what: 'The cache of the Gradle build tool.',
+        advice: 'Safe to delete. It is downloaded again the next time you build.',
+      },
+      nuget: {
+        what: 'Packages downloaded for .NET projects.',
+        advice: 'Safe to delete. They are downloaded again when needed.',
+      },
+      git: {
+        what: 'The history of a Git project.',
+        advice: 'Do not delete it. You would lose the project’s history and versions.',
+      },
+      appData: {
+        what: 'Settings, caches and data of your apps for this Windows user.',
+        advice:
+          'Do not delete it as a whole. Look inside for large caches and clear them from the app.',
+      },
+      hiberfil: {
+        what: 'The file Windows uses for hibernation and Fast Startup.',
+        advice:
+          'To remove it, turn hibernation off (powercfg /h off in an administrator window). Do not delete it by hand.',
+      },
+      pagefile: {
+        what: 'Virtual memory: Windows uses it when RAM runs low.',
+        advice: 'Do not delete it. Change its size in System, Advanced, Performance settings.',
+      },
+      swapfile: {
+        what: 'Virtual memory for Microsoft Store apps.',
+        advice: 'Do not delete it. Windows manages it together with the paging file.',
+      },
+      memoryDump: {
+        what: 'A copy of memory that Windows saved when it crashed.',
+        advice: 'Safe to delete if you are not investigating a crash.',
+      },
+    },
+  },
 } as const

@@ -437,4 +437,104 @@ export const vi: Messages = {
     fileBusy: 'Tệp đang mở trong chương trình khác, hoặc StorageIQ không được phép ghi vào đó.',
     noSpace: 'Không đủ dung lượng trống để lưu tệp.',
   },
+  known: {
+    safety: { safe: 'An toàn để dọn', careful: 'Cần cẩn thận', keep: 'Đừng xóa thủ công' },
+    items: {
+      recycleBin: {
+        what: 'Nơi Windows giữ các tệp bạn đã xóa cho đến khi bạn làm sạch Thùng rác.',
+        advice: 'Làm sạch Thùng rác để lấy lại dung lượng này.',
+      },
+      winSxS: {
+        what: 'Kho thành phần của Windows: các tệp Windows cần để cập nhật, sửa chữa và quay lại phiên bản trước.',
+        advice:
+          'Đừng xóa thủ công. Dùng Disk Cleanup, hoặc DISM /Online /Cleanup-Image /StartComponentCleanup, để thu nhỏ an toàn.',
+      },
+      windowsOld: {
+        what: 'Bản Windows cũ, được giữ lại sau khi nâng cấp để bạn có thể quay lại.',
+        advice:
+          'Có thể xóa khi bạn chắc chắn không quay lại. Xóa bằng Disk Cleanup (Previous Windows installation), đừng dùng Delete.',
+      },
+      systemVolumeInformation: {
+        what: 'Các điểm khôi phục và dữ liệu hệ thống khác mà Windows giữ trên mỗi ổ đĩa.',
+        advice: 'Đừng xóa. Muốn giảm dung lượng thì chỉnh trong System Protection.',
+      },
+      upgradeTemp: {
+        what: 'Các tệp tạm còn lại sau khi nâng cấp Windows.',
+        advice: 'Disk Cleanup có thể xóa chúng. Đừng đụng vào khi đang nâng cấp.',
+      },
+      softwareDistribution: {
+        what: 'Các bản cập nhật Windows đã tải về.',
+        advice:
+          'Disk Cleanup (Windows Update Cleanup) xóa các bản cũ. Đừng đụng vào thư mục khi đang cài cập nhật.',
+      },
+      msoCache: {
+        what: 'Tệp cài đặt của một bản Microsoft Office cũ, dùng để sửa chữa Office.',
+        advice:
+          'Xóa nó có thể làm Office không tự sửa được. Cứ để nguyên nếu bạn chưa cần dung lượng.',
+      },
+      configMsi: {
+        what: 'Các tệp tạm của Windows Installer, còn sót lại từ những lần cài chưa xong.',
+        advice: 'Để Windows tự quản lý. Đừng xóa khi đang có chương trình cài đặt.',
+      },
+      driverStore: {
+        what: 'Các gói trình điều khiển (driver) mà Windows giữ cho phần cứng của bạn.',
+        advice:
+          'Đừng xóa. Driver không dùng nữa có thể gỡ bằng Disk Cleanup (Device driver packages).',
+      },
+      windowsApps: {
+        what: 'Tệp của các ứng dụng cài từ Microsoft Store.',
+        advice: 'Đừng xóa thủ công. Hãy gỡ ứng dụng trong Cài đặt (Settings).',
+      },
+      recovery: {
+        what: 'Công cụ khôi phục của Windows và ảnh dùng để đặt lại máy.',
+        advice: 'Đừng xóa. Windows có thể không còn tự đặt lại hoặc sửa chữa được.',
+      },
+      minidump: {
+        what: 'Các báo cáo lỗi nhỏ Windows ghi lại sau khi màn hình xanh.',
+        advice: 'An toàn để xóa nếu bạn không đang điều tra lỗi.',
+      },
+      crashDumps: {
+        what: 'Các báo cáo lỗi mà ứng dụng ghi lại khi bị treo.',
+        advice: 'An toàn để xóa.',
+      },
+      nodeModules: {
+        what: 'Các thư viện mà một dự án JavaScript đã tải về.',
+        advice:
+          'An toàn để xóa. Chạy npm install là có lại, và dự án chưa chạy được cho đến khi bạn làm vậy.',
+      },
+      gradle: {
+        what: 'Bộ nhớ đệm (cache) của công cụ build Gradle.',
+        advice: 'An toàn để xóa. Lần build sau sẽ tải lại.',
+      },
+      nuget: {
+        what: 'Các gói đã tải về cho dự án .NET.',
+        advice: 'An toàn để xóa. Khi cần sẽ được tải lại.',
+      },
+      git: {
+        what: 'Lịch sử của một dự án Git.',
+        advice: 'Đừng xóa. Bạn sẽ mất lịch sử và các phiên bản của dự án.',
+      },
+      appData: {
+        what: 'Cài đặt, cache và dữ liệu của các ứng dụng cho người dùng Windows này.',
+        advice: 'Đừng xóa cả thư mục. Hãy tìm bên trong các cache lớn và xóa từ chính ứng dụng.',
+      },
+      hiberfil: {
+        what: 'Tệp Windows dùng cho chế độ ngủ đông (hibernate) và Fast Startup.',
+        advice:
+          'Muốn bỏ nó, hãy tắt ngủ đông (powercfg /h off trong cửa sổ quản trị). Đừng xóa thủ công.',
+      },
+      pagefile: {
+        what: 'Bộ nhớ ảo: Windows dùng khi RAM sắp hết.',
+        advice: 'Đừng xóa. Muốn đổi kích thước, vào System, Advanced, Performance.',
+      },
+      swapfile: {
+        what: 'Bộ nhớ ảo cho các ứng dụng Microsoft Store.',
+        advice: 'Đừng xóa. Windows quản lý nó cùng với tệp phân trang.',
+      },
+      memoryDump: {
+        what: 'Bản sao bộ nhớ mà Windows lưu lại khi máy gặp sự cố.',
+        advice: 'An toàn để xóa nếu bạn không đang điều tra lỗi.',
+      },
+    },
+  },
 }
