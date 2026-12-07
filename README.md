@@ -2,7 +2,7 @@
 
 A free, open-source disk space analyzer for Windows. StorageIQ shows where your disk space went, and explains it in plain words. It scans a drive or folder and shows which folders and files use the most space, so you can decide what to clean up.
 
-> **Status:** 1.2.0. Adds a Tooltips menu, a collapsible ribbon, language (English, Vietnamese), theme and density settings, and Recent scans. The app has an analyzer workspace with a column tree, a file-type treemap and the Windows Explorer context menu. Side views list Top files, Types and Age, with charts and CSV/Excel export. A Search tab filters by name, size, type and age, and selected files and folders can be deleted to the Recycle Bin. See the [roadmap](docs/ROADMAP.md).
+> **Status:** 1.3.0. Marks well-known space hogs such as WinSxS and hiberfil.sys with a hint on what they are, and adds a Tooltips menu, a collapsible ribbon, language (English, Vietnamese), theme and density settings, and Recent scans. The app has an analyzer workspace with a column tree, a file-type treemap and the Windows Explorer context menu. Side views list Top files, Types and Age, with charts and CSV/Excel export. A Search tab filters by name, size, type and age, and selected files and folders can be deleted to the Recycle Bin. See the [roadmap](docs/ROADMAP.md).
 
 ## Requirements
 

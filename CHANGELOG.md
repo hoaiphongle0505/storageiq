@@ -4,10 +4,12 @@ All notable changes to StorageIQ are listed here, newest first. The format follo
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-07
+
 ### Added
 
 - A small mark before the name of about twenty well-known space hogs (WinSxS, hiberfil.sys, $Recycle.Bin, Windows.old, node_modules and others) in the folder tree, Top files and Search. It says whether the item is safe to clean up, needs care or should not be deleted by hand, and its tip explains what the item is and what to do instead. Matching is by name only, so names that could be anyone's own folder (Temp, Downloads) are not marked.
-- A Microsoft Store (MSIX) package. In it the Store keeps the app up to date, so the update checks, the Explorer menu entry and run as administrator are hidden.
+- Groundwork for a Microsoft Store (MSIX) package, which is not published yet. In that package the Store keeps the app up to date, so the update checks, the Explorer menu entry and run as administrator are hidden.
 
 ## [1.2.0] - 2026-11-30
 
