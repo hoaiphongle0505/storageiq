@@ -36,7 +36,7 @@ export function KnownBadge({ name, kind }: { name: string; kind: KnownKind }) {
       role="img"
       aria-label={t.known.safety[item.safety]}
       title={detailTip(knownText(t, item))}
-      className={`relative inline-flex size-4 shrink-0 items-center justify-center rounded-full text-[11px] leading-none font-bold ${className}`}
+      className={`relative inline-flex size-[18px] shrink-0 items-center justify-center rounded-full text-xs leading-none font-bold ring-1 ring-current ${className}`}
     >
       {glyph}
     </span>
