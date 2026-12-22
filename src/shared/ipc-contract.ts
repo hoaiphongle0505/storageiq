@@ -13,6 +13,7 @@ import type {
 import type { ExportFormat, ExportSummary } from './scanner-protocol'
 import type {
   AgeRow,
+  CleanupRow,
   NodeId,
   SearchCriteria,
   SearchResult,
@@ -196,6 +197,10 @@ export interface IpcContract {
   }
   'side:types': { args: [scanId: string, nodeId: NodeId]; result: TypeRow[] | null }
   'side:age': { args: [scanId: string, nodeId: NodeId]; result: AgeRow[] | null }
+  'side:cleanup': {
+    args: [scanId: string, nodeId: NodeId, mode: SizeMode]
+    result: CleanupRow[] | null
+  }
   'side:search': {
     args: [scanId: string, nodeId: NodeId, mode: SizeMode, criteria: SearchCriteria]
     result: SearchResult | null
@@ -313,6 +318,11 @@ export interface StorageIQApi {
   getTypeBreakdown(scanId: string, nodeId: NodeId): Promise<TypeRow[] | null>
   /** Bytes per modification-age bucket below a folder (always 8 rows); null when gone. */
   getAgeBreakdown(scanId: string, nodeId: NodeId): Promise<AgeRow[] | null>
+  /**
+   * Known cache, temp and build folders below a folder (up to 1,000), ranked by the Mode: allocated
+   * size for Allocated, logical size otherwise; null when the node no longer exists.
+   */
+  getCleanup(scanId: string, nodeId: NodeId, mode: SizeMode): Promise<CleanupRow[] | null>
   /** Files and folders below a folder matching the criteria, biggest first; null when gone. */
   searchNodes(
     scanId: string,

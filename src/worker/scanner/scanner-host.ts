@@ -133,6 +133,12 @@ function parseQuery(value: unknown): ScannerQuery | null {
       return str(nodeId) ? { kind: 'types', scanId, nodeId } : null
     case 'age':
       return str(nodeId) ? { kind: 'age', scanId, nodeId } : null
+    case 'cleanup': {
+      const { mode } = value
+      return str(nodeId) && SIZE_MODES.includes(mode as SizeMode)
+        ? { kind: 'cleanup', scanId, nodeId, mode: mode as SizeMode }
+        : null
+    }
     case 'search': {
       const { mode } = value
       const criteria = parseSearchCriteria(value['criteria'])
@@ -316,6 +322,8 @@ export function createScannerHost(deps: ScannerHostDeps): ScannerHost {
         return sideViews.types(query.nodeId)
       case 'age':
         return sideViews.age(query.nodeId)
+      case 'cleanup':
+        return sideViews.cleanup(query.nodeId, query.mode)
       case 'search':
         return sideViews.search(query.nodeId, query.mode, query.criteria)
       case 'export':

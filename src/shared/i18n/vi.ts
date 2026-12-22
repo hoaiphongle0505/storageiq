@@ -123,6 +123,7 @@ export const vi: Messages = {
       top: 'Tệp lớn nhất',
       types: 'Loại tệp',
       age: 'Độ tuổi',
+      cleanup: 'Dọn dẹp',
       search: 'Tìm kiếm',
     },
     hide: 'Ẩn ngăn',
@@ -233,6 +234,23 @@ export const vi: Messages = {
       'over-5-years': 'Hơn 5 năm',
       unknown: 'Không rõ ngày',
     },
+  },
+  cleanup: {
+    label: 'Các thư mục quen thuộc có thể dọn trong thư mục này',
+    columns: {
+      item: 'Mục',
+      what: 'Là gì',
+      size: 'Kích thước',
+      allocated: 'Đã cấp phát',
+      folder: 'Thư mục',
+      action: 'Thao tác',
+    },
+    open: 'Mở trong Explorer',
+    openTip: (name: string) => `Hiện ${name} trong Explorer`,
+    safeTotal: (size: string) => `An toàn để dọn: ${size}`,
+    carefulTotal: (size: string) => `Cần cẩn thận: ${size}`,
+    note: 'Chỉ liệt kê các thư mục bộ nhớ đệm, tạm và biên dịch quen thuộc, và chỉ để tham khảo. Bấm chuột phải vào một dòng để mở menu Explorer, nơi Delete chuyển nó vào Thùng rác.',
+    empty: 'Không thấy thư mục bộ nhớ đệm, tạm hay biên dịch quen thuộc nào ở đây.',
   },
   search: {
     noCriteria: 'Nhập tên hoặc chọn bộ lọc để tìm trong thư mục này.',
@@ -534,6 +552,57 @@ export const vi: Messages = {
       memoryDump: {
         what: 'Bản sao bộ nhớ mà Windows lưu lại khi máy gặp sự cố.',
         advice: 'An toàn để xóa nếu bạn không đang điều tra lỗi.',
+      },
+      pycache: {
+        what: 'Bản đã biên dịch của các tệp Python, giữ lại để chạy nhanh hơn.',
+        advice: 'An toàn để xóa. Python tạo lại chúng ở lần chạy mã tiếp theo.',
+      },
+      userTemp: {
+        what: 'Các tệp tạm mà chương trình để lại trong hồ sơ người dùng của bạn.',
+        advice:
+          'An toàn để xóa khi không có chương trình nào đang chạy. Windows bỏ qua các tệp còn đang dùng.',
+      },
+      windowsTemp: {
+        what: 'Các tệp tạm của chính Windows, như phần còn sót lại của trình cài đặt và bản cập nhật.',
+        advice: 'An toàn để xóa. Cần quyền quản trị, và các tệp đang dùng sẽ được bỏ qua.',
+      },
+      inetCache: {
+        what: 'Trang web và hình ảnh mà Windows và các thành phần Internet Explorer lưu lại để dùng sau.',
+        advice: 'An toàn để xóa. Trang tải lại, lần đầu chậm hơn một chút.',
+      },
+      browserCache: {
+        what: 'Trang, hình ảnh và tập lệnh mà trình duyệt lưu lại để trang web tải nhanh hơn.',
+        advice:
+          'An toàn để xóa khi đã đóng trình duyệt. Tốt hơn là xóa trong phần cài đặt của trình duyệt. Trang web sẽ tải chậm hơn một lần.',
+      },
+      npmCache: {
+        what: 'Các gói mà npm đã tải trước đó, giữ lại để khỏi tải lại.',
+        advice: 'An toàn để xóa, hoặc chạy npm cache clean --force. npm tải lại khi cần.',
+      },
+      pipCache: {
+        what: 'Các gói mà pip đã tải trước đó, giữ lại để khỏi tải lại.',
+        advice: 'An toàn để xóa, hoặc chạy pip cache purge. pip tải lại khi cần.',
+      },
+      vscodeCache: {
+        what: 'Dữ liệu bộ nhớ đệm của Visual Studio Code.',
+        advice: 'An toàn để xóa khi đã đóng VS Code. Nó tạo lại bộ nhớ đệm.',
+      },
+      d3dCache: {
+        what: 'Các shader đồ họa đã biên dịch mà trò chơi và ứng dụng lưu lại để khởi động nhanh hơn.',
+        advice: 'An toàn để xóa. Trò chơi có thể tải lâu hơn một chút ở lần đầu.',
+      },
+      windowsUpdateDownload: {
+        what: 'Các tệp cập nhật mà Windows đã tải về và đã cài, hoặc sắp cài.',
+        advice:
+          'Cần cẩn thận: dừng dịch vụ Windows Update trước, hoặc dùng Disk Cleanup (Windows Update Cleanup) thay vì xóa thủ công.',
+      },
+      dotnetBuild: {
+        what: 'Kết quả biên dịch của một dự án .NET, nằm cạnh tệp dự án.',
+        advice: 'An toàn để xóa. Biên dịch lại dự án là có lại.',
+      },
+      cargoTarget: {
+        what: 'Kết quả biên dịch của một dự án Rust, nằm cạnh Cargo.toml.',
+        advice: 'An toàn để xóa, hoặc chạy cargo clean. Biên dịch lại dự án là có lại.',
       },
     },
   },

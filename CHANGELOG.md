@@ -4,6 +4,10 @@ All notable changes to StorageIQ are listed here, newest first. The format follo
 
 ## [Unreleased]
 
+### Added
+
+- A Cleanup tab beside Age and Search that lists the well-known cache, temp and build folders below the folder you are looking at (the user Temp and Windows Temp folders, browser, npm, pip and VS Code caches, the Windows Update download folder, node_modules, `__pycache__`, and the `bin` and `obj` of a .NET project or the `target` of a Rust project), biggest first. Each row says what the folder is and whether it is safe to clean up or needs care, with a total for each level. The tab only lists: a row opens in Explorer, and right-click gives Explorer's own menu, where Delete sends it to the Recycle Bin.
+
 ## [1.3.0] - 2026-12-07
 
 ### Added

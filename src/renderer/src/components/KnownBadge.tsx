@@ -26,10 +26,14 @@ export function knownLines(t: Messages, name: string, kind: string): string | un
  * glyph say the level; the accessible name says it too; the tip explains. Nothing for other names.
  */
 export function KnownBadge({ name, kind }: { name: string; kind: KnownKind }) {
+  const item = knownItem(name, kind)
+  return item ? <KnownMark item={item} /> : null
+}
+
+/** The mark itself, for a row that already knows its item (the Cleanup view). */
+export function KnownMark({ item }: { item: KnownItem }) {
   const t = useT()
   const detailTip = useDetailTip()
-  const item = knownItem(name, kind)
-  if (!item) return null
   const { glyph, className } = LOOK[item.safety]
   return (
     <span

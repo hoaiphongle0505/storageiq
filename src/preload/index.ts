@@ -28,6 +28,7 @@ const api: StorageIQApi = {
   getTopFiles: (scanId, nodeId, mode) => invoke('side:top-files', scanId, nodeId, mode),
   getTypeBreakdown: (scanId, nodeId) => invoke('side:types', scanId, nodeId),
   getAgeBreakdown: (scanId, nodeId) => invoke('side:age', scanId, nodeId),
+  getCleanup: (scanId, nodeId, mode) => invoke('side:cleanup', scanId, nodeId, mode),
   searchNodes: (scanId, nodeId, mode, criteria) =>
     invoke('side:search', scanId, nodeId, mode, criteria),
   exportTree: (scanId, nodeId, format) => invoke('export:run', scanId, nodeId, format),

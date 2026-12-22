@@ -138,6 +138,8 @@ describe('preload bridge', () => {
     expect(ipcRenderer.invoke).toHaveBeenCalledWith('side:types', 'scan-1', 'd1')
     await call('getAgeBreakdown', 'scan-1', 'f2')
     expect(ipcRenderer.invoke).toHaveBeenCalledWith('side:age', 'scan-1', 'f2')
+    await call('getCleanup', 'scan-1', 'd1', 'size')
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('side:cleanup', 'scan-1', 'd1', 'size')
     const criteria = { text: 'a', minBytes: 0, category: 'all', olderThanDays: 0, show: 'all' }
     await call('searchNodes', 'scan-1', 'd1', 'size', criteria)
     expect(ipcRenderer.invoke).toHaveBeenCalledWith('side:search', 'scan-1', 'd1', 'size', criteria)

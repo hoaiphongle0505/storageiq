@@ -25,6 +25,7 @@ import type {
 import {
   AGE_BUCKETS,
   type AgeRow,
+  type CleanupRow,
   type NodeId,
   type SearchResult,
   type SearchRow,
@@ -420,6 +421,7 @@ export function createFakeApi(overrides: Partial<StorageIQApi> = {}): FakeApi {
     ),
     getTopFiles: vi.fn(async (): Promise<TopFileRow[] | null> => TEST_TOP_FILES),
     getTypeBreakdown: vi.fn(async (): Promise<TypeRow[] | null> => TEST_TYPES),
+    getCleanup: vi.fn(async (): Promise<CleanupRow[] | null> => []),
     getAgeBreakdown: vi.fn(async (): Promise<AgeRow[] | null> => TEST_AGE),
     searchNodes: vi.fn(async (): Promise<SearchResult | null> => ({
       rows: TEST_SEARCH_ROWS,

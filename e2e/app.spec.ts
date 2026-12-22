@@ -51,6 +51,7 @@ test('launches a locked-down renderer with the StorageIQ bridge', async () => {
     'getAutoUpdate',
     'getChangelog',
     'getChildren',
+    'getCleanup',
     'getDriveInfo',
     'getExpandIds',
     'getIcons',

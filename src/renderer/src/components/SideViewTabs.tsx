@@ -9,6 +9,7 @@ export const PANE_TABS: ReadonlyArray<{ id: PaneTab }> = [
   { id: 'top' },
   { id: 'types' },
   { id: 'age' },
+  { id: 'cleanup' },
   { id: 'search' },
 ]
 
