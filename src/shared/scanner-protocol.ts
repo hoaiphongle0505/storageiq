@@ -2,6 +2,7 @@ import type { Language } from './i18n'
 import type { ScanDone, ScanFailed, ScanProgress } from './scan-types'
 import type {
   AgeRow,
+  CleanupRow,
   NodeId,
   SearchCriteria,
   SearchResult,
@@ -66,6 +67,8 @@ export type ScannerQuery =
   | { kind: 'top-files'; scanId: string; nodeId: NodeId; mode: SizeMode }
   | { kind: 'types'; scanId: string; nodeId: NodeId }
   | { kind: 'age'; scanId: string; nodeId: NodeId }
+  /** Known cache, temp and build folders below a folder, ranked by the Mode (see `rankByOf`). */
+  | { kind: 'cleanup'; scanId: string; nodeId: NodeId; mode: SizeMode }
   /** Files and folders below a folder that match the criteria, biggest first (see `rankByOf`). */
   | { kind: 'search'; scanId: string; nodeId: NodeId; mode: SizeMode; criteria: SearchCriteria }
   /** Writes the whole tree below a folder to `filePath` (main's save dialog chose it). */
@@ -90,6 +93,7 @@ export interface ScannerQueryResults {
   'top-files': TopFileRow[] | null
   types: TypeRow[] | null
   age: AgeRow[] | null
+  cleanup: CleanupRow[] | null
   search: SearchResult | null
   export: ExportSummary | null
   refresh: TreeNodeDetails | null

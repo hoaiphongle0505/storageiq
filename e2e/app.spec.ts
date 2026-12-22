@@ -48,6 +48,7 @@ test('launches a locked-down renderer with the StorageIQ bridge', async () => {
     'exportTree',
     'getAgeBreakdown',
     'getAppInfo',
+    'getCleanup',
     'getAutoUpdate',
     'getChangelog',
     'getChildren',

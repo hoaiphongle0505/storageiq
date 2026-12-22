@@ -132,6 +132,7 @@ export const en = {
       top: 'Top files',
       types: 'Types',
       age: 'Age',
+      cleanup: 'Cleanup',
       search: 'Search',
     },
     hide: 'Hide pane',
@@ -241,6 +242,23 @@ export const en = {
       'over-5-years': 'Over 5 years',
       unknown: 'Unknown date',
     },
+  },
+  cleanup: {
+    label: 'Known folders you can clean up in this folder',
+    columns: {
+      item: 'Item',
+      what: 'What it is',
+      size: 'Size',
+      allocated: 'Allocated',
+      folder: 'Folder',
+      action: 'Action',
+    },
+    open: 'Open in Explorer',
+    openTip: (name: string) => `Show ${name} in Explorer`,
+    safeTotal: (size: string) => `Safe to clean up: ${size}`,
+    carefulTotal: (size: string) => `Needs care: ${size}`,
+    note: 'Only well-known caches, temp and build folders are listed, and they are only a guide. Right-click a row for the Explorer menu, where Delete sends it to the Recycle Bin.',
+    empty: 'No well-known cache, temp or build folders found here.',
   },
   search: {
     noCriteria: 'Type a name or choose a filter to search this folder.',
@@ -553,6 +571,58 @@ export const en = {
       memoryDump: {
         what: 'A copy of memory that Windows saved when it crashed.',
         advice: 'Safe to delete if you are not investigating a crash.',
+      },
+      pycache: {
+        what: 'Compiled copies of Python files, kept so they start faster.',
+        advice: 'Safe to delete. Python makes them again the next time it runs the code.',
+      },
+      userTemp: {
+        what: 'Temporary files that programs leave behind in your user profile.',
+        advice:
+          'Safe to delete when no program is running. Windows skips the files that are still in use.',
+      },
+      windowsTemp: {
+        what: "Windows' own temporary files, such as leftovers from installers and updates.",
+        advice: 'Safe to delete. It needs administrator rights, and files in use are skipped.',
+      },
+      inetCache: {
+        what: 'Web pages and images that Windows and Internet Explorer components saved for later.',
+        advice: 'Safe to delete. Pages load again, a little slower the first time.',
+      },
+      browserCache: {
+        what: 'Pages, images and scripts that a browser saved so sites load faster.',
+        advice:
+          'Safe to delete with the browser closed. Better still, clear it from the browser settings. Sites load slower once.',
+      },
+      npmCache: {
+        what: 'Packages that npm downloaded before, kept to avoid downloading them again.',
+        advice:
+          'Safe to delete, or run npm cache clean --force. npm downloads them again when needed.',
+      },
+      pipCache: {
+        what: 'Packages that pip downloaded before, kept to avoid downloading them again.',
+        advice: 'Safe to delete, or run pip cache purge. pip downloads them again when needed.',
+      },
+      vscodeCache: {
+        what: 'Cached data of Visual Studio Code.',
+        advice: 'Safe to delete with VS Code closed. It builds the cache again.',
+      },
+      d3dCache: {
+        what: 'Compiled graphics shaders that games and apps saved to start faster.',
+        advice: 'Safe to delete. Games may take a little longer to load the first time.',
+      },
+      windowsUpdateDownload: {
+        what: 'Update files that Windows downloaded and has already installed or will install.',
+        advice:
+          'Be careful: stop the Windows Update service first, or use Disk Cleanup (Windows Update Cleanup) instead of deleting by hand.',
+      },
+      dotnetBuild: {
+        what: 'The output of building a .NET project, next to its project file.',
+        advice: 'Safe to delete. Building the project makes it again.',
+      },
+      cargoTarget: {
+        what: 'The output of building a Rust project, next to its Cargo.toml.',
+        advice: 'Safe to delete, or run cargo clean. Building the project makes it again.',
       },
     },
   },

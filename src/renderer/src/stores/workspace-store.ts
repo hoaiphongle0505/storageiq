@@ -31,6 +31,7 @@ import {
   modeSortKey,
   ROOT_NODE_ID,
   type AgeRow,
+  type CleanupRow,
   type NodeId,
   type SearchCriteria,
   type SearchResult,
@@ -66,7 +67,7 @@ export type ColumnId = 'name' | 'size' | 'allocated' | 'files' | 'folders' | 'pe
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error'
 
 /** The views of the bottom pane: the treemap and the three side views. */
-export type PaneTab = 'treemap' | 'top' | 'types' | 'age' | 'search'
+export type PaneTab = 'treemap' | 'top' | 'types' | 'age' | 'cleanup' | 'search'
 
 export interface ScanTotals {
   files: number
@@ -254,6 +255,8 @@ export interface WorkspaceState {
   fetchTypes(): Promise<TypeRow[] | null>
   /** Bytes per modification-age bucket below `treemapRootId`; null when it is gone. */
   fetchAges(): Promise<AgeRow[] | null>
+  /** Known cache, temp and build folders below `treemapRootId`; null when it is gone. */
+  fetchCleanup(): Promise<CleanupRow[] | null>
   /** Windows' icons for file type keys (`ext:jpg`, `file`); empty when the call fails. */
   loadTypeIcons(typeKeys: string[]): Promise<Record<string, IconImage>>
   /** Puts a list view's CSV on the clipboard and announces "Copied N rows." */
@@ -932,6 +935,12 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
         const { scanId, treemapRootId } = get()
         if (scanId === null || treemapRootId === null) return null
         return await api.getAgeBreakdown(scanId, treemapRootId)
+      },
+
+      async fetchCleanup() {
+        const { scanId, treemapRootId, mode } = get()
+        if (scanId === null || treemapRootId === null) return null
+        return await api.getCleanup(scanId, treemapRootId, mode)
       },
 
       async loadTypeIcons(typeKeys) {

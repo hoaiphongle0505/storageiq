@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { AGE_BUCKETS, type SearchCriteria } from '@shared/tree-types'
 import {
   ageBreakdown,
+  cleanupFolders,
   globMatch,
   rankByOf,
   searchNodes,
@@ -346,5 +347,72 @@ describe('SideViews.search', () => {
     expect(views.search('d0', 'size', { ...BASE, text: 'jpg' })).toBe(first)
     expect(views.search('d0', 'size', { ...BASE, text: 'tiny' })?.total).toBe(1)
     expect(views.search('d99', 'size', BASE)).toBeNull()
+  })
+})
+
+describe('cleanupFolders', () => {
+  /**
+   * Data
+   *   App: App.csproj, bin (a.dll 500), src (node_modules (x.js 100, node_modules (y.js 50)))
+   *   Users\Ann\AppData\Local\Temp: t.tmp 4000
+   *   Misc: bin (tool.exe 900), Temp (keep.txt 800)
+   */
+  function project() {
+    const store = new TreeStore(ROOT, 1024)
+    const app = store.folder(0, 'App', 0)
+    store.file(app, 10, 'App.csproj', NOW)
+    const bin = store.folder(app, 'bin', 0)
+    store.file(bin, 500, 'a.dll', NOW)
+    const src = store.folder(app, 'src', 0)
+    const modules = store.folder(src, 'node_modules', 0)
+    store.file(modules, 100, 'x.js', NOW)
+    const inner = store.folder(modules, 'node_modules', 0)
+    store.file(inner, 50, 'y.js', NOW)
+    let at = 0
+    for (const name of ['Users', 'Ann', 'AppData', 'Local', 'Temp']) at = store.folder(at, name, 0)
+    store.file(at, 4000, 't.tmp', NOW)
+    const misc = store.folder(0, 'Misc', 0)
+    store.file(store.folder(misc, 'bin', 0), 900, 'tool.exe', NOW)
+    store.file(store.folder(misc, 'Temp', 0), 800, 'keep.txt', NOW)
+    return { store, app }
+  }
+
+  it('lists known folders biggest first and counts a nested match once', () => {
+    const { store } = project()
+    const rows = cleanupFolders(store, 0, 'size', 10)
+    expect(rows.map((row) => [row.name, row.itemId, row.size])).toEqual([
+      ['Temp', 'userTemp', 4000],
+      ['bin', 'dotnetBuild', 500],
+      ['node_modules', 'nodeModules', 150],
+    ])
+  })
+
+  it('leaves out look-alikes, caps the rows and covers only the subtree', () => {
+    const { store, app } = project()
+    const names = cleanupFolders(store, 0, 'size', 10).map((row) => row.folder)
+    expect(names).not.toContain(String.raw`C:\Data\Misc`)
+    expect(cleanupFolders(store, 0, 'size', 1)).toHaveLength(1)
+    expect(cleanupFolders(store, app, 'size', 10).map((row) => row.name)).toEqual([
+      'bin',
+      'node_modules',
+    ])
+    expect(cleanupFolders(store, 0, 'size', 0)).toEqual([])
+  })
+
+  it('fills the fields of a row and answers through SideViews', () => {
+    const { store } = project()
+    const row = cleanupFolders(store, 0, 'allocated', 10)[0]!
+    expect(row).toMatchObject({
+      id: expect.stringMatching(/^d\d+$/),
+      itemId: 'userTemp',
+      safety: 'safe',
+      name: 'Temp',
+      folder: String.raw`C:\Data\Users\Ann\AppData\Local`,
+      size: 4000,
+      allocated: 4096,
+    })
+    const views = new SideViews(store, () => NOW)
+    expect(views.cleanup('d0', 'size')).toEqual(cleanupFolders(store, 0, 'size', 1000))
+    expect(views.cleanup('d999', 'size')).toBeNull()
   })
 })

@@ -56,10 +56,12 @@ describe('tree query handlers', () => {
     await handlers['side:top-files'].handle(event, SCAN, 'd1', 'allocated')
     await handlers['side:types'].handle(event, SCAN, 'd1')
     await handlers['side:age'].handle(event, SCAN, 'f7')
+    await handlers['side:cleanup'].handle(event, SCAN, 'd1', 'size')
     expect(queries).toEqual([
       { kind: 'top-files', scanId: SCAN, nodeId: 'd1', mode: 'allocated' },
       { kind: 'types', scanId: SCAN, nodeId: 'd1' },
       { kind: 'age', scanId: SCAN, nodeId: 'f7' },
+      { kind: 'cleanup', scanId: SCAN, nodeId: 'd1', mode: 'size' },
     ])
   })
 

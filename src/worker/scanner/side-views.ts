@@ -1,10 +1,12 @@
 import { fileExtension } from '@shared/file-category'
+import { cleanupItem } from '@shared/known-items'
 import {
   AGE_BUCKETS,
   FILE_CATEGORIES,
   TOP_FILES_LIMIT,
   TYPE_ROWS_LIMIT,
   type AgeRow,
+  type CleanupRow,
   type NodeId,
   type SearchCriteria,
   type SearchResult,
@@ -260,6 +262,44 @@ export function searchNodes(
 }
 
 /**
+ * The known cache, temp and build folders below `folder` (see `cleanupItem`), biggest first. A
+ * match is not entered, so a node_modules inside a node_modules is not counted twice. `folder`
+ * itself is never a row.
+ */
+export function cleanupFolders(
+  store: TreeStore,
+  folder: number,
+  rankBy: 'size' | 'allocated',
+  limit: number,
+): CleanupRow[] {
+  const found: CleanupRow[] = []
+  const pending = [...store.childFolders(folder)]
+  for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+    const name = store.folderName(next)
+    const item = cleanupItem(
+      name,
+      () => store.folderPath(next as number),
+      () => Array.from(store.filesIn(store.folderParent(next as number)), (f) => store.fileName(f)),
+    )
+    if (item === undefined) {
+      for (const child of store.childFolders(next)) pending.push(child)
+      continue
+    }
+    found.push({
+      id: `d${next}`,
+      itemId: item.id,
+      safety: item.safety,
+      name,
+      folder: store.folderPath(store.folderParent(next)),
+      size: store.folderSize(next),
+      allocated: store.folderAllocated(next),
+      modifiedMs: store.folderModified(next),
+    })
+  }
+  return found.sort((a, b) => b[rankBy] - a[rankBy] || a.id.localeCompare(b.id)).slice(0, limit)
+}
+
+/**
  * Bytes per file extension below `folder`, biggest first (ties by extension). Files without an
  * extension are one `none` row. When there are more than `limit` groups, the rest are summed into
  * one `other` row after the first `limit`.
@@ -350,6 +390,13 @@ export class SideViews {
 
   age(nodeId: NodeId): AgeRow[] | null {
     return this.answer(nodeId, 'age', (folder) => ageBreakdown(this.store, folder, this.nowMs()))
+  }
+
+  cleanup(nodeId: NodeId, mode: SizeMode): CleanupRow[] | null {
+    const rankBy = rankByOf(mode)
+    return this.answer(nodeId, `cleanup:${rankBy}`, (folder) =>
+      cleanupFolders(this.store, folder, rankBy, TOP_FILES_LIMIT),
+    )
   }
 
   search(nodeId: NodeId, mode: SizeMode, criteria: SearchCriteria): SearchResult | null {

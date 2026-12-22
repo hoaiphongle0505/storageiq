@@ -1,3 +1,5 @@
+import type { KnownId, KnownSafety } from './known-items'
+
 /**
  * Row identity in the scan tree. The scanner owns the tree; the renderer only ever holds pages.
  * `d<n>` is folder n (`d0` is the scanned root), `g<n>` is the "[N files]" row that groups the
@@ -230,6 +232,21 @@ export interface SearchResult {
   rows: SearchRow[]
   /** Every match, also the ones past the cap. */
   total: number
+}
+
+/** One folder the Cleanup view lists: a known cache, temp or build folder (see `cleanupItem`). */
+export interface CleanupRow {
+  /** `d<n>`: works with `icons:for-nodes`, `shell:context-menu` and `shell:open-in-explorer`. */
+  id: NodeId
+  /** Which known item it is: the text under `known.items.<itemId>`. */
+  itemId: KnownId
+  safety: KnownSafety
+  name: string
+  /** Path of the folder that holds it. */
+  folder: string
+  size: number
+  allocated: number
+  modifiedMs: number
 }
 
 /** `extension`: files with that extension; `none`: files without one; `other`: the rest. */

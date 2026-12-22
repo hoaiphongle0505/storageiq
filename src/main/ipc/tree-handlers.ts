@@ -26,6 +26,7 @@ export type TreeHandlers = Pick<
   | 'side:search'
   | 'side:types'
   | 'side:age'
+  | 'side:cleanup'
 >
 
 export const NOT_IN_SCAN_MESSAGE = en.main.notInScan
@@ -151,6 +152,11 @@ export function createTreeHandlers(deps: {
     'side:age': {
       parseArgs: scanNodeArgs,
       handle: (_event, scanId, nodeId) => scanService.query({ kind: 'age', scanId, nodeId }),
+    },
+    'side:cleanup': {
+      parseArgs: topFilesArgs,
+      handle: (_event, scanId, nodeId, mode) =>
+        scanService.query({ kind: 'cleanup', scanId, nodeId, mode }),
     },
     'side:search': {
       parseArgs: searchArgs,

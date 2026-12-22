@@ -64,6 +64,7 @@ function createHandlers(overrides: Partial<IpcHandlerMap> = {}): IpcHandlerMap {
     'side:search': { parseArgs: searchArgs, handle: () => null },
     'side:types': { parseArgs: scanNodeArgs, handle: () => null },
     'side:age': { parseArgs: scanNodeArgs, handle: () => null },
+    'side:cleanup': { parseArgs: topFilesArgs, handle: () => null },
     'export:run': { parseArgs: exportArgs, handle: () => ({ status: 'cancelled' }) },
     'shell:show-export': { parseArgs: noArgs, handle: () => undefined },
     'icons:for-nodes': {
@@ -185,6 +186,7 @@ describe('registerIpcHandlers', () => {
       'shell:open-in-explorer',
       'shell:show-export',
       'side:age',
+      'side:cleanup',
       'side:search',
       'side:top-files',
       'side:types',
