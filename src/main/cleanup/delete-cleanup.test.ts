@@ -1,12 +1,17 @@
+import { realpath as realpathCallback } from 'node:fs'
 import { chmod, mkdir, mkdtemp, readdir, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
+import { promisify } from 'node:util'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { deleteCleanupFolder } from './delete-cleanup'
 
+// The temp folder can be an 8.3 short path (CI); the scanner reports long names, so test with one.
+const realpath = promisify(realpathCallback.native)
+
 let root: string
 beforeEach(async () => {
-  root = await mkdtemp(path.join(os.tmpdir(), 'siq-cleanup-'))
+  root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'siq-cleanup-')))
 })
 afterEach(async () => {
   await rm(root, { recursive: true, force: true })
