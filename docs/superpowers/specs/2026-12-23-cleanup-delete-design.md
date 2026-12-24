@@ -34,8 +34,8 @@ The renderer sends only a scan id and a node id. The main process:
 4. refuses a link or junction (`lstat`), and a path whose real path differs from the scanned path
    (a junction or SUBST drive somewhere in the chain). Failing to read the real path refuses too.
 
-The decision lives in `src/main/cleanup/delete-cleanup.ts`, which is meant to be tested against
-a real temporary folder (`delete-cleanup.test.ts`, still to be written: see the PR description). The shell handlers only resolve the node and refresh afterwards.
+The decision lives in `src/main/cleanup/delete-cleanup.ts`, which is tested against a real
+temporary folder (`delete-cleanup.test.ts`, with a junction named like a safe item). The shell handlers only resolve the node and refresh afterwards.
 
 ## Speed
 
