@@ -4,6 +4,10 @@ All notable changes to StorageIQ are listed here, newest first. The format follo
 
 ## [Unreleased]
 
+### Added
+
+- When StorageIQ runs as administrator, a scan of a whole NTFS drive reads the drive's file table instead of opening every folder. The table is read in one go, so the tree appears when the read ends instead of filling up as it goes. Without administrator rights, on another file system, or if the table cannot be read, the scan works as before, and after a drive scan without administrator rights the status line points to the Options setting that starts StorageIQ as administrator (the Microsoft Store build has no such setting and shows nothing). Refresh and folder scans are unchanged.
+
 ## [1.4.0] - 2026-12-22
 
 ### Added

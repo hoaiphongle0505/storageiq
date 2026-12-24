@@ -81,6 +81,12 @@ export interface ScanDone {
   errorCount: number
   /** Walker threads used by the scan (1 = the single-thread walk); informational. */
   walkers?: number
+  /**
+   * Set only for a whole-drive scan: `used` = read from the NTFS file table, `denied` = the walk
+   * ran because the scanner has no administrator rights, `fallback` = the walk ran for any other
+   * reason (not NTFS, unreadable table).
+   */
+  mft?: 'used' | 'denied' | 'fallback'
 }
 
 /** `ScanFailed.message` when the scanner process ended without saying why; the UI has its own text. */

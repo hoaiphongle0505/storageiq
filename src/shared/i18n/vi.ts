@@ -140,6 +140,8 @@ export const vi: Messages = {
     excluded: (n) => `${n} bị loại trừ`,
     bytesPerCluster: (n) => `${n} byte mỗi cụm`,
     exporting: 'Đang xuất…',
+    fastScanHint:
+      'Quét cả ổ đĩa sẽ nhanh hơn với quyền quản trị viên: bật "Luôn khởi động StorageIQ với quyền quản trị viên" trong Tùy chọn.',
   },
   unreadable: {
     accessDenied: 'Windows không cấp cho StorageIQ quyền mở mục này.',

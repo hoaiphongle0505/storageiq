@@ -160,6 +160,8 @@ export interface WorkspaceState {
   /** The first unreadable entries (at most 1000); `totals.errorCount` is the exact count. */
   errors: ScanError[]
   elapsedMs: number
+  /** The last scan was of a whole drive without administrator rights, where they would be faster. */
+  fastScanHint: boolean
   drive: DriveDetails | null
   drives: DriveInfo[]
   places: Places
@@ -542,6 +544,7 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
       totals: EMPTY_TOTALS,
       errors: [],
       elapsedMs: 0,
+      fastScanHint: false,
       drive: null,
       drives: [],
       places: { places: [], recent: [] },
@@ -627,6 +630,7 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
           totals: EMPTY_TOTALS,
           errors: [],
           elapsedMs: 0,
+          fastScanHint: false,
           drive: null,
           expanded: new Set([ROOT_NODE_ID]),
           selectedId: ROOT_NODE_ID,
@@ -1207,13 +1211,14 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
       throttledBump()
     } else if (event.kind === 'done') {
       const revision = bumpRevision(store.getState().revision)
-      const { files, folders, bytes, allocatedBytes, errorCount, elapsedMs, errors, status } =
+      const { files, folders, bytes, allocatedBytes, errorCount, elapsedMs, errors, status, mft } =
         event.payload
       store.setState({
         phase: status === 'complete' ? 'done' : 'canceled',
         totals: { files, folders, bytes, allocatedBytes, errorCount },
         errors,
         elapsedMs,
+        fastScanHint: status === 'complete' && mft === 'denied',
         revision,
       })
       const { target } = store.getState()
@@ -1335,6 +1340,7 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
       totals: EMPTY_TOTALS,
       errors: [],
       elapsedMs: 0,
+      fastScanHint: false,
       expanded: new Set([ROOT_NODE_ID]),
       selectedId: ROOT_NODE_ID,
       selectedIds: new Set([ROOT_NODE_ID]),

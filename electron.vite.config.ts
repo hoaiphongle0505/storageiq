@@ -9,12 +9,13 @@ const sharedAlias = { '@shared': resolve('src/shared') }
 /** Worker thread scripts built as their own bundles, next to the main build in out/main. */
 const WORKER_BUNDLES = [
   { entry: 'src/worker/scanner/walker-worker.ts', fileName: 'walker.js' },
+  { entry: 'src/worker/scanner/mft/mft-worker.ts', fileName: 'mft.js' },
   { entry: 'src/main/shell-menu/shell-worker.ts', fileName: 'shell-worker.js' },
   { entry: 'src/main/icons/icon-worker.ts', fileName: 'icon-worker.js' },
 ] as const
 
 /**
- * Builds each worker thread (out/main/walker.js, shell-worker.js and icon-worker.js) as its own
+ * Builds each worker thread (out/main/walker.js, mft.js, shell-worker.js and icon-worker.js) as its own
  * self-contained bundle. The main build splits shared code into chunks; the packaged app unpacks
  * the worker scripts from the asar (a worker thread loads real files), and a chunk needed by
  * index.js or scanner.js must not be unpacked, because unpacked files are not covered by the asar

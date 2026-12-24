@@ -25,6 +25,8 @@ import { TreeStore } from './tree-store'
 import { SideViews } from './side-views'
 import { treemapLayout } from './treemap'
 import { walk, type DirectoryLister, type WalkSink } from './walk'
+import { MftUnavailableError } from './mft/mft-errors'
+import { driveLetterOf, type WalkMft } from './mft/mft-walk'
 import { WalkerStartupError } from './walker-pool'
 
 export const SNAPSHOT_INTERVAL_MS = 250
@@ -45,6 +47,14 @@ export interface ScannerHostDeps {
     sink: WalkSink<number>,
     signal: AbortSignal,
   ): Promise<{ walkers: number }>
+  /**
+   * Scans a whole NTFS drive from its file table. Throws `MftUnavailableError` before writing
+   * anything when it cannot (no administrator rights, another file system), and the scan then
+   * uses the walk. Only a drive-root scan tries it; refreshing a folder never does.
+   */
+  walkMft?: WalkMft
+  /** Receives why the file table was not used (for the log). */
+  warn?(message: string): void
   post(message: ScannerMessage): void
   now(): number
   /** Milliseconds since the epoch, for the Age view (`now()` may be a monotonic clock). */
@@ -218,8 +228,24 @@ export function createScannerHost(deps: ScannerHostDeps): ScannerHost {
       deps.post({ type: 'progress', payload: progress })
     }, SNAPSHOT_INTERVAL_MS)
     let walkers = 1
+    let mft: ScanDone['mft']
     try {
-      if (deps.walkParallel === undefined) {
+      let walked = false
+      if (deps.walkMft !== undefined && driveLetterOf(rootPath) !== null) {
+        try {
+          await deps.walkMft(rootPath, 0, tree, signal)
+          mft = 'used'
+          walked = true
+        } catch (error) {
+          // Nothing was written yet, so the walk starts from an empty tree.
+          if (!(error instanceof MftUnavailableError)) throw error
+          mft = error.reason === 'denied' ? 'denied' : 'fallback'
+          deps.warn?.(`file table not used (${error.reason}): ${error.message}`)
+        }
+      }
+      if (walked) {
+        // the tree is complete (or the scan was canceled)
+      } else if (deps.walkParallel === undefined) {
         await walk(rootPath, 0, tree, { lister: deps.lister, signal })
       } else {
         try {
@@ -240,6 +266,7 @@ export function createScannerHost(deps: ScannerHostDeps): ScannerHost {
       errors: [...tree.errors],
       errorCount: tree.errorCount,
       walkers,
+      ...(mft === undefined ? {} : { mft }),
     }
     deps.post({ type: 'done', payload: done })
   }

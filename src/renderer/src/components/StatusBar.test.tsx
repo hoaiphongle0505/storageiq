@@ -37,6 +37,23 @@ describe('<StatusBar />', () => {
     expect(footer).toHaveTextContent('4,096 bytes per cluster (NTFS)')
   })
 
+  it.each([
+    ['used', false, false],
+    ['denied', false, true],
+    ['denied', true, false], // the Store build has no such setting
+    ['fallback', false, false],
+  ] as const)('file table %s, Store build %s: hint shown %s', async (mft, store, shown) => {
+    const { api, appStore } = await renderBar()
+    await act(() => appStore.getState().loadAppInfo())
+    const info = appStore.getState().appInfo
+    if (info === null) throw new Error('no app info')
+    act(() => appStore.setState({ appInfo: { ...info, store } }))
+    act(() => api.emitScanDone(makeDone({ mft })))
+    const footer = screen.getByRole('contentinfo')
+    if (shown) expect(footer).toHaveTextContent('scan faster as administrator')
+    else expect(footer).not.toHaveTextContent('as administrator')
+  })
+
   it('says "Exporting…" while an export runs', async () => {
     const { workspace } = await renderBar()
     expect(screen.getByRole('contentinfo')).not.toHaveTextContent('Exporting…')

@@ -149,6 +149,8 @@ export const en = {
     excluded: (n: string) => `${n} excluded`,
     bytesPerCluster: (n: string) => `${n} bytes per cluster`,
     exporting: 'Exporting…',
+    fastScanHint:
+      'Whole drives scan faster as administrator: turn on "Always start StorageIQ as administrator" in Options.',
   },
   unreadable: {
     accessDenied: 'Windows didn’t give StorageIQ permission to open it.',

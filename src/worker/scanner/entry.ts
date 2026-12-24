@@ -1,6 +1,7 @@
 import path from 'node:path'
 import { Worker } from 'node:worker_threads'
 import { createScannerHost, parseScannerRequest, type ScannerHostDeps } from './scanner-host'
+import { createMftWalker } from './mft/mft-walk'
 import type { DirectoryLister } from './walk'
 import { createWalkerPool, defaultWalkerCount, walkerCountFromEnv } from './walker-pool'
 import { createWinFindLister } from './win-find'
@@ -13,6 +14,14 @@ export const DISK_READER_MESSAGE = 'The disk reader could not be loaded.'
  */
 export function walkerScriptPath(): string {
   const script = path.join(__dirname, 'walker.js')
+  return script.includes('app.asar.unpacked')
+    ? script
+    : script.replace(/app\.asar([\\/])/, 'app.asar.unpacked$1')
+}
+
+/** The file-table worker script, from the unpacked tree when packaged (see `walkerScriptPath`). */
+export function mftScriptPath(): string {
+  const script = path.join(__dirname, 'mft.js')
   return script.includes('app.asar.unpacked')
     ? script
     : script.replace(/app\.asar([\\/])/, 'app.asar.unpacked$1')
@@ -51,6 +60,20 @@ const hostPromise = listerPromise.then((lister) =>
     : createScannerHost({
         lister,
         walkParallel: createWalkParallel(),
+        // `STORAGEIQ_NO_MFT=1` skips the file table (bench, support, comparing the two methods).
+        walkMft:
+          process.env['STORAGEIQ_NO_MFT'] === '1'
+            ? undefined
+            : createMftWalker({
+                createPort: (drive, abortFlag) =>
+                  new Worker(mftScriptPath(), { workerData: { drive, abortFlag } }),
+                onStats: (s) =>
+                  console.warn(
+                    `[scanner] file table: ${s.names} names, ${s.files} files, ${s.folders} folders, ` +
+                      `${s.orphans} orphans, ${s.rejected} unreadable records`,
+                  ),
+              }),
+        warn: (message) => console.warn(`[scanner] ${message}`),
         post: (message) => process.parentPort.postMessage(message),
         now: () => performance.now(),
         startTicker: (tick, intervalMs) => {

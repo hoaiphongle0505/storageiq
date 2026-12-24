@@ -29,9 +29,9 @@ if (!existsSync(path.join(resources, 'CHANGELOG.md'))) {
 }
 const unpackedMain = path.join(resources, 'app.asar.unpacked', 'out', 'main')
 const unpackedFiles = existsSync(unpackedMain) ? readdirSync(unpackedMain) : []
-if (unpackedFiles.join() !== 'icon-worker.js,shell-worker.js,walker.js') {
+if (unpackedFiles.join() !== 'icon-worker.js,mft.js,shell-worker.js,walker.js') {
   console.error(
-    `out/main in app.asar.unpacked must hold only icon-worker.js, shell-worker.js and walker.js, found: ${unpackedFiles.join(', ') || 'nothing'}`,
+    `out/main in app.asar.unpacked must hold only icon-worker.js, mft.js, shell-worker.js and walker.js, found: ${unpackedFiles.join(', ') || 'nothing'}`,
   )
   process.exit(1)
 }

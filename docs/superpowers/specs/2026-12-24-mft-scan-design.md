@@ -92,3 +92,14 @@ or log line for support can tell.
   the fallback walk starts.
 - An 8 GB file table or a 4 GB+ record count needs care with memory: parse into typed arrays, not
   objects. A size limit with fallback is part of the work.
+
+## As built
+
+Where the build differs from or adds to the design above:
+
+- `mft-table.ts` (new): the parsed names as typed arrays plus the merge of extension records, and `mft-errors.ts` holds `MftUnavailableError` with a reason (`denied`, `not-ntfs`, `unsupported`, `failed`). `mft-walk.ts` is the `walkMft` the host calls.
+- Elevation is not tested separately: opening `\\.\C:` for reading fails with "access denied" without administrator rights, and that is the `denied` outcome. A drive that is not NTFS is detected first (`GetVolumeInformationW`), so only an NTFS drive without rights gets the hint.
+- `ScanDone.mft` is `used`, `denied` or `fallback`, set only for a whole-drive scan; the renderer shows the hint when it is `denied` and the build is not the Store build. The reason for a fallback goes to the scanner's log (`[scanner] file table not used ...`), and so do the counts of a successful read.
+- `STORAGEIQ_NO_MFT=1` makes the scanner skip the file table (support and comparing).
+- Limits that fall back to the walk (each marked `shortcut:` in the code): a record larger than a cluster, a file table whose run list does not fit record 0, more than 16 Mi records. Names that live only in extension records (a file with dozens of hard links) are not listed.
+- `scripts/compare-mft.mjs <drive> [--mft-only]` builds the real modules and prints times, totals, and the folders where the two methods differ. It has not been run on a real table yet: it needs an elevated terminal.

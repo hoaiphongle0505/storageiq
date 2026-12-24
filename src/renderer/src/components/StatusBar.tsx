@@ -32,6 +32,7 @@ export function StatusBar() {
   const selectedIds = useWorkspace((s) => s.selectedIds)
   const lists = useWorkspace((s) => s.lists)
   const unit = useWorkspace((s) => s.unit)
+  const fastScanHint = useWorkspace((s) => s.fastScanHint)
   const appInfo = useAppStore((s) => s.appInfo)
   const [showExcluded, setShowExcluded] = useState(false)
 
@@ -101,6 +102,8 @@ export function StatusBar() {
         ) : (
           <span>{t.status.excluded(formatCount(excluded))}</span>
         ))}
+      {fastScanHint && appInfo?.store !== true && <Divider />}
+      {fastScanHint && appInfo?.store !== true && <span>{t.status.fastScanHint}</span>}
       {exporting !== null && <Divider />}
       {exporting !== null && <span>{t.status.exporting}</span>}
       {selectionText !== '' && <Divider />}

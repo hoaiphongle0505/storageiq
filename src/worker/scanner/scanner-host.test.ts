@@ -12,6 +12,7 @@ import {
   ROOT_REFRESH_MESSAGE,
   SNAPSHOT_INTERVAL_MS,
 } from './scanner-host'
+import { MftUnavailableError } from './mft/mft-errors'
 import { walk } from './walk'
 import { WalkerStartupError } from './walker-pool'
 import {
@@ -569,6 +570,86 @@ describe('createScannerHost', () => {
     )
     release()
     await t.host.idle()
+  })
+})
+
+describe('file table scan', () => {
+  const DRIVE = 'C:\\'
+
+  function driveHost(extra: Partial<ScannerHostDeps>) {
+    const posted: ScannerMessage[] = []
+    const lister = createFakeWalkFs(DRIVE, dir({ 'walked.txt': file(10, 1) }))
+    const host = createScannerHost({
+      lister,
+      post: (message) => posted.push(message),
+      now: () => 0,
+      startTicker: () => () => undefined,
+      ...extra,
+    })
+    const done = (): ScanDone[] =>
+      posted.flatMap((message) => (message.type === 'done' ? [message.payload] : []))
+    const start = async (root = DRIVE): Promise<void> => {
+      host.handle({ type: 'start', scanId: 's1', root, volume: VOLUME })
+      await host.idle()
+    }
+    return { host, posted, done, start }
+  }
+
+  const fromTable: NonNullable<ScannerHostDeps['walkMft']> = async (_root, handle, sink) => {
+    sink.file(handle, 99, 'from-table.bin', 5)
+  }
+
+  it('builds the tree from the file table and skips the walk', async () => {
+    const walkParallel = vi.fn(async () => ({ walkers: 2 }))
+    const t = driveHost({ walkMft: fromTable, walkParallel })
+    await t.start()
+    expect(walkParallel).not.toHaveBeenCalled()
+    expect(t.done()[0]).toMatchObject({ status: 'complete', files: 1, bytes: 99, mft: 'used' })
+  })
+
+  it.each([
+    ['denied', 'denied'],
+    ['not-ntfs', 'fallback'],
+    ['failed', 'fallback'],
+  ] as const)('falls back to the walk when the table is unavailable (%s)', async (reason, mft) => {
+    const warn = vi.fn()
+    const walkMft = vi.fn(async () => {
+      throw new MftUnavailableError(reason, 'no table')
+    })
+    const t = driveHost({ walkMft, warn })
+    await t.start()
+    expect(t.done()[0]).toMatchObject({ status: 'complete', files: 1, bytes: 10, mft })
+    expect(warn).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not try the file table for a folder scan', async () => {
+    const walkMft = vi.fn(fromTable)
+    const t = driveHost({ walkMft })
+    await t.start(DRIVE.slice(0, 2) + '\\Data')
+    expect(walkMft).not.toHaveBeenCalled()
+    expect(t.done()[0]?.mft).toBeUndefined()
+  })
+
+  it('fails the scan on an unexpected error instead of walking over a half-written tree', async () => {
+    const walkMft = vi.fn(async () => {
+      throw new Error('boom')
+    })
+    const t = driveHost({ walkMft })
+    await t.start()
+    expect(t.posted.some((m) => m.type === 'failed')).toBe(true)
+    expect(t.done()).toHaveLength(0)
+  })
+
+  it('a canceled file table scan ends canceled and does not start the walk', async () => {
+    const walkParallel = vi.fn(async () => ({ walkers: 2 }))
+    const walkMft: NonNullable<ScannerHostDeps['walkMft']> = (_root, _handle, _sink, signal) =>
+      new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve()))
+    const t = driveHost({ walkMft, walkParallel })
+    t.host.handle({ type: 'start', scanId: 's1', root: DRIVE, volume: VOLUME })
+    t.host.handle({ type: 'cancel', scanId: 's1' })
+    await t.host.idle()
+    expect(walkParallel).not.toHaveBeenCalled()
+    expect(t.done()[0]).toMatchObject({ status: 'canceled', mft: 'used' })
   })
 })
 
