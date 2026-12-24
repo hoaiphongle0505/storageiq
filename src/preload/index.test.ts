@@ -113,6 +113,11 @@ describe('preload bridge', () => {
       true,
     )
     expect(ipcRenderer.invoke).toHaveBeenCalledWith('shell:delete', 'scan-1', ['d1'], true)
+    await (exposed['deleteCleanup'] as unknown as (...args: unknown[]) => Promise<unknown>)(
+      'scan-1',
+      'd1',
+    )
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('cleanup:delete', 'scan-1', 'd1')
     await (exposed['copyNodePath'] as unknown as (...args: unknown[]) => Promise<unknown>)(
       'scan-1',
       ['d1', 'f2'],

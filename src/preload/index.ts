@@ -37,6 +37,7 @@ const api: StorageIQApi = {
   showContextMenu: (scanId, nodeIds, x, y, extended) =>
     invoke('shell:context-menu', scanId, nodeIds, x, y, extended),
   deleteNodes: (scanId, nodeIds, permanent) => invoke('shell:delete', scanId, nodeIds, permanent),
+  deleteCleanup: (scanId, nodeId) => invoke('cleanup:delete', scanId, nodeId),
   createFolder: (scanId, nodeId) => invoke('folder:create', scanId, nodeId),
   copyNodePath: (scanId, nodeIds) => invoke('clipboard:copy-path', scanId, nodeIds),
   copyText: (text) => invoke('clipboard:copy-text', text),

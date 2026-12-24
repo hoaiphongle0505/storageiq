@@ -3,6 +3,7 @@ import { type AppSettings, DEFAULT_SETTINGS, type SettingChange } from '@shared/
 import type {
   AppInfo,
   ChangelogEntry,
+  CleanupDeleteOutcome,
   ExportResult,
   IconBatch,
   LaunchRequest,
@@ -437,6 +438,11 @@ export function createFakeApi(overrides: Partial<StorageIQApi> = {}): FakeApi {
     openInExplorer: vi.fn(async () => undefined),
     showContextMenu: vi.fn(async () => ({ kind: 'dismissed' as const })),
     deleteNodes: vi.fn(async () => ({ kind: 'dismissed' as const })),
+    deleteCleanup: vi.fn(async (): Promise<CleanupDeleteOutcome> => ({
+      kind: 'deleted',
+      skipped: 0,
+      contentsOnly: false,
+    })),
     createFolder: vi.fn(async () => ({ parentId: 'd1', name: 'New folder' })),
     copyNodePath: vi.fn(async () => undefined),
     copyText: vi.fn(async () => undefined),

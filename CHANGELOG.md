@@ -4,6 +4,10 @@ All notable changes to StorageIQ are listed here, newest first. The format follo
 
 ## [Unreleased]
 
+### Added
+
+- A Delete button on the safe rows of the Cleanup tab. It asks first, then removes the folder for good (not to the Recycle Bin, so the space is free at once): the whole folder for node_modules, `__pycache__`, `.gradle`, `bin` and `obj`, `target`; only the contents for Temp and the caches, so the folder stays. Files that are in use are skipped and counted. The main process re-checks that the folder is still a safe Cleanup item and is not a link before it deletes anything. Rows marked as needing care, and the Recycle Bin, keep only Open in Explorer. Folders with nothing in them are no longer listed.
+
 ## [1.4.0] - 2026-12-22
 
 ### Added

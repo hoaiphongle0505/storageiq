@@ -1,10 +1,13 @@
-import type { MouseEvent } from 'react'
+import { type MouseEvent, useState } from 'react'
+import type { CleanupRow } from '@shared/tree-types'
+import { deletesContentsOnly, isCleanupDeletable } from '@shared/known-items'
 import { formatCount, formatSize, middleTruncate } from '../lib/format'
 import { useSideView } from '../lib/use-side-view'
 import { useT } from '../lib/use-t'
 import { useDetailTip, useNameTip } from '../lib/use-tip'
 import { useWorkspace } from '../stores/workspace-store-context'
 import { Button } from './Button'
+import { Dialog } from './Dialog'
 import { KnownMark, knownText } from './KnownBadge'
 import { PaneShell } from './PaneShell'
 import {
@@ -21,8 +24,8 @@ const FOLDER_CHARS = 48
 /**
  * The well-known cache, temp and build folders below the treemap folder, biggest first, with what
  * each is and how careful to be. It only lists: a row opens in Explorer, or in Explorer's own menu
- * on right-click, so Windows does the deleting (to the Recycle Bin, with its own prompts).
- * The Mode ranks the rows like Top files.
+ * on right-click. A safe row also has a Delete button that removes it for good after a confirmation
+ * (main re-checks the folder). The Mode ranks the rows like Top files.
  */
 export function CleanupView({ height }: { height: number }) {
   const t = useT()
@@ -32,6 +35,10 @@ export function CleanupView({ height }: { height: number }) {
   const unit = useWorkspace((s) => s.unit)
   const fetchCleanup = useWorkspace((s) => s.fetchCleanup)
   const openInExplorer = useWorkspace((s) => s.openInExplorer)
+  const deleteCleanup = useWorkspace((s) => s.deleteCleanup)
+  const scanning = useWorkspace((s) => s.phase === 'scanning')
+  const [pending, setPending] = useState<CleanupRow | null>(null)
+  const [deleting, setDeleting] = useState(false)
   const showContextMenu = useWorkspace((s) => s.showContextMenu)
   const state = useSideView(fetchCleanup, mode)
   const rows = state.status === 'ready' ? state.rows : null
@@ -119,7 +126,7 @@ export function CleanupView({ height }: { height: number }) {
                   >
                     {middleTruncate(row.folder, FOLDER_CHARS)}
                   </td>
-                  <td className="px-3">
+                  <td className="flex gap-2 px-3">
                     <Button
                       variant="secondary"
                       aria-label={t.cleanup.openTip(row.name)}
@@ -127,12 +134,50 @@ export function CleanupView({ height }: { height: number }) {
                     >
                       {t.cleanup.open}
                     </Button>
+                    {isCleanupDeletable({ id: row.itemId, safety: row.safety }) && (
+                      <Button
+                        variant="secondary"
+                        aria-label={t.cleanup.deleteTip(row.name)}
+                        busy={scanning || deleting}
+                        onClick={() => setPending(row)}
+                      >
+                        {t.cleanup.delete}
+                      </Button>
+                    )}
                   </td>
                 </tr>
               ))}
             </SideViewTable>
           )}
         </>
+      )}
+      {pending !== null && (
+        <Dialog
+          title={t.cleanup.confirmTitle}
+          closeLabel={t.cleanup.confirmCancel}
+          onClose={() => setPending(null)}
+          actions={
+            <Button
+              variant="primary"
+              onClick={() => {
+                const row = pending
+                setPending(null)
+                setDeleting(true)
+                void deleteCleanup(row.id, row.name).finally(() => setDeleting(false))
+              }}
+            >
+              {t.cleanup.confirmYes}
+            </Button>
+          }
+        >
+          <p>{t.cleanup.confirmBody(pending.name, formatSize(pending[by], unit))}</p>
+          <p className="mt-2 break-all text-ink-muted">
+            {t.cleanup.confirmPath}: {`${pending.folder.replace(/\\$/, '')}\\${pending.name}`}
+          </p>
+          {deletesContentsOnly(pending.itemId) && (
+            <p className="mt-2 text-ink-muted">{t.cleanup.confirmContents}</p>
+          )}
+        </Dialog>
       )}
     </PaneShell>
   )

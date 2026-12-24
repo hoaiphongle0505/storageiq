@@ -233,6 +233,8 @@ export interface WorkspaceState {
   drillInto(id: NodeId): Promise<void>
   requestChunks(refs: readonly ChunkRef[]): void
   openInExplorer(id: NodeId): Promise<void>
+  /** Cleanup tab: deletes a safe folder for good (main re-checks it) and announces the result. */
+  deleteCleanup(id: NodeId, name: string): Promise<void>
   /** Copies the paths of these rows, one per line (main resolves them). */
   copyPaths(ids: readonly NodeId[]): Promise<void>
   /** Shows the Explorer menu for these rows (1 to 1,000 after rows inside others are dropped). */
@@ -798,6 +800,24 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
         if (scanId === null) return
         try {
           await api.openInExplorer(scanId, id)
+        } catch (error) {
+          fail(error)
+        }
+      },
+
+      async deleteCleanup(id, name) {
+        const { scanId } = get()
+        if (scanId === null) return
+        try {
+          const outcome = await api.deleteCleanup(scanId, id)
+          const t = text().announce
+          if (outcome.kind === 'deleted') {
+            set({
+              announcement: t.cleanupDeleted(name, outcome.skipped, formatCount(outcome.skipped)),
+            })
+          } else {
+            set({ announcement: outcome.kind === 'gone' ? t.gone : t.cleanupRefused })
+          }
         } catch (error) {
           fail(error)
         }

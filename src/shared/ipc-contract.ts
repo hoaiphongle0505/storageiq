@@ -97,6 +97,12 @@ export type ContextMenuOutcome =
   /** Three Explorer actions are already running; try again in a moment. */
   | { kind: 'busy' }
 
+/** What a Cleanup delete did. `refused` means the main process did not accept the folder. */
+export type CleanupDeleteOutcome =
+  | { kind: 'deleted'; skipped: number; contentsOnly: boolean }
+  | { kind: 'refused' }
+  | { kind: 'gone' }
+
 /** One icon as PNG data URLs. */
 export interface IconImage {
   /** `data:image/png;base64,…` of the small icon (the system small-icon size, 16 px at 100 %). */
@@ -219,6 +225,7 @@ export interface IpcContract {
     args: [scanId: string, nodeIds: NodeId[], permanent: boolean]
     result: ContextMenuOutcome
   }
+  'cleanup:delete': { args: [scanId: string, nodeId: NodeId]; result: CleanupDeleteOutcome }
   'folder:create': { args: [scanId: string, nodeId: NodeId]; result: CreateFolderResult }
   'clipboard:copy-path': { args: [scanId: string, nodeIds: NodeId[]]; result: void }
   'clipboard:copy-text': { args: [text: string]; result: void }
@@ -355,6 +362,11 @@ export interface StorageIQApi {
    * `shell` (started), `gone`, `dismissed` (nothing deletable) or `busy`.
    */
   deleteNodes(scanId: string, nodeIds: NodeId[], permanent: boolean): Promise<ContextMenuOutcome>
+  /**
+   * Deletes one folder of the Cleanup tab for good (no Recycle Bin). Main re-checks that the folder
+   * is still a safe Cleanup item; `refused` means it is not. Throws while a scan is running.
+   */
+  deleteCleanup(scanId: string, nodeId: NodeId): Promise<CleanupDeleteOutcome>
   /** Creates "New folder" (or "New folder (2)", …) in the row's folder and rescans that folder. */
   createFolder(scanId: string, nodeId: NodeId): Promise<CreateFolderResult>
   /**
