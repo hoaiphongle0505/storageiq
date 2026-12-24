@@ -257,7 +257,16 @@ export const en = {
     openTip: (name: string) => `Show ${name} in Explorer`,
     safeTotal: (size: string) => `Safe to clean up: ${size}`,
     carefulTotal: (size: string) => `Needs care: ${size}`,
-    note: 'Only well-known caches, temp and build folders are listed, and they are only a guide. Right-click a row for the Explorer menu, where Delete sends it to the Recycle Bin.',
+    note: 'Only well-known caches, temp and build folders are listed, and they are only a guide. Delete removes a safe item for good; right-click a row for the Explorer menu.',
+    delete: 'Delete',
+    deleteTip: (name: string) => `Delete ${name} for good`,
+    confirmTitle: 'Delete for good?',
+    confirmBody: (name: string, size: string) =>
+      `Delete ${name} and free about ${size}? It is removed permanently and does not go to the Recycle Bin.`,
+    confirmContents: 'The folder itself stays; only what is inside it is deleted.',
+    confirmPath: 'Folder',
+    confirmYes: 'Delete',
+    confirmCancel: 'Cancel',
     empty: 'No well-known cache, temp or build folders found here.',
   },
   search: {
@@ -310,6 +319,11 @@ export const en = {
     skipped: (count: number, formatted: string) =>
       `Skipped ${formatted} ${plural(count, 'row', 'rows')} that cannot be acted on.`,
     created: (name: string) => `Created “${name}”.`,
+    cleanupDeleted: (name: string, skipped: number, formatted: string) =>
+      skipped === 0
+        ? `Deleted ${name}.`
+        : `Deleted ${name}. ${formatted} ${plural(skipped, 'item', 'items')} in use could not be removed.`,
+    cleanupRefused: 'StorageIQ can’t delete that folder: it is no longer a safe cleanup item.',
     opened: 'Opened in Explorer.',
     shellWorking: (count: number, formatted: string) =>
       `Windows is working on ${formatted} ${plural(count, 'item', 'items')}…`,

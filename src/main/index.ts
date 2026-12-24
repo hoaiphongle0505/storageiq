@@ -28,6 +28,7 @@ import type { DriveApi } from './drives/drive-api'
 import { driveRootOf, isDriveRoot, readDriveDetails } from './drives/drive-details'
 import { createKoffiDriveApi } from './drives/koffi-drive-api'
 import { listDrives } from './drives/list-drives'
+import { deleteCleanupFolder } from './cleanup/delete-cleanup'
 import { createIconService, type IconService, type IconWorkerLike } from './icons/icon-service'
 import { ICON_WORKER_DATA } from './icons/icon-worker-protocol'
 import { createWhatsNewStore } from './about/whats-new-store'
@@ -73,6 +74,10 @@ import { SHELL_WORKER_DATA } from './shell-menu/shell-worker-protocol'
 import { createUpdateHandlers } from './ipc/update-handlers'
 import { createUpdater, type Updater } from './updater/updater'
 import { createMainWindow } from './window'
+
+// The libuv thread pool defaults to 4 threads, which caps the parallel Cleanup delete. It is read
+// when the pool first starts, so it is set before any file work; an explicit value wins.
+process.env['UV_THREADPOOL_SIZE'] ??= '16'
 
 const APP_USER_MODEL_ID = 'io.github.storageiq.app'
 const rendererRoot = path.join(__dirname, '../renderer')
@@ -638,6 +643,7 @@ if (process.argv.includes(SELF_TEST_FLAG)) {
           },
           showShellMenu: showContextMenuAt,
           deleteShellItems,
+          deleteCleanup: deleteCleanupFolder,
           emptyRecycleBin,
           userSid: currentUserSid,
           realPath: (target) =>

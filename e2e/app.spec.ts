@@ -43,6 +43,7 @@ test('launches a locked-down renderer with the StorageIQ bridge', async () => {
     'copyNodePath',
     'copyText',
     'createFolder',
+    'deleteCleanup',
     'deleteNodes',
     'downloadUpdate',
     'exportTree',

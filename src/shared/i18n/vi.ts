@@ -249,7 +249,16 @@ export const vi: Messages = {
     openTip: (name: string) => `Hiện ${name} trong Explorer`,
     safeTotal: (size: string) => `An toàn để dọn: ${size}`,
     carefulTotal: (size: string) => `Cần cẩn thận: ${size}`,
-    note: 'Chỉ liệt kê các thư mục bộ nhớ đệm, tạm và biên dịch quen thuộc, và chỉ để tham khảo. Bấm chuột phải vào một dòng để mở menu Explorer, nơi Delete chuyển nó vào Thùng rác.',
+    note: 'Chỉ liệt kê các thư mục bộ nhớ đệm, tạm và biên dịch quen thuộc, và chỉ để tham khảo. Xóa sẽ xóa hẳn mục an toàn; bấm chuột phải vào một dòng để mở menu Explorer.',
+    delete: 'Xóa',
+    deleteTip: (name: string) => `Xóa hẳn ${name}`,
+    confirmTitle: 'Xóa hẳn?',
+    confirmBody: (name: string, size: string) =>
+      `Xóa ${name} và giải phóng khoảng ${size}? Mục này bị xóa vĩnh viễn và không vào Thùng rác.`,
+    confirmContents: 'Thư mục vẫn được giữ lại; chỉ nội dung bên trong bị xóa.',
+    confirmPath: 'Thư mục',
+    confirmYes: 'Xóa',
+    confirmCancel: 'Hủy',
     empty: 'Không thấy thư mục bộ nhớ đệm, tạm hay biên dịch quen thuộc nào ở đây.',
   },
   search: {
@@ -299,6 +308,11 @@ export const vi: Messages = {
     rowsCopied: (_count, formatted) => `Đã sao chép ${formatted} dòng.`,
     skipped: (_count, formatted) => `Đã bỏ qua ${formatted} dòng không thể thao tác.`,
     created: (name) => `Đã tạo “${name}”.`,
+    cleanupDeleted: (name, skipped, formatted) =>
+      skipped === 0
+        ? `Đã xóa ${name}.`
+        : `Đã xóa ${name}. ${formatted} mục đang được dùng nên chưa xóa được.`,
+    cleanupRefused: 'StorageIQ không xóa thư mục này: nó không còn là mục dọn dẹp an toàn.',
     opened: 'Đã mở trong Explorer.',
     shellWorking: (_count, formatted) => `Windows đang xử lý ${formatted} mục…`,
     exportCut:

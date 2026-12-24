@@ -1,5 +1,6 @@
 import type { IpcMainInvokeEvent } from 'electron'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { CleanupDeleteOutcome } from '@shared/ipc-contract'
 import type { NodeId, TreeNodeDetails } from '@shared/tree-types'
 import type {
   ShellFinish,
@@ -104,6 +105,11 @@ function setup(
     mkdir: vi.fn(async () => undefined),
     showShellMenu: host.show,
     deleteShellItems: host.deleteItems,
+    deleteCleanup: vi.fn(async (): Promise<CleanupDeleteOutcome> => ({
+      kind: 'deleted',
+      skipped: 0,
+      contentsOnly: false,
+    })),
     emptyRecycleBin: host.emptyBin,
     userSid: vi.fn(async () => 'S-1-5-21-1-2-3-1001'),
     realPath: vi.fn(async (target: string) => target),
@@ -624,6 +630,7 @@ describe('menu refresh of the scan root', () => {
       mkdir: async () => undefined,
       showShellMenu: host.show,
       deleteShellItems: host.deleteItems,
+      deleteCleanup: async () => ({ kind: 'gone' }),
       emptyRecycleBin: host.emptyBin,
       userSid: vi.fn(async () => 'S-1-5-21-1-2-3-1001'),
       realPath: vi.fn(async (target: string) => target),
@@ -829,5 +836,63 @@ describe('shell:delete: Recycle Bin folders', () => {
     expect(refreshCalls(deps)).toEqual(['b1'])
     await vi.advanceTimersByTimeAsync(SECOND_REFRESH_DELAY_MS)
     expect(refreshCalls(deps)).toEqual(['b1', 'b1'])
+  })
+})
+
+describe('cleanup:delete', () => {
+  const run = (setupResult: ReturnType<typeof setup>, id: NodeId) =>
+    Promise.resolve(setupResult.handlers['cleanup:delete'].handle(event, SCAN, id))
+
+  it('hands the scanner path (never a renderer path) to the delete and returns its outcome', async () => {
+    const s = setup()
+    await expect(run(s, 'd1')).resolves.toEqual({
+      kind: 'deleted',
+      skipped: 0,
+      contentsOnly: false,
+    })
+    expect(s.deps.deleteCleanup).toHaveBeenCalledWith('D:\\Data\\Photos')
+  })
+
+  it('refreshes the folder itself when only its contents were deleted', async () => {
+    const s = setup()
+    vi.mocked(s.deps.deleteCleanup).mockResolvedValue({
+      kind: 'deleted',
+      skipped: 2,
+      contentsOnly: true,
+    })
+    await expect(run(s, 'd1')).resolves.toEqual({ kind: 'deleted', skipped: 2, contentsOnly: true })
+    expect(refreshCalls(s.deps)).toEqual(['d1'])
+  })
+
+  it('refuses the root and a file without touching the disk', async () => {
+    const s = setup()
+    await expect(run(s, 'd0')).resolves.toEqual({ kind: 'refused' })
+    await expect(run(s, 'f7')).resolves.toEqual({ kind: 'refused' })
+    expect(s.deps.deleteCleanup).not.toHaveBeenCalled()
+  })
+
+  it('does not refresh when main refused the folder', async () => {
+    const s = setup()
+    vi.mocked(s.deps.deleteCleanup).mockResolvedValue({ kind: 'refused' })
+    await expect(run(s, 'd1')).resolves.toEqual({ kind: 'refused' })
+    expect(refreshCalls(s.deps)).toEqual([])
+  })
+
+  it('throws while a scan is running', async () => {
+    const s = setup({ scanning: true })
+    await expect(run(s, 'd1')).rejects.toThrow(SCAN_RUNNING_MESSAGE)
+    expect(s.deps.deleteCleanup).not.toHaveBeenCalled()
+  })
+
+  it('keeps the outcome when the refresh fails, and logs it', async () => {
+    const s = setup()
+    vi.mocked(s.deps.deleteCleanup).mockResolvedValue({
+      kind: 'deleted',
+      skipped: 0,
+      contentsOnly: true,
+    })
+    vi.mocked(s.deps.refreshFolder).mockRejectedValue(new Error('busy'))
+    await expect(run(s, 'd1')).resolves.toMatchObject({ kind: 'deleted' })
+    expect(s.deps.warn).toHaveBeenCalled()
   })
 })

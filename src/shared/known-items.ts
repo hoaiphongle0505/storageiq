@@ -201,3 +201,13 @@ export function cleanupItem(
   }
   return undefined
 }
+
+/**
+ * Whether the Cleanup tab may delete this item (safe, and not the Recycle Bin, which has its own
+ * way to be emptied).
+ */
+export const isCleanupDeletable = (item: KnownItem): boolean =>
+  item.safety === 'safe' && item.id !== 'recycleBin'
+
+/** A rule by path (Temp, caches) keeps the folder and deletes its contents; the rest delete the folder. */
+export const deletesContentsOnly = (id: KnownId): boolean => DEFS[id].paths !== undefined

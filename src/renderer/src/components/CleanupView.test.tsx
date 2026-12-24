@@ -6,6 +6,7 @@ import type { CleanupRow } from '@shared/tree-types'
 import { formatSize } from '../lib/format'
 import { createFakeApi, createVietnameseApi } from '../test/fake-api'
 import { renderWithStores } from '../test/render'
+import { makeDone } from '../test/scan-fixtures'
 import { CleanupView } from './CleanupView'
 
 const ROWS: CleanupRow[] = [
@@ -81,6 +82,59 @@ describe('<CleanupView />', () => {
         false,
       ),
     )
+  })
+
+  describe('Delete', () => {
+    const finished = async (rows: CleanupRow[] = ROWS) => {
+      const view = await renderView(rows)
+      act(() => view.api.emitScanDone(makeDone()))
+      await screen.findAllByRole('rowheader')
+      return view
+    }
+
+    it('is offered on safe rows only', async () => {
+      await finished()
+      const [safe, careful] = (await screen.findAllByRole('row')).slice(1)
+      expect(
+        within(safe!).getByRole('button', { name: 'Delete Temp for good' }),
+      ).toBeInTheDocument()
+      expect(within(careful!).queryByRole('button', { name: /Delete/ })).not.toBeInTheDocument()
+    })
+
+    it('has no button for the Recycle Bin row', async () => {
+      await finished([{ ...ROWS[0]!, itemId: 'recycleBin', name: '$RECYCLE.BIN' }])
+      expect(screen.queryByRole('button', { name: /for good/ })).not.toBeInTheDocument()
+    })
+
+    it('asks first, shows what and how much, and deletes only after the confirmation', async () => {
+      const { api } = await finished()
+      await userEvent.click(screen.getByRole('button', { name: 'Delete Temp for good' }))
+      const dialog = await screen.findByRole('dialog')
+      expect(dialog).toHaveTextContent(String.raw`C:\Users\Ann\AppData\Local\Temp`)
+      expect(dialog).toHaveTextContent(formatSize(4_000_000, 'auto'))
+      expect(dialog).toHaveTextContent('only what is inside it is deleted')
+      expect(api.deleteCleanup).not.toHaveBeenCalled()
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+      await waitFor(() => expect(api.deleteCleanup).toHaveBeenCalledWith(expect.anything(), 'd7'))
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    })
+
+    it('does nothing when the confirmation is cancelled', async () => {
+      const { api } = await finished()
+      await userEvent.click(screen.getByRole('button', { name: 'Delete Temp for good' }))
+      await userEvent.click(
+        within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel' }),
+      )
+      expect(api.deleteCleanup).not.toHaveBeenCalled()
+    })
+
+    it('is unavailable while a scan runs', async () => {
+      const { api } = await renderView()
+      await screen.findByRole('rowheader', { name: /Temp/ })
+      await userEvent.click(screen.getByRole('button', { name: 'Delete Temp for good' }))
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(api.deleteCleanup).not.toHaveBeenCalled()
+    })
   })
 
   it('says so when nothing is found, and when the folder is gone', async () => {

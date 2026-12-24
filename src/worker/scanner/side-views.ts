@@ -285,6 +285,8 @@ export function cleanupFolders(
       for (const child of store.childFolders(next)) pending.push(child)
       continue
     }
+    // Nothing in it (already cleaned): nothing to free, so it is not listed.
+    if (store.folderSize(next) === 0 && store.folderAllocated(next) === 0) continue
     found.push({
       id: `d${next}`,
       itemId: item.id,

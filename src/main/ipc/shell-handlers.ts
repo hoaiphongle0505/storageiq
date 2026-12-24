@@ -1,6 +1,10 @@
 import { lstat } from 'node:fs/promises'
 import path from 'node:path'
-import type { ContextMenuOutcome, CreateFolderResult } from '@shared/ipc-contract'
+import type {
+  CleanupDeleteOutcome,
+  ContextMenuOutcome,
+  CreateFolderResult,
+} from '@shared/ipc-contract'
 import { type NodeId, ROOT_NODE_ID, type TreeNodeDetails } from '@shared/tree-types'
 import { mainMessages } from '../i18n'
 import type {
@@ -36,6 +40,7 @@ export type ShellHandlers = Pick<
   | 'shell:open-in-explorer'
   | 'shell:context-menu'
   | 'shell:delete'
+  | 'cleanup:delete'
   | 'folder:create'
   | 'clipboard:copy-path'
   | 'clipboard:copy-text'
@@ -88,6 +93,8 @@ export interface ShellHandlerDeps {
    * thread. Throws `ShellBusyError` when three actions already run.
    */
   deleteShellItems(paths: string[], permanent: boolean): ReturnType<ShellMenuHost['deleteItems']>
+  /** Re-checks a Cleanup folder and deletes it for good (`deleteCleanupFolder`). */
+  deleteCleanup(target: string): Promise<CleanupDeleteOutcome>
   /** Empties a drive's Recycle Bin (`SHEmptyRecycleBinW`); throws `ShellBusyError` when busy. */
   emptyRecycleBin(root: string): ReturnType<ShellMenuHost['emptyRecycleBin']>
   /** The current user's SID (the name of their folder in `$RECYCLE.BIN`), or null when unknown. */
@@ -555,7 +562,34 @@ export function createShellHandlers(deps: ShellHandlerDeps): ShellHandlers {
     return { kind: 'shell', verb: 'delete', changed: true, count: items.length, running: true }
   }
 
+  /**
+   * Cleanup tab delete: the path comes from the tree, `deleteCleanup` re-checks it, and the tree is
+   * refreshed once afterwards (the folder itself when it stays, its container when it went).
+   */
+  const deleteCleanup = async (scanId: string, nodeId: NodeId): Promise<CleanupDeleteOutcome> => {
+    if (scanService.isScanning()) throw new Error(mainMessages().main.scanRunning)
+    const item = await resolveScanNode(scanService, scanId, nodeId)
+    if (item.row.id === ROOT_NODE_ID || item.row.kind !== 'folder') return { kind: 'refused' }
+    const outcome = await deps.deleteCleanup(item.path)
+    if (outcome.kind === 'refused') return outcome
+    try {
+      if (outcome.kind === 'deleted' && outcome.contentsOnly) {
+        await enqueueRefresh(scanId, folderIdOf(item))
+      } else {
+        await refreshAffected(scanId, [item], { needGone: true })
+      }
+    } catch (error) {
+      deps.warn('Refresh after a Cleanup delete failed', error)
+    }
+    return outcome
+  }
+
   return {
+    'cleanup:delete': {
+      parseArgs: scanNodeArgs,
+      handle: (_event, scanId, nodeId) => deleteCleanup(scanId, nodeId),
+    },
+
     'shell:delete': {
       parseArgs: deleteArgs,
       handle: (_event, scanId, nodeIds, permanent) => deleteNodes(scanId, nodeIds, permanent),
