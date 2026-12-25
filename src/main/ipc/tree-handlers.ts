@@ -8,6 +8,7 @@ import {
   expandArgs,
   nodeArgs,
   scanNodeArgs,
+  scanOnlyArgs,
   searchArgs,
   topFilesArgs,
   cleanupArgs,
@@ -28,6 +29,8 @@ export type TreeHandlers = Pick<
   | 'side:types'
   | 'side:age'
   | 'side:cleanup'
+  | 'side:duplicates'
+  | 'side:duplicates-cancel'
 >
 
 export const NOT_IN_SCAN_MESSAGE = en.main.notInScan
@@ -158,6 +161,15 @@ export function createTreeHandlers(deps: {
       parseArgs: cleanupArgs,
       handle: (_event, scanId, nodeId, mode) =>
         scanService.query({ kind: 'cleanup', scanId, nodeId, mode }),
+    },
+    'side:duplicates': {
+      parseArgs: scanNodeArgs,
+      handle: (_event, scanId, nodeId) => scanService.query({ kind: 'duplicates', scanId, nodeId }),
+    },
+    'side:duplicates-cancel': {
+      parseArgs: scanOnlyArgs,
+      handle: async (_event, scanId) =>
+        (await scanService.query({ kind: 'cancel-duplicates', scanId })) === true,
     },
     'side:search': {
       parseArgs: searchArgs,

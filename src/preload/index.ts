@@ -26,6 +26,8 @@ const api: StorageIQApi = {
   getTreemap: (scanId, nodeId, mode, depth, width, height) =>
     invoke('treemap:layout', scanId, nodeId, mode, depth, width, height),
   getChanges: (scanId) => invoke('history:changes', scanId),
+  findDuplicates: (scanId, nodeId) => invoke('side:duplicates', scanId, nodeId),
+  cancelDuplicates: (scanId) => invoke('side:duplicates-cancel', scanId),
   getTopFiles: (scanId, nodeId, mode, filter) =>
     invoke('side:top-files', scanId, nodeId, mode, filter),
   getTypeBreakdown: (scanId, nodeId) => invoke('side:types', scanId, nodeId),

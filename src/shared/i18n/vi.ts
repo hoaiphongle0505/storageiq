@@ -125,6 +125,7 @@ export const vi: Messages = {
       age: 'Độ tuổi',
       cleanup: 'Dọn dẹp',
       changes: 'Thay đổi',
+      duplicates: 'Tệp trùng',
       search: 'Tìm kiếm',
     },
     hide: 'Ẩn ngăn',
@@ -239,6 +240,28 @@ export const vi: Messages = {
       'over-5-years': 'Hơn 5 năm',
       unknown: 'Không rõ ngày',
     },
+  },
+  duplicates: {
+    label: 'Các tệp có nội dung giống hệt nhau',
+    intro:
+      'Tìm các tệp từ 1 MB trở lên có nội dung giống hệt nhau. Để so sánh, ứng dụng đọc các tệp đó ngay trên máy này (không gửi gì ra ngoài) và bỏ qua các tệp chỉ có trên đám mây. Việc này có thể mất một lúc.',
+    find: 'Tìm tệp trùng',
+    waitForScan: 'Hãy đợi quét xong trước.',
+    running: 'Đang tìm tệp trùng… Các tệp được đọc lần lượt từng tệp.',
+    stop: 'Dừng',
+    stopped: 'Đã dừng tìm kiếm.',
+    again: 'Tìm lại',
+    none: 'Không tìm thấy tệp nào từ 1 MB trở lên có nội dung giống hệt nhau trong thư mục này.',
+    summary: (groups: string, wasted: string) =>
+      `${groups} nhóm tệp giống hệt nhau. Các bản sao thừa chiếm ${wasted}.`,
+    limited: (shown: string, total: string) =>
+      `Hiển thị ${shown} nhóm lãng phí nhiều nhất trong tổng số ${total}.`,
+    group: (count: string, size: string, wasted: string) =>
+      `${count} bản sao, mỗi bản ${size} · lãng phí ${wasted}`,
+    columns: { name: 'Tên', folder: 'Thư mục', modified: 'Ngày sửa đổi', action: 'Thao tác' },
+    open: 'Mở trong Explorer',
+    openTip: (name: string) => `Hiển thị ${name} trong Explorer`,
+    moreFiles: (n: string) => `${n} bản sao nữa không được liệt kê.`,
   },
   changes: {
     label: 'Các thư mục đã thay đổi từ lần quét trước',

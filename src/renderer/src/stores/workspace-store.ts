@@ -44,6 +44,7 @@ import {
   type TypeRow,
 } from '@shared/tree-types'
 import { EMPTY_SEARCH } from '@shared/search-criteria'
+import type { DuplicatesResult } from '@shared/duplicates'
 import type { ChangesResult } from '@shared/folder-changes'
 import type { TopFilter } from '@shared/top-filter'
 import type { AppSettings, SettingChange } from '@shared/app-settings'
@@ -69,7 +70,18 @@ export type ColumnId = 'name' | 'size' | 'allocated' | 'files' | 'folders' | 'pe
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error'
 
 /** The views of the bottom pane: the treemap and the three side views. */
-export type PaneTab = 'treemap' | 'top' | 'types' | 'age' | 'cleanup' | 'changes' | 'search'
+export type PaneTab =
+  'treemap' | 'top' | 'types' | 'age' | 'cleanup' | 'changes' | 'duplicates' | 'search'
+
+/**
+ * The duplicate search of one folder of one scan. It reads files, so it only runs when asked:
+ * `stopped` is the user's Stop, `gone` an answer of null without one (the folder is gone, or a
+ * newer search or scan took over), `error` a failed call.
+ */
+export type DuplicatesState =
+  | { status: 'idle' }
+  | { status: 'running' | 'stopped' | 'gone' | 'error'; scanId: string; nodeId: NodeId }
+  | { status: 'done'; scanId: string; nodeId: NodeId; result: DuplicatesResult }
 
 export interface ScanTotals {
   files: number
@@ -191,6 +203,8 @@ export interface WorkspaceState {
   search: SearchCriteria
   /** The one extension or age bucket Top files is narrowed to; reset by a new scan. */
   topFilter: TopFilter | null
+  /** The Duplicates tab's search; reset by a new scan. */
+  duplicates: DuplicatesState
   /** Set by `openSearch` (Ctrl+F); the Search view focuses its text box. */
   searchFocusPending: boolean
   /** Whether the Types and Age views show their chart (in memory, like `paneTab`). */
@@ -280,6 +294,10 @@ export interface WorkspaceState {
   setPaneTab(tab: PaneTab): void
   /** The ribbon's Pane buttons: show that view, or hide the pane when it already shows it. */
   togglePane(tab: PaneTab): void
+  /** Starts the duplicate search of the treemap folder (reads files; never during a scan). */
+  findDuplicates(): Promise<void>
+  /** Stops the running duplicate search. */
+  cancelDuplicates(): Promise<void>
   /** Narrows Top files to one extension or age bucket and shows it; `null` lifts the filter. */
   showTopFiles(filter: TopFilter | null): void
   setSearch(patch: Partial<SearchCriteria>): void
@@ -359,6 +377,8 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
 
   /** Pending trailing revision bump while a scan reports progress. */
   let revisionTimer: ReturnType<typeof setTimeout> | null = null
+  /** Counts duplicate searches, so the answer of one that was stopped or replaced is dropped. */
+  let duplicatesRun = 0
   let lastProgressBumpAt = Number.NEGATIVE_INFINITY
 
   const clearRevisionTimer = () => {
@@ -569,6 +589,7 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
       paneTab: 'treemap',
       search: EMPTY_SEARCH,
       topFilter: null,
+      duplicates: { status: 'idle' },
       searchFocusPending: false,
       chartVisible: true,
       treemapDepth: DEFAULT_TREEMAP_DEPTH,
@@ -628,6 +649,7 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
         }
         early = []
         cancelWhenStarted = false
+        duplicatesRun += 1
         resetTree()
         set({
           phase: 'scanning',
@@ -642,6 +664,7 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
           selectedIds: new Set([ROOT_NODE_ID]),
           search: EMPTY_SEARCH,
           topFilter: null,
+          duplicates: { status: 'idle' },
           anchorId: ROOT_NODE_ID,
           scrollTarget: null,
           treemapRootId: ROOT_NODE_ID,
@@ -1029,6 +1052,33 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
         const { treemapVisible, paneTab } = get()
         if (treemapVisible && paneTab === tab) set({ treemapVisible: false })
         else set({ paneTab: tab, treemapVisible: true })
+      },
+
+      async findDuplicates() {
+        const { scanId, treemapRootId, phase } = get()
+        if (scanId === null || treemapRootId === null || phase === 'scanning') return
+        const nodeId = treemapRootId
+        const run = (duplicatesRun += 1)
+        set({ duplicates: { status: 'running', scanId, nodeId } })
+        let next: DuplicatesState
+        try {
+          const result = await api.findDuplicates(scanId, nodeId)
+          next =
+            result === null
+              ? { status: 'gone', scanId, nodeId }
+              : { status: 'done', scanId, nodeId, result }
+        } catch {
+          next = { status: 'error', scanId, nodeId }
+        }
+        if (run === duplicatesRun) set({ duplicates: next })
+      },
+
+      async cancelDuplicates() {
+        const { duplicates } = get()
+        if (duplicates.status !== 'running') return
+        duplicatesRun += 1 // the answer of the stopped search is ignored
+        set({ duplicates: { ...duplicates, status: 'stopped' } })
+        await api.cancelDuplicates(duplicates.scanId).catch(() => false)
       },
 
       showTopFiles(filter) {

@@ -36,7 +36,7 @@ export function rankByOf(mode: SizeMode): 'size' | 'allocated' {
 }
 
 /** Calls `visit` for every file below `folder`. The root loops over all files instead of walking. */
-function forEachFile(store: TreeStore, folder: number, visit: (file: number) => void): void {
+export function forEachFile(store: TreeStore, folder: number, visit: (file: number) => void): void {
   if (folder === 0) {
     for (let file = 0; file < store.fileLength; file += 1) {
       if (store.isLiveFile(file)) visit(file)

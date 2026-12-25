@@ -6,6 +6,7 @@ import type { ScanDone, ScanProgress } from '@shared/scan-types'
 import type { ScannerMessage, ScannerQuery, ScanVolume } from '@shared/scanner-protocol'
 import {
   createScannerHost,
+  DUPLICATES_UNAVAILABLE_MESSAGE,
   type ScannerHostDeps,
   parseScannerRequest,
   REFRESH_BUSY_MESSAGE,
@@ -373,6 +374,72 @@ describe('createScannerHost', () => {
     expect(await t.query({ kind: 'snapshot', scanId: 'old' })).toBeNull()
   })
 
+  describe('the duplicate search', () => {
+    const files = () => ({
+      'a.bin': file(2_000_000, 50),
+      'b.bin': file(2_000_000, 60),
+      'c.txt': file(5, 70),
+    })
+
+    it('finds identical files on request and answers null for another scan or folder', async () => {
+      const t = setup({}, files(), {
+        duplicateIo: { isLocal: async () => true, hash: async () => 'same' },
+      })
+      t.host.handle({ type: 'start', scanId: 's1', root: ROOT, volume: VOLUME })
+      await t.host.idle()
+      const result = (await t.query({ kind: 'duplicates', scanId: 's1', nodeId: 'd0' })) as {
+        groups: Array<{ size: number; files: Array<{ name: string }> }>
+        wastedBytes: number
+      }
+      expect(result.groups.map((g) => [g.size, g.files.map((f) => f.name)])).toEqual([
+        [2_000_000, ['a.bin', 'b.bin']],
+      ])
+      expect(result.wastedBytes).toBe(2_000_000)
+      expect(await t.query({ kind: 'duplicates', scanId: 'old', nodeId: 'd0' })).toBeNull()
+      expect(await t.query({ kind: 'duplicates', scanId: 's1', nodeId: 'd99' })).toBeNull()
+    })
+
+    it('says it is not available when there is no way to read files', async () => {
+      const t = setup({}, files())
+      t.host.handle({ type: 'start', scanId: 's1', root: ROOT, volume: VOLUME })
+      await t.host.idle()
+      await expect(t.query({ kind: 'duplicates', scanId: 's1', nodeId: 'd0' })).rejects.toThrow(
+        DUPLICATES_UNAVAILABLE_MESSAGE,
+      )
+    })
+
+    it('stops a search that is cancelled, superseded or outlived by a new scan', async () => {
+      let started = 0
+      const waiting = {
+        isLocal: async () => true,
+        hash: (_file: string, _limit: number, signal: AbortSignal) =>
+          new Promise<string | null>((resolve) => {
+            started += 1
+            signal.addEventListener('abort', () => resolve(null))
+          }),
+      }
+      const t = setup({}, files(), { duplicateIo: waiting })
+      t.host.handle({ type: 'start', scanId: 's1', root: ROOT, volume: VOLUME })
+      await t.host.idle()
+      const duplicates = { kind: 'duplicates', scanId: 's1', nodeId: 'd0' } as const
+
+      const cancelled = t.query(duplicates)
+      await vi.waitFor(() => expect(started).toBe(1))
+      expect(await t.query({ kind: 'cancel-duplicates', scanId: 's1' })).toBe(true)
+      expect(await cancelled).toBeNull()
+      expect(await t.query({ kind: 'cancel-duplicates', scanId: 's1' })).toBe(false)
+
+      const first = t.query(duplicates)
+      await vi.waitFor(() => expect(started).toBe(2))
+      const second = t.query(duplicates)
+      expect(await first).toBeNull() // a newer search stopped it
+      await vi.waitFor(() => expect(started).toBe(3))
+
+      t.host.handle({ type: 'start', scanId: 's2', root: ROOT, volume: VOLUME })
+      expect(await second).toBeNull() // so did a new scan
+    })
+  })
+
   it('answers a search query with rows and the total', async () => {
     const t = setup({}, tree(), { wallClock: () => 1_000_000 })
     t.host.handle({ type: 'start', scanId: 's1', root: ROOT, volume: VOLUME })
@@ -632,6 +699,7 @@ describe('parseScannerRequest', () => {
       requestId: 1,
       query: { kind: 'top-files', scanId: 's1', nodeId: 'd0', mode: 'size', filter: 'jpg' },
     },
+    { type: 'query', requestId: 1, query: { kind: 'duplicates', scanId: 's1', nodeId: 7 } },
     {
       type: 'query',
       requestId: 1,

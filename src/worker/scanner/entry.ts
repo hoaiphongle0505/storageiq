@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { Worker } from 'node:worker_threads'
+import { createDuplicateIo } from './duplicate-io'
 import { createScannerHost, parseScannerRequest, type ScannerHostDeps } from './scanner-host'
 import type { DirectoryLister } from './walk'
 import { createWalkerPool, defaultWalkerCount, walkerCountFromEnv } from './walker-pool'
@@ -51,6 +52,7 @@ const hostPromise = listerPromise.then((lister) =>
     : createScannerHost({
         lister,
         walkParallel: createWalkParallel(),
+        duplicateIo: createDuplicateIo(),
         post: (message) => process.parentPort.postMessage(message),
         now: () => performance.now(),
         startTicker: (tick, intervalMs) => {

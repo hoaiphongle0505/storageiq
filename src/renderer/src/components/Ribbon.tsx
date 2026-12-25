@@ -58,7 +58,7 @@ const MODES: Array<{ mode: SizeMode; icon: FluentIcon }> = [
 ]
 
 const PANE_BUTTONS: Array<{
-  tab: Exclude<PaneTab, 'search' | 'cleanup' | 'changes'>
+  tab: Exclude<PaneTab, 'search' | 'cleanup' | 'changes' | 'duplicates'>
   icon: FluentIcon
 }> = [
   { tab: 'treemap', icon: IconTreemap },

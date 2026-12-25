@@ -63,6 +63,87 @@ describe('the Top files filter', () => {
   })
 })
 
+describe('the duplicate search', () => {
+  const RESULT = { groups: [], groupCount: 0, wastedBytes: 0 }
+  const finished = async (api = createFakeApi()) => {
+    const utils = await scanning(api)
+    api.emitScanDone({
+      scanId: 'scan-1',
+      status: 'complete',
+      files: 1,
+      folders: 1,
+      bytes: 1,
+      allocatedBytes: 1,
+      elapsedMs: 1,
+      errors: [],
+      errorCount: 0,
+    })
+    return utils
+  }
+
+  it('does nothing before a scan and during one', async () => {
+    const idle = createWorkspaceStore(createFakeApi())
+    await idle.getState().findDuplicates()
+    expect(idle.getState().duplicates).toEqual({ status: 'idle' })
+    const { api, store } = await scanning()
+    await store.getState().findDuplicates()
+    expect(api.findDuplicates).not.toHaveBeenCalled()
+  })
+
+  it('searches the treemap folder of the finished scan and keeps the answer', async () => {
+    const { api, store } = await finished()
+    await store.getState().findDuplicates()
+    expect(api.findDuplicates).toHaveBeenCalledWith('scan-1', 'd0')
+    expect(store.getState().duplicates).toEqual({
+      status: 'done',
+      scanId: 'scan-1',
+      nodeId: 'd0',
+      result: RESULT,
+    })
+  })
+
+  it('is gone on a null answer and an error on a failed call', async () => {
+    const gone = await finished(createFakeApi({ findDuplicates: vi.fn(async () => null) }))
+    await gone.store.getState().findDuplicates()
+    expect(gone.store.getState().duplicates).toMatchObject({ status: 'gone' })
+    const failed = await finished(
+      createFakeApi({
+        findDuplicates: vi.fn(async () => {
+          throw new Error('busy')
+        }),
+      }),
+    )
+    await failed.store.getState().findDuplicates()
+    expect(failed.store.getState().duplicates).toMatchObject({ status: 'error' })
+  })
+
+  it('stops a running search, ignores its late answer, and forgets it on a new scan', async () => {
+    let answer: (result: typeof RESULT) => void = () => undefined
+    const api = createFakeApi({
+      findDuplicates: vi.fn(
+        () =>
+          new Promise<typeof RESULT>((resolve) => {
+            answer = resolve
+          }),
+      ),
+    })
+    const { store } = await finished(api)
+    const running = store.getState().findDuplicates()
+    expect(store.getState().duplicates).toMatchObject({ status: 'running' })
+    await store.getState().cancelDuplicates()
+    expect(api.cancelDuplicates).toHaveBeenCalledWith('scan-1')
+    expect(store.getState().duplicates).toMatchObject({ status: 'stopped' })
+    answer(RESULT)
+    await running
+    expect(store.getState().duplicates).toMatchObject({ status: 'stopped' })
+
+    await store.getState().cancelDuplicates() // nothing running: no second call
+    expect(api.cancelDuplicates).toHaveBeenCalledTimes(1)
+    await store.getState().startScan('D:\\')
+    expect(store.getState().duplicates).toEqual({ status: 'idle' })
+  })
+})
+
 describe('the chart toggle', () => {
   it('starts shown and toggles for the Types and Age views together', () => {
     const store = createWorkspaceStore(createFakeApi())

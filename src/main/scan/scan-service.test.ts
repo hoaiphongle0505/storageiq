@@ -4,7 +4,9 @@ import type { ScannerRequest, ScanVolume } from '@shared/scanner-protocol'
 import type { SendEvent } from '../ipc/send-event'
 import {
   createScanService,
+  DUPLICATES_TIMEOUT_MS,
   QUERY_TIMEOUT_MESSAGE,
+  QUERY_TIMEOUT_MS,
   SCAN_CRASH_MESSAGE,
   SCANNER_GONE_MESSAGE,
   type ScannerChild,
@@ -76,6 +78,7 @@ function done(scanId: string, status: ScanDone['status'] = 'complete'): ScanDone
 
 function setup(onScanDone?: (scanId: string, root: string) => void) {
   const timers: Array<() => void> = []
+  const delays: number[] = []
   const children: FakeChild[] = []
   const events: Array<[string, unknown]> = []
   const sendEvent: SendEvent = (channel, payload) => {
@@ -90,7 +93,8 @@ function setup(onScanDone?: (scanId: string, root: string) => void) {
     },
     sendEvent,
     onScanDone,
-    setTimer: (callback) => {
+    setTimer: (callback, ms) => {
+      delays.push(ms)
       timers.push(callback)
       return () => {
         const index = timers.indexOf(callback)
@@ -107,7 +111,7 @@ function setup(onScanDone?: (scanId: string, root: string) => void) {
     if (!found) throw new Error(`no scanner child #${index}`)
     return found
   }
-  return { service, children, events, child, timers }
+  return { service, children, events, child, timers, delays }
 }
 
 describe('createScanService', () => {
@@ -324,6 +328,17 @@ describe('createScanService', () => {
     const slow = t.service.query({ kind: 'totals', scanId: 'scan-2' })
     t.timers[0]?.()
     await expect(slow).rejects.toThrow(QUERY_TIMEOUT_MESSAGE)
+  })
+
+  it('gives a duplicate search a much longer time than any other query', () => {
+    const t = setup()
+    t.service.start('C:\\Data', V)
+    void t.service.query({ kind: 'totals', scanId: 'scan-1' }).catch(() => undefined)
+    void t.service
+      .query({ kind: 'duplicates', scanId: 'scan-1', nodeId: 'd0' })
+      .catch(() => undefined)
+    expect(t.delays).toEqual([QUERY_TIMEOUT_MS, DUPLICATES_TIMEOUT_MS])
+    expect(DUPLICATES_TIMEOUT_MS).toBeGreaterThan(QUERY_TIMEOUT_MS)
   })
 
   it('ignores a reply that arrives after its query timed out', async () => {

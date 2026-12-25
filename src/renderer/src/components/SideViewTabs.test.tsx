@@ -11,7 +11,7 @@ import { PANE_PANEL_ID, SideViewTabs } from './SideViewTabs'
 const tabs = () => screen.getAllByRole('tab')
 
 describe('<SideViewTabs />', () => {
-  it('offers Treemap, Top files, Types, Age, Cleanup, Changes and Search as tabs of one tab list', () => {
+  it('offers Treemap, Top files, Types, Age, Cleanup, Changes, Duplicates and Search as tabs of one tab list', () => {
     renderWithStores(<SideViewTabs />)
     expect(screen.getByRole('tablist', { name: 'Pane views' })).toBeInTheDocument()
     expect(tabs().map((tab) => tab.textContent)).toEqual([
@@ -21,10 +21,12 @@ describe('<SideViewTabs />', () => {
       'Age',
       'Cleanup',
       'Changes',
+      'Duplicates',
       'Search',
     ])
     expect(tabs().map((tab) => tab.getAttribute('aria-selected'))).toEqual([
       'true',
+      'false',
       'false',
       'false',
       'false',
@@ -87,7 +89,7 @@ describe('<SideViewTabs />', () => {
     const { workspace } = renderWithStores(<SideViewTabs />)
     await act(() => workspace.getState().startScan('D:\\'))
     act(() => workspace.getState().setPaneTab('types'))
-    expect(tabs().map((tab) => tab.tabIndex)).toEqual([-1, -1, 0, -1, -1, -1, -1])
+    expect(tabs().map((tab) => tab.tabIndex)).toEqual([-1, -1, 0, -1, -1, -1, -1, -1])
   })
 })
 

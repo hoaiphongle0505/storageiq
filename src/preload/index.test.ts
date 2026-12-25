@@ -149,6 +149,10 @@ describe('preload bridge', () => {
       'size',
       filter,
     )
+    await call('findDuplicates', 'scan-1', 'd1')
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('side:duplicates', 'scan-1', 'd1')
+    await call('cancelDuplicates', 'scan-1')
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('side:duplicates-cancel', 'scan-1')
     await call('getChanges', 'scan-1')
     expect(ipcRenderer.invoke).toHaveBeenCalledWith('history:changes', 'scan-1')
     await call('getTypeBreakdown', 'scan-1', 'd1')

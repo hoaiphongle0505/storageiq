@@ -167,8 +167,8 @@ export function treemapArgs(
   ]
 }
 
-/** `history:changes`: `[scanId]` */
-export function changesArgs(args: readonly unknown[]): [string] {
+/** `history:changes`, `side:duplicates-cancel`: `[scanId]` */
+export function scanOnlyArgs(args: readonly unknown[]): [string] {
   expectCount(args, 1)
   return [scanIdArg(args[0])]
 }

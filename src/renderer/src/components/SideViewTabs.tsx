@@ -11,6 +11,7 @@ export const PANE_TABS: ReadonlyArray<{ id: PaneTab }> = [
   { id: 'age' },
   { id: 'cleanup' },
   { id: 'changes' },
+  { id: 'duplicates' },
   { id: 'search' },
 ]
 

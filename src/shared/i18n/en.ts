@@ -134,6 +134,7 @@ export const en = {
       age: 'Age',
       cleanup: 'Cleanup',
       changes: 'Changes',
+      duplicates: 'Duplicates',
       search: 'Search',
     },
     hide: 'Hide pane',
@@ -247,6 +248,28 @@ export const en = {
       'over-5-years': 'Over 5 years',
       unknown: 'Unknown date',
     },
+  },
+  duplicates: {
+    label: 'Files with identical content',
+    intro:
+      'Finds files of 1 MB or more with exactly the same content. It reads those files on this PC to compare them (nothing leaves it) and skips files that are only in the cloud. This can take a while.',
+    find: 'Find duplicates',
+    waitForScan: 'Wait for the scan to finish first.',
+    running: 'Looking for duplicates… Files are read one at a time.',
+    stop: 'Stop',
+    stopped: 'The search was stopped.',
+    again: 'Search again',
+    none: 'No identical files of 1 MB or more were found in this folder.',
+    summary: (groups: string, wasted: string) =>
+      `${groups} groups of identical files. The extra copies take ${wasted}.`,
+    limited: (shown: string, total: string) =>
+      `Showing the ${shown} that waste the most of ${total}.`,
+    group: (count: string, size: string, wasted: string) =>
+      `${count} copies of ${size} · ${wasted} wasted`,
+    columns: { name: 'Name', folder: 'Folder', modified: 'Modified', action: 'Action' },
+    open: 'Open in Explorer',
+    openTip: (name: string) => `Show ${name} in Explorer`,
+    moreFiles: (n: string) => `${n} more copies are not listed.`,
   },
   changes: {
     label: 'Folders that changed since the last scan',

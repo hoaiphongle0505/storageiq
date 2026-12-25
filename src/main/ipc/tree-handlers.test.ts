@@ -51,6 +51,20 @@ describe('tree query handlers', () => {
     expect(() => handlers['side:age'].parseArgs([SCAN])).toThrow(InvalidIpcArgumentsError)
   })
 
+  it('forward the duplicate search and its cancel, and answer a boolean for the cancel', async () => {
+    const { handlers, queries } = setup()
+    await handlers['side:duplicates'].handle(event, SCAN, 'd1')
+    expect(await handlers['side:duplicates-cancel'].handle(event, SCAN)).toBe(false)
+    expect(queries).toEqual([
+      { kind: 'duplicates', scanId: SCAN, nodeId: 'd1' },
+      { kind: 'cancel-duplicates', scanId: SCAN },
+    ])
+    expect(() => handlers['side:duplicates'].parseArgs([SCAN])).toThrow(InvalidIpcArgumentsError)
+    expect(() => handlers['side:duplicates-cancel'].parseArgs([SCAN, 'd1'])).toThrow(
+      InvalidIpcArgumentsError,
+    )
+  })
+
   it('forward the side-view queries to the scanner unchanged', async () => {
     const { handlers, queries } = setup()
     await handlers['side:top-files'].handle(event, SCAN, 'd1', 'allocated', null)
