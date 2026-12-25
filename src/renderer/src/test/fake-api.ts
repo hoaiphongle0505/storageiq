@@ -1,5 +1,6 @@
 import { vi } from 'vitest'
 import { type AppSettings, DEFAULT_SETTINGS, type SettingChange } from '@shared/app-settings'
+import type { ChangesResult } from '@shared/folder-changes'
 import type {
   AppInfo,
   ChangelogEntry,
@@ -419,6 +420,7 @@ export function createFakeApi(overrides: Partial<StorageIQApi> = {}): FakeApi {
     getTreemap: vi.fn(async (_scanId, nodeId, _mode, _depth, width, height) =>
       fakeTreemap(nodeId, width, height),
     ),
+    getChanges: vi.fn(async (): Promise<ChangesResult> => ({ kind: 'first' })),
     getTopFiles: vi.fn(async (): Promise<TopFileRow[] | null> => TEST_TOP_FILES),
     getTypeBreakdown: vi.fn(async (): Promise<TypeRow[] | null> => TEST_TYPES),
     getCleanup: vi.fn(async (): Promise<CleanupRow[] | null> => []),

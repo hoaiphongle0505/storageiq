@@ -89,6 +89,13 @@ describe('fetching the side views', () => {
     expect(api.getAgeBreakdown).toHaveBeenLastCalledWith('scan-1', 'd1')
   })
 
+  it('asks what changed for the current scan, and answers null before a scan', async () => {
+    expect(await createWorkspaceStore(createFakeApi()).getState().fetchChanges()).toBeNull()
+    const { api, store } = await scanning()
+    expect(await store.getState().fetchChanges()).toEqual({ kind: 'first' })
+    expect(api.getChanges).toHaveBeenLastCalledWith('scan-1')
+  })
+
   it('answers null before a scan and when the node is gone', async () => {
     const idle = createWorkspaceStore(createFakeApi())
     expect(await idle.getState().fetchTopFiles()).toBeNull()

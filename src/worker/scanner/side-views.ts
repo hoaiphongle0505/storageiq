@@ -1,5 +1,10 @@
 import { fileExtension } from '@shared/file-category'
 import { cleanupItem } from '@shared/known-items'
+import {
+  SNAPSHOT_MAX_FOLDERS,
+  SNAPSHOT_MIN_BYTES,
+  type FolderSnapshot,
+} from '@shared/folder-changes'
 import type { TopFilter } from '@shared/top-filter'
 import {
   AGE_BUCKETS,
@@ -307,6 +312,22 @@ export function cleanupFolders(
     })
   }
   return found.sort((a, b) => b[rankBy] - a[rankBy] || a.id.localeCompare(b.id)).slice(0, limit)
+}
+
+/**
+ * The path and size of the biggest folders of the whole tree (the root included), for the next scan
+ * of the same place to be compared with: at least `SNAPSHOT_MIN_BYTES` each, at most
+ * `SNAPSHOT_MAX_FOLDERS`, biggest first.
+ */
+export function folderSnapshot(store: TreeStore): FolderSnapshot {
+  const big: number[] = []
+  for (let index = 0; index < store.folderLength; index += 1) {
+    if (store.isLiveFolder(index) && store.folderSize(index) >= SNAPSHOT_MIN_BYTES) big.push(index)
+  }
+  big.sort((a, b) => store.folderSize(b) - store.folderSize(a) || a - b)
+  return big
+    .slice(0, SNAPSHOT_MAX_FOLDERS)
+    .map((index) => [store.folderPath(index), store.folderSize(index)])
 }
 
 /**

@@ -44,6 +44,8 @@ import { createItemWatcher } from './ipc/item-watcher'
 import { createShellHandlers, itemExists } from './ipc/shell-handlers'
 import { createExportHandlers } from './ipc/export-handlers'
 import { createFolderRefresher, createTreeHandlers } from './ipc/tree-handlers'
+import { createHistoryHandlers } from './ipc/history-handlers'
+import { createHistoryService } from './history/history-service'
 import { autoUpdater } from 'electron-updater'
 import { findScanArgument, parseSecondInstanceData } from './launch/launch-args'
 import { createLaunchCoordinator } from './launch/launch-coordinator'
@@ -312,10 +314,18 @@ const itemWatcher = createItemWatcher({
   },
   now: Date.now,
 })
+// What changed since the last scan of the same place: the folders of each finished scan are saved
+// under userData/history and compared with the next scan of that place.
+const history = createHistoryService({
+  dir: () => path.join(app.getPath('userData'), 'history'),
+  snapshot: (scanId) => scanService.query({ kind: 'snapshot', scanId }),
+  warn: (message) => console.warn(`[history] ${message}`),
+})
 const scanService = createScanService({
   forkScanner,
   sendEvent,
   createScanId: () => randomUUID(),
+  onScanDone: (scanId, root) => history.recordDone(scanId, root),
 })
 
 /**
@@ -605,6 +615,7 @@ if (process.argv.includes(SELF_TEST_FLAG)) {
           },
         }),
         ...createTreeHandlers({ scanService, refreshFolder }),
+        ...createHistoryHandlers({ history }),
         ...createExportHandlers({
           scanService,
           dialog,

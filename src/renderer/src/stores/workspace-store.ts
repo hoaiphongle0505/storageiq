@@ -44,6 +44,7 @@ import {
   type TypeRow,
 } from '@shared/tree-types'
 import { EMPTY_SEARCH } from '@shared/search-criteria'
+import type { ChangesResult } from '@shared/folder-changes'
 import type { TopFilter } from '@shared/top-filter'
 import type { AppSettings, SettingChange } from '@shared/app-settings'
 import { en } from '@shared/i18n/en'
@@ -68,7 +69,7 @@ export type ColumnId = 'name' | 'size' | 'allocated' | 'files' | 'folders' | 'pe
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error'
 
 /** The views of the bottom pane: the treemap and the three side views. */
-export type PaneTab = 'treemap' | 'top' | 'types' | 'age' | 'cleanup' | 'search'
+export type PaneTab = 'treemap' | 'top' | 'types' | 'age' | 'cleanup' | 'changes' | 'search'
 
 export interface ScanTotals {
   files: number
@@ -252,6 +253,8 @@ export interface WorkspaceState {
   fetchTreemap(width: number, height: number): Promise<TreemapLayout | null>
   /** The biggest files below `treemapRootId`, ranked by the Mode; null when it is gone. */
   fetchTopFiles(): Promise<TopFileRow[] | null>
+  /** What changed since the last scan of the same place; null before a scan. */
+  fetchChanges(): Promise<ChangesResult | null>
   /** Files and folders below `treemapRootId` that match; null when that folder is gone. */
   fetchSearch(criteria: SearchCriteria): Promise<SearchResult | null>
   /** Bytes per file extension below `treemapRootId`; null when it is gone. */
@@ -924,6 +927,11 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
         const { scanId, treemapRootId, mode, topFilter } = get()
         if (scanId === null || treemapRootId === null) return null
         return await api.getTopFiles(scanId, treemapRootId, mode, topFilter)
+      },
+
+      async fetchChanges() {
+        const { scanId } = get()
+        return scanId === null ? null : await api.getChanges(scanId)
       },
 
       async fetchSearch(criteria) {

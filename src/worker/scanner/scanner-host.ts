@@ -23,7 +23,7 @@ import {
 } from './tree-queries'
 import { exportTree } from './export-tree'
 import { TreeStore } from './tree-store'
-import { SideViews } from './side-views'
+import { folderSnapshot, SideViews } from './side-views'
 import { treemapLayout } from './treemap'
 import { walk, type DirectoryLister, type WalkSink } from './walk'
 import { WalkerStartupError } from './walker-pool'
@@ -164,6 +164,8 @@ function parseQuery(value: unknown): ScannerQuery | null {
     }
     case 'refresh':
       return str(nodeId) ? { kind: 'refresh', scanId, nodeId } : null
+    case 'snapshot':
+      return { kind: 'snapshot', scanId }
     case 'totals':
       return { kind: 'totals', scanId }
     default:
@@ -338,6 +340,8 @@ export function createScannerHost(deps: ScannerHostDeps): ScannerHost {
           undefined,
           query.language,
         )
+      case 'snapshot':
+        return folderSnapshot(store)
       case 'totals':
         return store.totals()
     }

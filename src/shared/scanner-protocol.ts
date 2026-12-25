@@ -1,5 +1,6 @@
 import type { Language } from './i18n'
 import type { ScanDone, ScanFailed, ScanProgress } from './scan-types'
+import type { FolderSnapshot } from './folder-changes'
 import type { TopFilter } from './top-filter'
 import type {
   AgeRow,
@@ -82,6 +83,8 @@ export type ScannerQuery =
       language: Language
     }
   | { kind: 'refresh'; scanId: string; nodeId: NodeId }
+  /** The biggest folders of the whole tree, to compare with a later scan (see `folderSnapshot`). */
+  | { kind: 'snapshot'; scanId: string }
   | { kind: 'totals'; scanId: string }
 
 /** The result type of each query kind. */
@@ -98,6 +101,7 @@ export interface ScannerQueryResults {
   search: SearchResult | null
   export: ExportSummary | null
   refresh: TreeNodeDetails | null
+  snapshot: FolderSnapshot | null
   totals: TreeTotals | null
 }
 

@@ -167,6 +167,12 @@ export function treemapArgs(
   ]
 }
 
+/** `history:changes`: `[scanId]` */
+export function changesArgs(args: readonly unknown[]): [string] {
+  expectCount(args, 1)
+  return [scanIdArg(args[0])]
+}
+
 /** `side:cleanup`: `[scanId, nodeId, mode]` */
 export function cleanupArgs(args: readonly unknown[]): [string, NodeId, SizeMode] {
   expectCount(args, 3)

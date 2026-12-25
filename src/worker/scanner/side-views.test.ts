@@ -4,6 +4,7 @@ import { AGE_BUCKETS, type SearchCriteria } from '@shared/tree-types'
 import {
   ageBreakdown,
   cleanupFolders,
+  folderSnapshot,
   globMatch,
   rankByOf,
   searchNodes,
@@ -182,6 +183,35 @@ describe('ageBreakdown', () => {
     const rows = ageBreakdown(new TreeStore(ROOT, 1024), 0, NOW)
     expect(rows).toHaveLength(8)
     expect(rows.every((row) => row.files === 0 && row.size === 0)).toBe(true)
+  })
+})
+
+describe('folderSnapshot', () => {
+  const MB = 1_048_576
+
+  it('lists the root and the folders of at least 1 MB, biggest first, with whole-folder sizes', () => {
+    const store = new TreeStore(ROOT, 1024)
+    const big = store.folder(0, 'Big', NOW)
+    const inner = store.folder(big, 'Inner', NOW)
+    const small = store.folder(0, 'Small', NOW)
+    store.file(inner, 3 * MB, 'a.bin', NOW)
+    store.file(big, 2 * MB, 'b.bin', NOW)
+    store.file(small, 10, 'c.txt', NOW)
+    expect(folderSnapshot(store)).toEqual([
+      [ROOT, 5 * MB + 10],
+      [path.join(ROOT, 'Big'), 5 * MB],
+      [path.join(ROOT, 'Big', 'Inner'), 3 * MB],
+    ])
+  })
+
+  it('leaves out a folder that was reset and gives only the root for an empty tree', () => {
+    const store = new TreeStore(ROOT, 1024)
+    const folder = store.folder(0, 'Gone', NOW)
+    store.file(folder, 2 * MB, 'a.bin', NOW)
+    store.resetFolder(folder)
+    expect(folderSnapshot(store)).toEqual([])
+    store.file(0, MB, 'root.bin', NOW)
+    expect(folderSnapshot(store)).toEqual([[ROOT, MB]])
   })
 })
 

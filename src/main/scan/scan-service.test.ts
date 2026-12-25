@@ -74,7 +74,7 @@ function done(scanId: string, status: ScanDone['status'] = 'complete'): ScanDone
   }
 }
 
-function setup() {
+function setup(onScanDone?: (scanId: string, root: string) => void) {
   const timers: Array<() => void> = []
   const children: FakeChild[] = []
   const events: Array<[string, unknown]> = []
@@ -89,6 +89,7 @@ function setup() {
       return child
     },
     sendEvent,
+    onScanDone,
     setTimer: (callback) => {
       timers.push(callback)
       return () => {
@@ -123,6 +124,34 @@ describe('createScanService', () => {
       { type: 'start', scanId: 'scan-1', root: 'C:\\Data', volume: V },
       { type: 'start', scanId: 'scan-2', root: 'D:\\', volume: V },
     ])
+  })
+
+  it('tells onScanDone about a scan that finished completely, before the window hears of it', () => {
+    const order: string[] = []
+    const t = setup((scanId, root) => order.push(`done ${scanId} ${root}`))
+    const send = t.events.push.bind(t.events)
+    t.events.push = (entry) => {
+      order.push(`event ${entry[0]}`)
+      return send(entry)
+    }
+    t.service.start('C:\\Data', V)
+    t.child().emit({ type: 'done', payload: done('scan-1') })
+    expect(order).toEqual(['done scan-1 C:\\Data', 'event scan:done'])
+  })
+
+  it('does not call onScanDone for a canceled scan, and survives it throwing', () => {
+    const calls: string[] = []
+    const t = setup((scanId) => {
+      calls.push(scanId)
+      throw new Error('boom')
+    })
+    t.service.start('C:\\Data', V)
+    t.child().emit({ type: 'done', payload: done('scan-1', 'canceled') })
+    expect(calls).toEqual([])
+    t.service.start('C:\\Data', V)
+    t.child().emit({ type: 'done', payload: done('scan-2') })
+    expect(calls).toEqual(['scan-2'])
+    expect(t.events.map(([channel]) => channel)).toEqual(['scan:done', 'scan:done'])
   })
 
   it('relays progress and done of the active scan to the window', () => {

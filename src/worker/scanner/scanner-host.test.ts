@@ -361,6 +361,18 @@ describe('createScannerHost', () => {
     ).toBeNull()
   })
 
+  it('answers a snapshot query with the biggest folders, and null for another scan', async () => {
+    const t = setup({}, { Big: dir({ 'x.bin': file(3_000_000, 50) }), 'n.txt': file(5, 80) })
+    t.host.handle({ type: 'start', scanId: 's1', root: ROOT, volume: VOLUME })
+    await t.host.idle()
+    const snapshot = await t.query({ kind: 'snapshot', scanId: 's1' })
+    expect(snapshot).toEqual([
+      [ROOT, 3_000_005],
+      [path.join(ROOT, 'Big'), 3_000_000],
+    ])
+    expect(await t.query({ kind: 'snapshot', scanId: 'old' })).toBeNull()
+  })
+
   it('answers a search query with rows and the total', async () => {
     const t = setup({}, tree(), { wallClock: () => 1_000_000 })
     t.host.handle({ type: 'start', scanId: 's1', root: ROOT, volume: VOLUME })

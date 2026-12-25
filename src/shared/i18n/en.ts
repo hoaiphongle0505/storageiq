@@ -133,6 +133,7 @@ export const en = {
       types: 'Types',
       age: 'Age',
       cleanup: 'Cleanup',
+      changes: 'Changes',
       search: 'Search',
     },
     hide: 'Hide pane',
@@ -246,6 +247,15 @@ export const en = {
       'over-5-years': 'Over 5 years',
       unknown: 'Unknown date',
     },
+  },
+  changes: {
+    label: 'Folders that changed since the last scan',
+    columns: { folder: 'Folder', before: 'Before', now: 'Now', change: 'Change' },
+    comparedWith: (date: string) => `Compared with the scan of ${date}.`,
+    none: 'No folder changed by 1 MB or more since then.',
+    first: 'This is the first scan of this place. The next scan will show what changed.',
+    unavailable: 'The changes show when a scan has finished.',
+    note: 'Only folders of 1 MB or more are compared. Where one folder holds most of a change, only that folder is listed.',
   },
   cleanup: {
     label: 'Known folders you can clean up in this folder',

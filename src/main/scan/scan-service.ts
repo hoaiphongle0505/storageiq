@@ -22,6 +22,11 @@ export interface ScanServiceDeps {
   forkScanner(): ScannerChild
   sendEvent: SendEvent
   createScanId(): string
+  /**
+   * A scan finished completely (not canceled); called before the renderer hears of it, so what it
+   * starts is already running when the renderer asks. A throw is ignored.
+   */
+  onScanDone?(scanId: string, root: string): void
   /** Rejects a query that gets no reply in time (default `QUERY_TIMEOUT_MS`). */
   setTimer?(callback: () => void, ms: number): () => void
 }
@@ -116,6 +121,13 @@ export function createScanService(deps: ScanServiceDeps): ScanService {
         deps.sendEvent('scan:failed', message.payload)
       } else {
         activeScanId = null
+        if (message.payload.status === 'complete' && current?.scanId === message.payload.scanId) {
+          try {
+            deps.onScanDone?.(message.payload.scanId, current.root)
+          } catch {
+            // a helper must never stop the renderer from hearing that the scan is done
+          }
+        }
         deps.sendEvent('scan:done', message.payload)
       }
     })

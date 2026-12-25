@@ -11,6 +11,7 @@ import type {
   ScanStartResult,
 } from './scan-types'
 import type { ExportFormat, ExportSummary } from './scanner-protocol'
+import type { ChangesResult } from './folder-changes'
 import type { TopFilter } from './top-filter'
 import type {
   AgeRow,
@@ -206,6 +207,7 @@ export interface IpcContract {
     args: [scanId: string, nodeId: NodeId, mode: SizeMode, criteria: SearchCriteria]
     result: SearchResult | null
   }
+  'history:changes': { args: [scanId: string]; result: ChangesResult }
   'export:run': {
     args: [scanId: string, nodeId: NodeId, format: ExportFormat]
     result: ExportResult
@@ -314,6 +316,8 @@ export interface StorageIQApi {
    * Allocated, logical size otherwise. A file or "[N files]" row stands for its folder; null when
    * the node no longer exists.
    */
+  /** What changed since the last scan of the same place; waits while it is being worked out. */
+  getChanges(scanId: string): Promise<ChangesResult>
   getTopFiles(
     scanId: string,
     nodeId: NodeId,

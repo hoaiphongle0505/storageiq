@@ -124,6 +124,7 @@ export const vi: Messages = {
       types: 'Loại tệp',
       age: 'Độ tuổi',
       cleanup: 'Dọn dẹp',
+      changes: 'Thay đổi',
       search: 'Tìm kiếm',
     },
     hide: 'Ẩn ngăn',
@@ -238,6 +239,16 @@ export const vi: Messages = {
       'over-5-years': 'Hơn 5 năm',
       unknown: 'Không rõ ngày',
     },
+  },
+  changes: {
+    label: 'Các thư mục đã thay đổi từ lần quét trước',
+    columns: { folder: 'Thư mục', before: 'Trước', now: 'Bây giờ', change: 'Thay đổi' },
+    comparedWith: (date: string) => `So với lần quét ngày ${date}.`,
+    none: 'Từ đó đến nay không có thư mục nào thay đổi từ 1 MB trở lên.',
+    first:
+      'Đây là lần quét đầu tiên của vị trí này. Lần quét sau sẽ cho thấy những gì đã thay đổi.',
+    unavailable: 'Phần thay đổi hiện ra khi một lần quét đã xong.',
+    note: 'Chỉ so sánh các thư mục từ 1 MB trở lên. Nếu một thư mục chứa phần lớn thay đổi, chỉ thư mục đó được liệt kê.',
   },
   cleanup: {
     label: 'Các thư mục quen thuộc có thể dọn trong thư mục này',

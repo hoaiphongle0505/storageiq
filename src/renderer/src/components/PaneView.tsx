@@ -1,5 +1,6 @@
 import { useWorkspace } from '../stores/workspace-store-context'
 import { AgeView } from './AgeView'
+import { ChangesView } from './ChangesView'
 import { CleanupView } from './CleanupView'
 import { SearchView } from './SearchView'
 import { TopFilesView } from './TopFilesView'
@@ -18,6 +19,8 @@ export function PaneView({ height }: { height: number }) {
       return <AgeView height={height} />
     case 'cleanup':
       return <CleanupView height={height} />
+    case 'changes':
+      return <ChangesView height={height} />
     case 'search':
       return <SearchView height={height} />
     case 'treemap':
