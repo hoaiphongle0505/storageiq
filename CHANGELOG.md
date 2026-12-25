@@ -4,6 +4,10 @@ All notable changes to StorageIQ are listed here, newest first. The format follo
 
 ## [Unreleased]
 
+### Fixed
+
+- Top files no longer keeps a file selected after it has left the list (the scan moved on or the Mode changed), so a menu or copy action cannot act on a row you cannot see.
+
 ## [1.4.0] - 2026-12-22
 
 ### Added

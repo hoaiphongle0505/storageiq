@@ -101,6 +101,27 @@ export function TopFilesView({ height }: { height: number }) {
     setSelection(NO_SELECTION)
   }, [scanId, treemapRootId])
 
+  // The list is asked for again as the tree changes or the Mode flips: forget rows that left it.
+  useEffect(() => {
+    setSelection((current) => {
+      const present = new Set(ids)
+      const kept = [...current.ids].filter((id) => present.has(id))
+      const keep = (id: NodeId | null) => (id !== null && present.has(id) ? id : null)
+      if (
+        kept.length === current.ids.size &&
+        keep(current.activeId) === current.activeId &&
+        keep(current.anchorId) === current.anchorId
+      ) {
+        return current
+      }
+      return {
+        ids: new Set(kept),
+        activeId: keep(current.activeId),
+        anchorId: keep(current.anchorId),
+      }
+    })
+  }, [ids])
+
   const activeIndex = selection.activeId === null ? -1 : ids.indexOf(selection.activeId)
 
   const ensureVisible = (index: number) => {

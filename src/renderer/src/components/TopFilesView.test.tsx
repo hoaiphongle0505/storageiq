@@ -94,6 +94,24 @@ describe('<TopFilesView />', () => {
     await waitFor(() => expect(row(/movie\.mp4/)).toHaveAttribute('aria-selected', 'false'))
   })
 
+  it('drops a selected file that is no longer in the list when the data changes', async () => {
+    const { api, workspace } = await renderView()
+    fireEvent.click(row(/movie\.mp4/))
+    fireEvent.click(row(/holiday/), { ctrlKey: true })
+    // The ranking changes (here the Mode) and the file is gone from it...
+    vi.mocked(api.getTopFiles).mockImplementation(async () =>
+      TEST_TOP_FILES.filter((f) => f.name !== 'movie.mp4'),
+    )
+    act(() => workspace.getState().setMode('allocated'))
+    await waitFor(() => expect(screen.queryByRole('row', { name: /movie\.mp4/ })).toBeNull())
+    // ...so when it comes back it is not selected again, and the file that stayed is.
+    vi.mocked(api.getTopFiles).mockImplementation(async () => TEST_TOP_FILES)
+    act(() => workspace.getState().setMode('size'))
+    await screen.findByRole('row', { name: /movie\.mp4/ })
+    expect(row(/movie\.mp4/)).toHaveAttribute('aria-selected', 'false')
+    expect(row(/holiday/)).toHaveAttribute('aria-selected', 'true')
+  })
+
   it('says the view could not load when the call fails', async () => {
     const utils = renderWithStores(
       <TopFilesView height={260} />,
