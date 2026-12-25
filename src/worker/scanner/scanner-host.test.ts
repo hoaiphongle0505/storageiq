@@ -327,8 +327,17 @@ describe('createScannerHost', () => {
       scanId: 's1',
       nodeId: 'd0',
       mode: 'size',
+      filter: null,
     })) as Array<{ name: string }> | null
     expect(top?.map((row) => row.name)).toEqual(['a.jpg', 'b.jpg', 'c.mp3', 'notes.txt'])
+    const jpgs = (await t.query({
+      kind: 'top-files',
+      scanId: 's1',
+      nodeId: 'd0',
+      mode: 'size',
+      filter: { by: 'ext', ext: 'jpg' },
+    })) as Array<{ name: string }> | null
+    expect(jpgs?.map((row) => row.name)).toEqual(['a.jpg', 'b.jpg'])
     const types = (await t.query({ kind: 'types', scanId: 's1', nodeId: 'd0' })) as Array<{
       ext: string
       size: number
@@ -348,7 +357,7 @@ describe('createScannerHost', () => {
     expect(await t.query({ kind: 'types', scanId: 's1', nodeId: 'd99' })).toBeNull()
     expect(await t.query({ kind: 'age', scanId: 'old', nodeId: 'd0' })).toBeNull()
     expect(
-      await t.query({ kind: 'top-files', scanId: 'old', nodeId: 'd0', mode: 'size' }),
+      await t.query({ kind: 'top-files', scanId: 'old', nodeId: 'd0', mode: 'size', filter: null }),
     ).toBeNull()
   })
 
@@ -606,6 +615,11 @@ describe('parseScannerRequest', () => {
     { type: 'delete', scanId: 's1' },
     { type: 'query', requestId: 1, query: { kind: 'drop', scanId: 's1' } },
     { type: 'query', requestId: 1, query: { kind: 'top-files', scanId: 's1', nodeId: 'd0' } },
+    {
+      type: 'query',
+      requestId: 1,
+      query: { kind: 'top-files', scanId: 's1', nodeId: 'd0', mode: 'size', filter: 'jpg' },
+    },
     {
       type: 'query',
       requestId: 1,

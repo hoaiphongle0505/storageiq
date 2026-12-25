@@ -92,6 +92,33 @@ describe('topFiles', () => {
     store.resetFolder(a)
     expect(ids(topFiles(store, 0, 'size', 10))).toEqual(['f4', 'f3'])
   })
+
+  it('keeps only the files of one extension, whatever its case, or of none', () => {
+    const { store } = sample()
+    store.file(0, 5, 'README', NOW)
+    expect(ids(topFiles(store, 0, 'size', 10, { by: 'ext', ext: 'mp4' }))).toEqual(['f0'])
+    expect(ids(topFiles(store, 0, 'size', 10, { by: 'ext', ext: 'jpg' }))).toEqual(['f1', 'f2'])
+    expect(ids(topFiles(store, 0, 'size', 10, { by: 'ext', ext: '' }))).toEqual(['f5'])
+    expect(topFiles(store, 0, 'size', 10, { by: 'ext', ext: 'zip' })).toEqual([])
+  })
+
+  it('keeps only the files of one age bucket, with the same edges as the Age view', () => {
+    const store = new TreeStore(ROOT, 1024)
+    store.file(0, 10, 'new.dat', NOW - 2 * DAY)
+    store.file(0, 20, 'quarter.dat', NOW - 60 * DAY)
+    store.file(0, 30, 'old.dat', NOW - 3 * 365 * DAY)
+    store.file(0, 40, 'unknown.dat', 0)
+    const named = (bucket: (typeof AGE_BUCKETS)[number]['id']) =>
+      topFiles(store, 0, 'size', 10, { by: 'age', bucket }, NOW).map((row) => row.name)
+    expect(named('last-30-days')).toEqual(['new.dat'])
+    expect(named('months-1-3')).toEqual(['quarter.dat'])
+    expect(named('years-2-5')).toEqual(['old.dat'])
+    expect(named('unknown')).toEqual(['unknown.dat'])
+    expect(named('over-5-years')).toEqual([])
+    // Every file is in exactly one bucket, so the filters together list them all.
+    const all = AGE_BUCKETS.flatMap((bucket) => named(bucket.id))
+    expect(all.sort()).toEqual(['new.dat', 'old.dat', 'quarter.dat', 'unknown.dat'])
+  })
 })
 
 describe('typeBreakdown', () => {
@@ -184,6 +211,17 @@ describe('SideViews', () => {
     expect(views.topFiles('d99', 'size')).toBeNull()
     expect(views.types('f99')).toBeNull()
     expect(views.age('../x')).toBeNull()
+  })
+
+  it('keeps a result per filter as well', () => {
+    const { store } = sample()
+    const views = new SideViews(store, () => NOW)
+    const all = views.topFiles('d0', 'size')
+    const jpgs = views.topFiles('d0', 'size', { by: 'ext', ext: 'jpg' })
+    expect(ids(jpgs ?? [])).toEqual(['f1', 'f2'])
+    expect(views.topFiles('d0', 'size', null)).toBe(all)
+    expect(views.topFiles('d0', 'size', { by: 'ext', ext: 'jpg' })).toBe(jpgs)
+    expect(views.topFiles('d0', 'size', { by: 'age', bucket: 'last-30-days' })).not.toBe(all)
   })
 
   it('keeps a result until the tree changes, per folder and ranking', () => {

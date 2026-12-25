@@ -44,6 +44,7 @@ import {
   type TypeRow,
 } from '@shared/tree-types'
 import { EMPTY_SEARCH } from '@shared/search-criteria'
+import type { TopFilter } from '@shared/top-filter'
 import type { AppSettings, SettingChange } from '@shared/app-settings'
 import { en } from '@shared/i18n/en'
 import { type Language, messagesFor, resolveLanguage } from '@shared/i18n'
@@ -187,6 +188,8 @@ export interface WorkspaceState {
   paneTab: PaneTab
   /** What the Search tab looks for; reset by a new scan. */
   search: SearchCriteria
+  /** The one extension or age bucket Top files is narrowed to; reset by a new scan. */
+  topFilter: TopFilter | null
   /** Set by `openSearch` (Ctrl+F); the Search view focuses its text box. */
   searchFocusPending: boolean
   /** Whether the Types and Age views show their chart (in memory, like `paneTab`). */
@@ -274,6 +277,8 @@ export interface WorkspaceState {
   setPaneTab(tab: PaneTab): void
   /** The ribbon's Pane buttons: show that view, or hide the pane when it already shows it. */
   togglePane(tab: PaneTab): void
+  /** Narrows Top files to one extension or age bucket and shows it; `null` lifts the filter. */
+  showTopFiles(filter: TopFilter | null): void
   setSearch(patch: Partial<SearchCriteria>): void
   openSearch(): void
   consumeSearchFocus(): void
@@ -560,6 +565,7 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
       treemapVisible: true,
       paneTab: 'treemap',
       search: EMPTY_SEARCH,
+      topFilter: null,
       searchFocusPending: false,
       chartVisible: true,
       treemapDepth: DEFAULT_TREEMAP_DEPTH,
@@ -632,6 +638,7 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
           selectedId: ROOT_NODE_ID,
           selectedIds: new Set([ROOT_NODE_ID]),
           search: EMPTY_SEARCH,
+          topFilter: null,
           anchorId: ROOT_NODE_ID,
           scrollTarget: null,
           treemapRootId: ROOT_NODE_ID,
@@ -914,9 +921,9 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
       },
 
       async fetchTopFiles() {
-        const { scanId, treemapRootId, mode } = get()
+        const { scanId, treemapRootId, mode, topFilter } = get()
         if (scanId === null || treemapRootId === null) return null
-        return await api.getTopFiles(scanId, treemapRootId, mode)
+        return await api.getTopFiles(scanId, treemapRootId, mode, topFilter)
       },
 
       async fetchSearch(criteria) {
@@ -1014,6 +1021,14 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
         const { treemapVisible, paneTab } = get()
         if (treemapVisible && paneTab === tab) set({ treemapVisible: false })
         else set({ paneTab: tab, treemapVisible: true })
+      },
+
+      showTopFiles(filter) {
+        set(
+          filter === null
+            ? { topFilter: null }
+            : { topFilter: filter, paneTab: 'top', treemapVisible: true },
+        )
       },
 
       setSearch(patch) {

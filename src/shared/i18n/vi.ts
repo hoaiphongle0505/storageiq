@@ -195,9 +195,13 @@ export const vi: Messages = {
     },
     chart: { label: 'Biểu đồ', hide: 'Ẩn biểu đồ', show: 'Hiển thị biểu đồ' },
     noData: 'Không có dữ liệu',
+    showFiles: (what: string) => `Xem ${what} trong Tệp lớn nhất`,
   },
   top: {
     empty: 'Thư mục này không có tệp nào.',
+    emptyFiltered: 'Không có tệp nào trong thư mục này khớp bộ lọc.',
+    filtered: (what: string) => `Chỉ hiện ${what}`,
+    clearFilter: 'Hiện tất cả tệp',
     label: 'Các tệp lớn nhất',
     columns: {
       name: 'Tên',

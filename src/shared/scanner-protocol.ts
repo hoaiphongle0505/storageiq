@@ -1,5 +1,6 @@
 import type { Language } from './i18n'
 import type { ScanDone, ScanFailed, ScanProgress } from './scan-types'
+import type { TopFilter } from './top-filter'
 import type {
   AgeRow,
   CleanupRow,
@@ -64,7 +65,7 @@ export type ScannerQuery =
       height: number
     }
   /** The biggest files below a folder, ranked by the Mode (see `rankByOf`). */
-  | { kind: 'top-files'; scanId: string; nodeId: NodeId; mode: SizeMode }
+  | { kind: 'top-files'; scanId: string; nodeId: NodeId; mode: SizeMode; filter: TopFilter | null }
   | { kind: 'types'; scanId: string; nodeId: NodeId }
   | { kind: 'age'; scanId: string; nodeId: NodeId }
   /** Known cache, temp and build folders below a folder, ranked by the Mode (see `rankByOf`). */

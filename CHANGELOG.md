@@ -4,6 +4,10 @@ All notable changes to StorageIQ are listed here, newest first. The format follo
 
 ## [Unreleased]
 
+### Added
+
+- Click an extension in the Types tab or an age in the Age tab to open Top files narrowed to those files (for example only the `.vhdx` files, or only files not touched for over two years). A line above the list says what it shows and has a button to show all files again.
+
 ### Fixed
 
 - Top files no longer keeps a file selected after it has left the list (the scan moved on or the Mode changed), so a menu or copy action cannot act on a row you cannot see.

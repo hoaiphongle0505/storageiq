@@ -10,6 +10,7 @@ import {
 import { en } from '@shared/i18n/en'
 import type { NodeId, TopFileRow } from '@shared/tree-types'
 import { topFilesCsv } from '../lib/csv'
+import { topFilterLabel } from '../lib/side-view-model'
 import { formatCount, formatDate, formatSize, middleTruncate } from '../lib/format'
 import { useIconCache } from '../lib/icon-cache-context'
 import { extendBy, rangeTo, selectAll, type Selection, single, toggle } from '../lib/selection'
@@ -67,7 +68,9 @@ export function TopFilesView({ height }: { height: number }) {
   const showContextMenu = useWorkspace((s) => s.showContextMenu)
   const copyPaths = useWorkspace((s) => s.copyPaths)
 
-  const state = useSideView(fetchTopFiles, mode)
+  const topFilter = useWorkspace((s) => s.topFilter)
+  const showTopFiles = useWorkspace((s) => s.showTopFiles)
+  const state = useSideView(fetchTopFiles, `${mode}:${JSON.stringify(topFilter)}`)
   const rows = state.status === 'ready' ? state.rows : NO_ROWS
   const ids = useMemo(() => rows.map((row) => row.id), [rows])
 
@@ -296,7 +299,11 @@ export function TopFilesView({ height }: { height: number }) {
         </Button>
       </>
     ) : state.status === 'ready' && rows.length === 0 ? (
-      t.top.empty
+      topFilter === null ? (
+        t.top.empty
+      ) : (
+        t.top.emptyFiltered
+      )
     ) : null
 
   return (
@@ -306,6 +313,14 @@ export function TopFilesView({ height }: { height: number }) {
       actions={<CopyCsvButton build={() => topFilesCsv(rows)} rows={rows.length} />}
     >
       <ScanningNote />
+      {topFilter !== null && (
+        <div className="flex shrink-0 items-center gap-3 px-3 pb-1 text-[13px]">
+          <span>{t.top.filtered(topFilterLabel(t, topFilter))}</span>
+          <Button variant="secondary" onClick={() => showTopFiles(null)}>
+            {t.top.clearFilter}
+          </Button>
+        </div>
+      )}
       <div
         role="grid"
         aria-label={t.top.label}

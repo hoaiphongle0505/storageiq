@@ -2,6 +2,7 @@ import { parseSettingChange, type SettingChange } from '@shared/app-settings'
 import { type AboutLink, MAX_CLIPBOARD_TEXT } from '@shared/ipc-contract'
 import { EXPORT_FORMATS, type ExportFormat } from '@shared/scanner-protocol'
 import { parseSearchCriteria } from '@shared/search-criteria'
+import { parseTopFilter, type TopFilter } from '@shared/top-filter'
 import {
   MAX_PAGE_ROWS,
   MAX_TREEMAP_DEPTH,
@@ -166,10 +167,21 @@ export function treemapArgs(
   ]
 }
 
-/** `side:top-files`: `[scanId, nodeId, mode]` */
-export function topFilesArgs(args: readonly unknown[]): [string, NodeId, SizeMode] {
+/** `side:cleanup`: `[scanId, nodeId, mode]` */
+export function cleanupArgs(args: readonly unknown[]): [string, NodeId, SizeMode] {
   expectCount(args, 3)
   return [scanIdArg(args[0]), nodeIdArg(args[1]), sizeModeArg(args[2])]
+}
+
+/** `side:top-files`: `[scanId, nodeId, mode, filter]`; the filter is `null` for none. */
+export function topFilesArgs(
+  args: readonly unknown[],
+): [string, NodeId, SizeMode, TopFilter | null] {
+  expectCount(args, 4)
+  const filter = parseTopFilter(args[3])
+  if (filter === undefined)
+    throw new InvalidIpcArgumentsError('expected a top files filter or null')
+  return [scanIdArg(args[0]), nodeIdArg(args[1]), sizeModeArg(args[2]), filter]
 }
 
 /** `side:search`: `[scanId, nodeId, mode, criteria]`; the criteria are checked value by value. */

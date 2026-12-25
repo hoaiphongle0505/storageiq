@@ -42,7 +42,7 @@ describe('tree query handlers', () => {
     expect(() => handlers['tree:expand-ids'].parseArgs([SCAN, 'd0'])).toThrow(
       InvalidIpcArgumentsError,
     )
-    expect(() => handlers['side:top-files'].parseArgs([SCAN, 'd0', 'huge'])).toThrow(
+    expect(() => handlers['side:top-files'].parseArgs([SCAN, 'd0', 'huge', null])).toThrow(
       InvalidIpcArgumentsError,
     )
     expect(() => handlers['side:types'].parseArgs([SCAN, '../etc'])).toThrow(
@@ -53,12 +53,20 @@ describe('tree query handlers', () => {
 
   it('forward the side-view queries to the scanner unchanged', async () => {
     const { handlers, queries } = setup()
-    await handlers['side:top-files'].handle(event, SCAN, 'd1', 'allocated')
+    await handlers['side:top-files'].handle(event, SCAN, 'd1', 'allocated', null)
+    await handlers['side:top-files'].handle(event, SCAN, 'd1', 'size', { by: 'ext', ext: 'mp4' })
     await handlers['side:types'].handle(event, SCAN, 'd1')
     await handlers['side:age'].handle(event, SCAN, 'f7')
     await handlers['side:cleanup'].handle(event, SCAN, 'd1', 'size')
     expect(queries).toEqual([
-      { kind: 'top-files', scanId: SCAN, nodeId: 'd1', mode: 'allocated' },
+      { kind: 'top-files', scanId: SCAN, nodeId: 'd1', mode: 'allocated', filter: null },
+      {
+        kind: 'top-files',
+        scanId: SCAN,
+        nodeId: 'd1',
+        mode: 'size',
+        filter: { by: 'ext', ext: 'mp4' },
+      },
       { kind: 'types', scanId: SCAN, nodeId: 'd1' },
       { kind: 'age', scanId: SCAN, nodeId: 'f7' },
       { kind: 'cleanup', scanId: SCAN, nodeId: 'd1', mode: 'size' },

@@ -17,6 +17,7 @@ import {
   PaneMessage,
   ScanningNote,
   ShareBar,
+  ShowFilesButton,
   SIDE_ROW_CLASS,
   SideViewError,
   SideViewTable,
@@ -114,13 +115,16 @@ export function TypesView({ height }: { height: number }) {
                   <td className={`${SIDE_ROW_CLASS} px-3`}>
                     <span className="flex min-w-0 items-center gap-2">
                       <TypeIcon image={key === null ? undefined : icons[key]} />
-                      <span className="truncate">
-                        {row.kind === 'none'
-                          ? t.types.noExtension
-                          : row.kind === 'other'
-                            ? t.types.otherExtensions
-                            : `.${row.ext}`}
-                      </span>
+                      {row.kind === 'other' ? (
+                        <span className="truncate">{t.types.otherExtensions}</span>
+                      ) : (
+                        <ShowFilesButton
+                          what={row.kind === 'none' ? t.types.noExtension : `.${row.ext}`}
+                          filter={{ by: 'ext', ext: row.ext }}
+                        >
+                          {row.kind === 'none' ? t.types.noExtension : `.${row.ext}`}
+                        </ShowFilesButton>
+                      )}
                     </span>
                   </td>
                   <td className="px-3">

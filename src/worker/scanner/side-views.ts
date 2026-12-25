@@ -1,5 +1,6 @@
 import { fileExtension } from '@shared/file-category'
 import { cleanupItem } from '@shared/known-items'
+import type { TopFilter } from '@shared/top-filter'
 import {
   AGE_BUCKETS,
   FILE_CATEGORIES,
@@ -137,18 +138,27 @@ function fileRow(store: TreeStore, file: number, folders: Map<number, string>): 
 
 /**
  * The `limit` biggest files below `folder`, biggest first; equal sizes keep the file that was
- * scanned first.
+ * scanned first. A `filter` keeps only the files of one extension or one age bucket.
  */
 export function topFiles(
   store: TreeStore,
   folder: number,
   rankBy: 'size' | 'allocated',
   limit: number,
+  filter: TopFilter | null = null,
+  nowMs = Date.now(),
 ): TopFileRow[] {
   const best = topN(limit, (file) =>
     rankBy === 'allocated' ? store.fileAllocated(file) : store.fileSize(file),
   )
-  forEachFile(store, folder, best.offer)
+  const keeps = (file: number): boolean => {
+    if (filter === null) return true
+    if (filter.by === 'ext') return fileExtension(store.fileName(file)) === filter.ext
+    return AGE_BUCKETS[bucketOf(store.fileModified(file), nowMs)]?.id === filter.bucket
+  }
+  forEachFile(store, folder, (file) => {
+    if (keeps(file)) best.offer(file)
+  })
   const folders = new Map<number, string>()
   return best.sorted().map((file) => fileRow(store, file, folders))
 }
@@ -375,10 +385,10 @@ export class SideViews {
     private readonly nowMs: () => number = Date.now,
   ) {}
 
-  topFiles(nodeId: NodeId, mode: SizeMode): TopFileRow[] | null {
+  topFiles(nodeId: NodeId, mode: SizeMode, filter: TopFilter | null = null): TopFileRow[] | null {
     const rankBy = rankByOf(mode)
-    return this.answer(nodeId, `top:${rankBy}`, (folder) =>
-      topFiles(this.store, folder, rankBy, TOP_FILES_LIMIT),
+    return this.answer(nodeId, `top:${rankBy}:${JSON.stringify(filter)}`, (folder) =>
+      topFiles(this.store, folder, rankBy, TOP_FILES_LIMIT, filter, this.nowMs()),
     )
   }
 

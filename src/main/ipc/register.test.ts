@@ -22,6 +22,7 @@ import {
   exportArgs,
   searchArgs,
   topFilesArgs,
+  cleanupArgs,
   treemapArgs,
 } from './parse-args'
 import {
@@ -64,7 +65,7 @@ function createHandlers(overrides: Partial<IpcHandlerMap> = {}): IpcHandlerMap {
     'side:search': { parseArgs: searchArgs, handle: () => null },
     'side:types': { parseArgs: scanNodeArgs, handle: () => null },
     'side:age': { parseArgs: scanNodeArgs, handle: () => null },
-    'side:cleanup': { parseArgs: topFilesArgs, handle: () => null },
+    'side:cleanup': { parseArgs: cleanupArgs, handle: () => null },
     'export:run': { parseArgs: exportArgs, handle: () => ({ status: 'cancelled' }) },
     'shell:show-export': { parseArgs: noArgs, handle: () => undefined },
     'icons:for-nodes': {

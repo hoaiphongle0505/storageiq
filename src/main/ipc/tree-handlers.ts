@@ -10,6 +10,7 @@ import {
   scanNodeArgs,
   searchArgs,
   topFilesArgs,
+  cleanupArgs,
   treemapArgs,
 } from './parse-args'
 import type { IpcHandlerMap } from './register'
@@ -142,8 +143,8 @@ export function createTreeHandlers(deps: {
     },
     'side:top-files': {
       parseArgs: topFilesArgs,
-      handle: (_event, scanId, nodeId, mode) =>
-        scanService.query({ kind: 'top-files', scanId, nodeId, mode }),
+      handle: (_event, scanId, nodeId, mode, filter) =>
+        scanService.query({ kind: 'top-files', scanId, nodeId, mode, filter }),
     },
     'side:types': {
       parseArgs: scanNodeArgs,
@@ -154,7 +155,7 @@ export function createTreeHandlers(deps: {
       handle: (_event, scanId, nodeId) => scanService.query({ kind: 'age', scanId, nodeId }),
     },
     'side:cleanup': {
-      parseArgs: topFilesArgs,
+      parseArgs: cleanupArgs,
       handle: (_event, scanId, nodeId, mode) =>
         scanService.query({ kind: 'cleanup', scanId, nodeId, mode }),
     },

@@ -35,6 +35,34 @@ describe('the bottom pane tabs', () => {
   })
 })
 
+describe('the Top files filter', () => {
+  it('showTopFiles narrows the list and shows Top files; null lifts it and stays where it is', () => {
+    const store = createWorkspaceStore(createFakeApi())
+    expect(store.getState().topFilter).toBeNull()
+    store.getState().showTopFiles({ by: 'ext', ext: 'mp4' })
+    expect(store.getState()).toMatchObject({
+      topFilter: { by: 'ext', ext: 'mp4' },
+      paneTab: 'top',
+      treemapVisible: true,
+    })
+    store.getState().setPaneTab('types')
+    store.getState().showTopFiles(null)
+    expect(store.getState()).toMatchObject({ topFilter: null, paneTab: 'types' })
+  })
+
+  it('is sent with the Top files request and dropped by a new scan', async () => {
+    const { api, store } = await scanning()
+    store.getState().showTopFiles({ by: 'age', bucket: 'years-2-5' })
+    await store.getState().fetchTopFiles()
+    expect(api.getTopFiles).toHaveBeenLastCalledWith('scan-1', 'd0', 'size', {
+      by: 'age',
+      bucket: 'years-2-5',
+    })
+    await store.getState().startScan('D:\\')
+    expect(store.getState().topFilter).toBeNull()
+  })
+})
+
 describe('the chart toggle', () => {
   it('starts shown and toggles for the Types and Age views together', () => {
     const store = createWorkspaceStore(createFakeApi())
@@ -50,11 +78,11 @@ describe('fetching the side views', () => {
   it('asks for the treemap folder of the current scan, with the Mode for Top files', async () => {
     const { api, store } = await scanning()
     expect(await store.getState().fetchTopFiles()).toEqual(TEST_TOP_FILES)
-    expect(api.getTopFiles).toHaveBeenLastCalledWith('scan-1', 'd0', 'size')
+    expect(api.getTopFiles).toHaveBeenLastCalledWith('scan-1', 'd0', 'size', null)
     store.getState().setMode('allocated')
     store.getState().select('d1')
     await store.getState().fetchTopFiles()
-    expect(api.getTopFiles).toHaveBeenLastCalledWith('scan-1', 'd1', 'allocated')
+    expect(api.getTopFiles).toHaveBeenLastCalledWith('scan-1', 'd1', 'allocated', null)
     expect(await store.getState().fetchTypes()).toEqual(TEST_TYPES)
     expect(api.getTypeBreakdown).toHaveBeenLastCalledWith('scan-1', 'd1')
     expect(await store.getState().fetchAges()).toEqual(TEST_AGE)

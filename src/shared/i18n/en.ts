@@ -203,9 +203,13 @@ export const en = {
     copyCsv: { label: 'Copy as CSV', tip: 'Copy this list to the clipboard as CSV' },
     chart: { label: 'Chart', hide: 'Hide the chart', show: 'Show the chart' },
     noData: 'No data',
+    showFiles: (what: string) => `Show ${what} in Top files`,
   },
   top: {
     empty: 'There are no files in this folder.',
+    emptyFiltered: 'No file in this folder matches the filter.',
+    filtered: (what: string) => `Showing only ${what}`,
+    clearFilter: 'Show all files',
     label: 'Largest files',
     columns: {
       name: 'Name',

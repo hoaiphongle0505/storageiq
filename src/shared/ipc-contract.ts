@@ -11,6 +11,7 @@ import type {
   ScanStartResult,
 } from './scan-types'
 import type { ExportFormat, ExportSummary } from './scanner-protocol'
+import type { TopFilter } from './top-filter'
 import type {
   AgeRow,
   CleanupRow,
@@ -192,7 +193,7 @@ export interface IpcContract {
     result: TreemapLayout | null
   }
   'side:top-files': {
-    args: [scanId: string, nodeId: NodeId, mode: SizeMode]
+    args: [scanId: string, nodeId: NodeId, mode: SizeMode, filter: TopFilter | null]
     result: TopFileRow[] | null
   }
   'side:types': { args: [scanId: string, nodeId: NodeId]; result: TypeRow[] | null }
@@ -313,7 +314,12 @@ export interface StorageIQApi {
    * Allocated, logical size otherwise. A file or "[N files]" row stands for its folder; null when
    * the node no longer exists.
    */
-  getTopFiles(scanId: string, nodeId: NodeId, mode: SizeMode): Promise<TopFileRow[] | null>
+  getTopFiles(
+    scanId: string,
+    nodeId: NodeId,
+    mode: SizeMode,
+    filter: TopFilter | null,
+  ): Promise<TopFileRow[] | null>
   /** Bytes per file extension below a folder (up to 500, then one "other" row); null when gone. */
   getTypeBreakdown(scanId: string, nodeId: NodeId): Promise<TypeRow[] | null>
   /** Bytes per modification-age bucket below a folder (always 8 rows); null when gone. */

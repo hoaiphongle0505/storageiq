@@ -86,6 +86,29 @@ describe('<TypesView />', () => {
     expect(swatches(/Other extensions/)).toHaveLength(0)
   })
 
+  it('opens Top files narrowed to an extension, or to files without one, from its row', async () => {
+    const user = userEvent.setup()
+    const api = createFakeApi({
+      getTypeBreakdown: vi.fn(async () => [
+        ...TEST_TYPES,
+        { kind: 'other' as const, ext: '', category: null, size: 1, allocated: 4096, files: 1 },
+      ]),
+    })
+    const { workspace } = await renderView(api)
+    await user.click(within(screen.getByRole('row', { name: /\.mp4/ })).getByRole('button'))
+    expect(workspace.getState()).toMatchObject({
+      topFilter: { by: 'ext', ext: 'mp4' },
+      paneTab: 'top',
+    })
+    act(() => workspace.getState().setPaneTab('types'))
+    await user.click(within(screen.getByRole('row', { name: /no extension/ })).getByRole('button'))
+    expect(workspace.getState().topFilter).toEqual({ by: 'ext', ext: '' })
+    // The summed "Other extensions" row is not one extension, so it cannot be a filter.
+    expect(
+      within(screen.getByRole('row', { name: /Other extensions/ })).queryByRole('button'),
+    ).toBeNull()
+  })
+
   it('asks for Windows’ icons by type key', async () => {
     const { api } = await renderView()
     await waitFor(() =>

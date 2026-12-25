@@ -25,7 +25,8 @@ const api: StorageIQApi = {
   refreshFolder: (scanId, nodeId) => invoke('tree:refresh', scanId, nodeId),
   getTreemap: (scanId, nodeId, mode, depth, width, height) =>
     invoke('treemap:layout', scanId, nodeId, mode, depth, width, height),
-  getTopFiles: (scanId, nodeId, mode) => invoke('side:top-files', scanId, nodeId, mode),
+  getTopFiles: (scanId, nodeId, mode, filter) =>
+    invoke('side:top-files', scanId, nodeId, mode, filter),
   getTypeBreakdown: (scanId, nodeId) => invoke('side:types', scanId, nodeId),
   getAgeBreakdown: (scanId, nodeId) => invoke('side:age', scanId, nodeId),
   getCleanup: (scanId, nodeId, mode) => invoke('side:cleanup', scanId, nodeId, mode),

@@ -4,6 +4,8 @@ import {
   type FileCategory,
   type TypeRow,
 } from '@shared/tree-types'
+import type { Messages } from '@shared/i18n'
+import type { TopFilter } from '@shared/top-filter'
 import { activeMessages } from './format'
 
 export {
@@ -12,6 +14,12 @@ export {
   typeCategoryLabel,
   typeLabel,
 } from '@shared/side-view-columns'
+
+/** What a Top files filter keeps, in words: `.mp4`, "(no extension)" or an age bucket's name. */
+export function topFilterLabel(t: Messages, filter: TopFilter): string {
+  if (filter.by === 'age') return t.age.buckets[filter.bucket]
+  return filter.ext === '' ? t.types.noExtension : `.${filter.ext}`
+}
 
 /** Most icon keys one `icons:for-types` call takes (the same limit as main). */
 export const MAX_TYPE_ICON_KEYS = 64

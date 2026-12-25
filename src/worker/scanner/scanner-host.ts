@@ -10,6 +10,7 @@ import type {
 import { EXPORT_FORMATS, MAX_PATH_QUERY_IDS, type ExportFormat } from '@shared/scanner-protocol'
 import { LANGUAGES, type Language } from '@shared/i18n'
 import { parseSearchCriteria } from '@shared/search-criteria'
+import { parseTopFilter } from '@shared/top-filter'
 import { SIZE_MODES, SORT_KEYS, type SizeMode, type SortKey } from '@shared/tree-types'
 import {
   ChildSorter,
@@ -125,8 +126,9 @@ function parseQuery(value: unknown): ScannerQuery | null {
     }
     case 'top-files': {
       const { mode } = value
-      return str(nodeId) && SIZE_MODES.includes(mode as SizeMode)
-        ? { kind: 'top-files', scanId, nodeId, mode: mode as SizeMode }
+      const filter = parseTopFilter(value['filter'])
+      return str(nodeId) && SIZE_MODES.includes(mode as SizeMode) && filter !== undefined
+        ? { kind: 'top-files', scanId, nodeId, mode: mode as SizeMode, filter }
         : null
     }
     case 'types':
@@ -317,7 +319,7 @@ export function createScannerHost(deps: ScannerHostDeps): ScannerHost {
           query.height,
         )
       case 'top-files':
-        return sideViews.topFiles(query.nodeId, query.mode)
+        return sideViews.topFiles(query.nodeId, query.mode, query.filter)
       case 'types':
         return sideViews.types(query.nodeId)
       case 'age':
