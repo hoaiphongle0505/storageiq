@@ -252,7 +252,7 @@ export const vi: Messages = {
     stopped: 'Đã dừng tìm kiếm.',
     again: 'Tìm lại',
     none: 'Không tìm thấy tệp nào từ 1 MB trở lên có nội dung giống hệt nhau trong thư mục này.',
-    summary: (groups: string, wasted: string) =>
+    summary: (groups: string, _count: number, wasted: string) =>
       `${groups} nhóm tệp giống hệt nhau. Các bản sao thừa chiếm ${wasted}.`,
     limited: (shown: string, total: string) =>
       `Hiển thị ${shown} nhóm lãng phí nhiều nhất trong tổng số ${total}.`,

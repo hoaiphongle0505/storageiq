@@ -86,6 +86,27 @@ describe('<DuplicatesView />', () => {
     expect(api.openInExplorer).toHaveBeenCalledWith('scan-1', 'f2')
   })
 
+  it('uses the singular for one group and for one copy that is not listed', async () => {
+    const user = userEvent.setup()
+    await renderView({
+      groupCount: 1,
+      wastedBytes: 10 * MB,
+      groups: [
+        {
+          size: 10 * MB,
+          count: 3,
+          files: [
+            { id: 'f1', name: 'a.mp4', folder: 'D:\\A', modifiedMs: 0 },
+            { id: 'f2', name: 'b.mp4', folder: 'D:\\B', modifiedMs: 0 },
+          ],
+        },
+      ],
+    })
+    await user.click(findButton())
+    expect(await screen.findByText(/^1 group of identical files\./)).toBeInTheDocument()
+    expect(screen.getByText(/1 more copy is not listed\./)).toBeInTheDocument()
+  })
+
   it('says so when no duplicates were found, and lets the search run again', async () => {
     const user = userEvent.setup()
     await renderView({ groups: [], groupCount: 0, wastedBytes: 0 })

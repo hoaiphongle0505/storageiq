@@ -93,7 +93,7 @@ export function DuplicatesView({ height }: { height: number }) {
     body = (
       <>
         <p className="shrink-0 px-3 pb-1 text-[13px] leading-[18px] text-ink-muted">
-          {t.duplicates.summary(formatCount(groupCount), formatSize(wastedBytes, unit))}
+          {t.duplicates.summary(formatCount(groupCount), groupCount, formatSize(wastedBytes, unit))}
           {groups.length < groupCount &&
             ` ${t.duplicates.limited(formatCount(groups.length), formatCount(groupCount))}`}
         </p>
@@ -112,7 +112,10 @@ export function DuplicatesView({ height }: { height: number }) {
                     formatSize(group.size * (group.count - 1), unit),
                   )}
                   {group.count > group.files.length &&
-                    ` · ${t.duplicates.moreFiles(formatCount(group.count - group.files.length))}`}
+                    ` · ${t.duplicates.moreFiles(
+                      formatCount(group.count - group.files.length),
+                      group.count - group.files.length,
+                    )}`}
                 </th>
               </tr>
               {group.files.map((file) => (

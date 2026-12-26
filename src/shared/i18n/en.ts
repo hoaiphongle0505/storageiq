@@ -260,8 +260,8 @@ export const en = {
     stopped: 'The search was stopped.',
     again: 'Search again',
     none: 'No identical files of 1 MB or more were found in this folder.',
-    summary: (groups: string, wasted: string) =>
-      `${groups} groups of identical files. The extra copies take ${wasted}.`,
+    summary: (groups: string, count: number, wasted: string) =>
+      `${groups} ${plural(count, 'group', 'groups')} of identical files. The extra copies take ${wasted}.`,
     limited: (shown: string, total: string) =>
       `Showing the ${shown} that waste the most of ${total}.`,
     group: (count: string, size: string, wasted: string) =>
@@ -269,7 +269,8 @@ export const en = {
     columns: { name: 'Name', folder: 'Folder', modified: 'Modified', action: 'Action' },
     open: 'Open in Explorer',
     openTip: (name: string) => `Show ${name} in Explorer`,
-    moreFiles: (n: string) => `${n} more copies are not listed.`,
+    moreFiles: (n: string, count: number) =>
+      `${n} more ${plural(count, 'copy is', 'copies are')} not listed.`,
   },
   changes: {
     label: 'Folders that changed since the last scan',
