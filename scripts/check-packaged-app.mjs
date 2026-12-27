@@ -3,7 +3,8 @@
 // utilityProcess must complete a scan of the resources folder without walking into app.asar, and the
 // shell worker thread must build the Explorer menu (so a missing shell-worker.js fails), and the
 // icon worker thread must return a PNG for .txt (so a missing icon-worker.js fails), and a registry
-// round trip under a throwaway HKCU key must work (advapi32 through koffi; the real entries are never touched).
+// round trip under a throwaway HKCU key must work (advapi32 through koffi; the real entries are never touched),
+// and the duplicate finder in the scanner process must pair two identical files in a temp folder of its own.
 // Exit code 0 means pass (codes: src/main/self-test.ts).
 import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
