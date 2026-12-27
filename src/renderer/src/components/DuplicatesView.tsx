@@ -92,11 +92,21 @@ export function DuplicatesView({ height }: { height: number }) {
     const { groups, groupCount, wastedBytes } = state.result
     body = (
       <>
-        <p className="shrink-0 px-3 pb-1 text-[13px] leading-[18px] text-ink-muted">
-          {t.duplicates.summary(formatCount(groupCount), groupCount, formatSize(wastedBytes, unit))}
-          {groups.length < groupCount &&
-            ` ${t.duplicates.limited(formatCount(groups.length), formatCount(groupCount))}`}
-        </p>
+        <div className="flex shrink-0 items-center gap-3 px-3 pb-1">
+          <p className="text-[13px] leading-[18px] text-ink-muted">
+            {t.duplicates.summary(
+              formatCount(groupCount),
+              groupCount,
+              formatSize(wastedBytes, unit),
+            )}
+            {groups.length < groupCount &&
+              ` ${t.duplicates.limited(formatCount(groups.length), formatCount(groupCount))}`}
+          </p>
+          {/* Files may have changed since (Explorer's Delete, another program), so it can run again. */}
+          <Button variant="secondary" busy={scanning} onClick={() => void find()}>
+            {t.duplicates.again}
+          </Button>
+        </div>
         <SideViewTable label={t.duplicates.label} columns={columns}>
           {groups.map((group, index) => (
             <Fragment key={group.files[0]?.id ?? index}>

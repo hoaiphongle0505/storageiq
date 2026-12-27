@@ -107,6 +107,16 @@ describe('<DuplicatesView />', () => {
     expect(screen.getByText(/1 more copy is not listed\./)).toBeInTheDocument()
   })
 
+  it('lets a finished search run again, because the files may have changed since', async () => {
+    const user = userEvent.setup()
+    const { api } = await renderView()
+    await user.click(findButton())
+    await screen.findByText(/2 groups of identical files/)
+    await user.click(screen.getByRole('button', { name: 'Search again' }))
+    await waitFor(() => expect(api.findDuplicates).toHaveBeenCalledTimes(2))
+    expect(await screen.findByText(/2 groups of identical files/)).toBeInTheDocument()
+  })
+
   it('says so when no duplicates were found, and lets the search run again', async () => {
     const user = userEvent.setup()
     await renderView({ groups: [], groupCount: 0, wastedBytes: 0 })
