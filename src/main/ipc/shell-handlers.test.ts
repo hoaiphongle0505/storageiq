@@ -99,7 +99,7 @@ function setup(
     refreshFolder: vi.fn(async (_scanId: string, nodeId: string) => fake.node(nodeId)),
     openPath: vi.fn(async () => ''),
     showItemInFolder: vi.fn(),
-    writeClipboard: vi.fn(),
+    writeClipboard: vi.fn(async () => undefined),
     readdir: vi.fn(async () => options.existing ?? ['a.jpg']),
     mkdir: vi.fn(async () => undefined),
     showShellMenu: host.show,
@@ -284,6 +284,11 @@ describe('shell:context-menu: StorageIQ items', () => {
     let t = setup({ choice: { kind: 'storageiq', item: 'copy-path' } })
     await expect(t.menu(['f7'])).resolves.toEqual({ kind: 'copied', count: 1 })
     expect(t.deps.writeClipboard).toHaveBeenCalledWith('D:\\Data\\Photos\\a.jpg')
+
+    // A failed clipboard write is an error, not "copied".
+    t = setup({ choice: { kind: 'storageiq', item: 'copy-path' } })
+    vi.mocked(t.deps.writeClipboard).mockRejectedValueOnce(new Error('clipboard busy'))
+    await expect(t.menu(['f7'])).rejects.toThrow('clipboard busy')
 
     t = setup({ choice: { kind: 'storageiq', item: 'refresh' } })
     await expect(t.menu(['f7'])).resolves.toEqual({ kind: 'refreshed', nodeId: 'd1' })
@@ -553,6 +558,14 @@ describe('folder:create', () => {
 })
 
 describe('clipboard:copy-path', () => {
+  it('rejects when the clipboard write failed', async () => {
+    const { handlers, deps } = setup()
+    vi.mocked(deps.writeClipboard).mockRejectedValueOnce(new Error('clipboard busy'))
+    await expect(handlers['clipboard:copy-path'].handle(event, SCAN, ['f7'])).rejects.toThrow(
+      'clipboard busy',
+    )
+  })
+
   it('copies the paths the scanner holds for the nodes, never renderer text', async () => {
     const { handlers, deps } = setup()
     await handlers['clipboard:copy-path'].handle(event, SCAN, ['f7'])
@@ -588,6 +601,14 @@ describe('clipboard:copy-text', () => {
     expect(deps.writeClipboard).toHaveBeenCalledWith('Name,Size\r\n"a, b",1\r\n')
   })
 
+  it('rejects when the clipboard write failed, instead of answering as if it had worked', async () => {
+    const { handlers, deps } = setup()
+    vi.mocked(deps.writeClipboard).mockRejectedValueOnce(new Error('clipboard busy'))
+    await expect(handlers['clipboard:copy-text'].handle(event, 'a,b\r\n')).rejects.toThrow(
+      'clipboard busy',
+    )
+  })
+
   it('refuses anything but one string of 1 to 4 MiB', () => {
     const { handlers } = setup()
     expect(() => handlers['clipboard:copy-text'].parseArgs([])).toThrow(InvalidIpcArgumentsError)
@@ -619,7 +640,7 @@ describe('menu refresh of the scan root', () => {
       refreshFolder,
       openPath: async () => '',
       showItemInFolder: () => undefined,
-      writeClipboard: () => undefined,
+      writeClipboard: async () => undefined,
       readdir: async () => [],
       mkdir: async () => undefined,
       showShellMenu: host.show,

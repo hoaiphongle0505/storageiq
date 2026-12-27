@@ -74,8 +74,8 @@ export interface ShellHandlerDeps {
   openPath(target: string): Promise<string>
   /** `shell.showItemInFolder`. */
   showItemInFolder(target: string): void
-  /** `clipboard.writeText`. */
-  writeClipboard(text: string): void
+  /** Puts the text on the clipboard; rejects when it could not (see `writeClipboardText`). */
+  writeClipboard(text: string): Promise<void>
   readdir(folder: string): Promise<string[]>
   mkdir(folder: string): Promise<void>
   /**
@@ -459,7 +459,7 @@ export function createShellHandlers(deps: ShellHandlerDeps): ShellHandlers {
         return { kind: 'refreshed', nodeId: results[0]?.row.id ?? target }
       }
       case 'copy-path':
-        deps.writeClipboard(items.map((item) => item.path).join('\r\n'))
+        await deps.writeClipboard(items.map((item) => item.path).join('\r\n'))
         return { kind: 'copied', count }
       case 'open':
         if (count !== 1) return { kind: 'dismissed' }
@@ -585,7 +585,7 @@ export function createShellHandlers(deps: ShellHandlerDeps): ShellHandlers {
       handle: async (_event, scanId, nodeIds) => {
         const items = await resolveNodes(scanId, nodeIds)
         if (items.length === 0) throw new NotInScanError()
-        deps.writeClipboard([...new Set(items.map((item) => item.path))].join('\r\n'))
+        await deps.writeClipboard([...new Set(items.map((item) => item.path))].join('\r\n'))
       },
     },
 
@@ -593,8 +593,8 @@ export function createShellHandlers(deps: ShellHandlerDeps): ShellHandlers {
     // `clipboard:copy-path` there is no node to resolve; the length limit is in `copyTextArgs`.
     'clipboard:copy-text': {
       parseArgs: copyTextArgs,
-      handle: (_event, text) => {
-        deps.writeClipboard(text)
+      handle: async (_event, text) => {
+        await deps.writeClipboard(text)
       },
     },
   }

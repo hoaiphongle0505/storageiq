@@ -13,6 +13,7 @@ All notable changes to StorageIQ are listed here, newest first. The format follo
 ### Fixed
 
 - Top files no longer keeps a file selected after it has left the list (the scan moved on or the Mode changed), so a menu or copy action cannot act on a row you cannot see.
+- Copying paths or a list as CSV now checks that the text reached the clipboard. Before, StorageIQ said "Copied" even when another program was holding the clipboard and nothing was written; it now tries a few times and then shows an error.
 
 ## [1.4.0] - 2026-12-22
 

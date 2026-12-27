@@ -54,6 +54,7 @@ import { createAppSettingsStore } from './options/app-settings-store'
 import { createSettingsService } from './options/settings-service'
 import { createSettingsHandlers } from './ipc/settings-handlers'
 import { resolveLanguage } from '@shared/i18n'
+import { writeClipboardText } from './clipboard'
 import { mainMessages, setMainLanguage } from './i18n'
 import { createSettingsEffects } from './options/settings-effects'
 import { createOptionsService } from './options/options-service'
@@ -642,7 +643,8 @@ if (process.argv.includes(SELF_TEST_FLAG)) {
           refreshFolder,
           openPath: (target) => shell.openPath(target),
           showItemInFolder: (target) => shell.showItemInFolder(target),
-          writeClipboard: (text) => clipboard.writeText(text),
+          writeClipboard: (text) =>
+            writeClipboardText(clipboard, text, mainMessages().main.clipboardUnavailable),
           readdir: (folder) => readdir(folder),
           mkdir: async (folder) => {
             await mkdir(folder)

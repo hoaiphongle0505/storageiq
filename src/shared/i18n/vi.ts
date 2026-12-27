@@ -472,6 +472,8 @@ export const vi: Messages = {
     startFailedTitle: 'StorageIQ không khởi động được',
     startFailed: (detail) => `StorageIQ không tải được cửa sổ chính và sẽ đóng.\n\n${detail}`,
     explorerVerb: 'Quét bằng StorageIQ',
+    clipboardUnavailable:
+      'Clipboard đang được chương trình khác sử dụng. Hãy thử lại sau giây lát.',
   },
   export: {
     tree: {

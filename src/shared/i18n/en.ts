@@ -489,6 +489,7 @@ export const en = {
     startFailed: (detail: string) =>
       `StorageIQ could not load its window and will close.\n\n${detail}`,
     explorerVerb: 'Scan with StorageIQ',
+    clipboardUnavailable: 'The clipboard is in use by another program. Try again in a moment.',
   },
   export: {
     tree: {
