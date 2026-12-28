@@ -5,12 +5,12 @@ import { render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { AppLogo } from './AppLogo'
 
-const ATTRIBUTES = ['d', 'fill', 'stroke', 'stroke-width', 'rx']
+const ATTRIBUTES = ['d', 'fill', 'stroke', 'stroke-width', 'rx', 'cx', 'cy', 'r', 'transform']
 
-/** The sorted multiset of the drawing attributes of every rect and path. */
+/** The sorted multiset of the drawing attributes of every rect, path, circle and group. */
 function drawing(root: Element): string[] {
   const values: string[] = []
-  for (const element of root.querySelectorAll('rect, path')) {
+  for (const element of root.querySelectorAll('rect, path, circle, g')) {
     for (const name of ATTRIBUTES) {
       const value = element.getAttribute(name)
       if (value !== null) values.push(`${name}=${value}`)
