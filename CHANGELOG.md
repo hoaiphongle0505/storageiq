@@ -10,6 +10,10 @@ All notable changes to StorageIQ are listed here, newest first. The format follo
 - A Changes tab that lists the folders that grew or shrank since the last scan of the same place, biggest change first, with their size before and now. When one folder holds most of a change, only that folder is listed, not every folder above it. After each finished scan StorageIQ keeps the names and sizes of the biggest folders (1 MB or more, at most 20,000) of that place in `history` inside its user data folder, one small file per scanned place; delete that folder to forget them. Only the last scan of each place is kept.
 - Click an extension in the Types tab or an age in the Age tab to open Top files narrowed to those files (for example only the `.vhdx` files, or only files not touched for over two years). A line above the list says what it shows and has a button to show all files again.
 
+### Changed
+
+- A new logo and a new colour. The logo is an owl on a perch whose eyes are two disk platters, in black, cream and gold, with its own simpler drawings for the 16, 20 and 24 pixel icons. The app's accent colour is now gold (a darker gold for text and buttons on light surfaces, bright gold in the dark theme), and the dark theme is a warm near-black instead of blue-grey.
+
 ### Fixed
 
 - Top files no longer keeps a file selected after it has left the list (the scan moved on or the Mode changed), so a menu or copy action cannot act on a row you cannot see.
