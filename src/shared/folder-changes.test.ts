@@ -105,6 +105,18 @@ describe('parseSnapshotFolders', () => {
     expect(parseSnapshotFolders([])).toEqual([])
   })
 
+  it('accepts exactly SNAPSHOT_MAX_FOLDERS folders, and two such lists diff to the limit', () => {
+    const full = (size: number): FolderSnapshot =>
+      Array.from({ length: SNAPSHOT_MAX_FOLDERS }, (_, i) => [
+        `C:\\Folder${i}\\Sub`,
+        (i + 1) * size,
+      ])
+    const before = parseSnapshotFolders(full(MB))
+    const after = parseSnapshotFolders(full(2 * MB))
+    expect(before).toHaveLength(SNAPSHOT_MAX_FOLDERS)
+    expect(diffFolders(before ?? [], after ?? [], 50)).toHaveLength(50)
+  })
+
   it.each([
     null,
     'x',

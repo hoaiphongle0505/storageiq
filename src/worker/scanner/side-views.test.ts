@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { SNAPSHOT_MAX_FOLDERS } from '@shared/folder-changes'
 import { AGE_BUCKETS, type SearchCriteria } from '@shared/tree-types'
 import {
   ageBreakdown,
@@ -212,6 +213,19 @@ describe('folderSnapshot', () => {
     expect(folderSnapshot(store)).toEqual([])
     store.file(0, MB, 'root.bin', NOW)
     expect(folderSnapshot(store)).toEqual([[ROOT, MB]])
+  })
+
+  it('keeps only the biggest SNAPSHOT_MAX_FOLDERS folders, the root first', () => {
+    const store = new TreeStore(ROOT, 1024)
+    const extra = 100
+    for (let i = 0; i < SNAPSHOT_MAX_FOLDERS + extra; i += 1) {
+      store.file(store.folder(0, `f${i}`, NOW), MB + i, 'a.bin', NOW)
+    }
+    const snapshot = folderSnapshot(store)
+    expect(snapshot).toHaveLength(SNAPSHOT_MAX_FOLDERS)
+    expect(snapshot[0]?.[0]).toBe(ROOT)
+    // The root is the biggest and stays; folders 0..extra, the smallest extra + 1, are cut.
+    expect(snapshot.at(-1)).toEqual([path.join(ROOT, `f${extra + 1}`), MB + extra + 1])
   })
 })
 
