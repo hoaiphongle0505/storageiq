@@ -4,6 +4,8 @@ All notable changes to StorageIQ are listed here, newest first. The format follo
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-29
+
 ### Added
 
 - A Duplicates tab that finds files of 1 MB or more with exactly the same content below the folder you are looking at, with the most wasted space first and the copies of each group listed oldest first. It is the one place StorageIQ reads file contents: it starts only when you press **Find duplicates**, never during a scan, has a **Stop** button, reads on this PC only, and never opens a file that is only in the cloud (OneDrive and other placeholders), offline, or a link. Files are told apart by size, then by their first 64 KB, then by a SHA-256 of the whole file, so two files are listed together only when their whole content matches. The tab only lists: a row opens in Explorer, and right-click gives Explorer's own menu.
