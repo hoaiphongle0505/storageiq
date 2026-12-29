@@ -11,6 +11,9 @@ import type {
   ScanStartResult,
 } from './scan-types'
 import type { ExportFormat, ExportSummary } from './scanner-protocol'
+import type { DuplicatesResult } from './duplicates'
+import type { ChangesResult } from './folder-changes'
+import type { TopFilter } from './top-filter'
 import type {
   AgeRow,
   CleanupRow,
@@ -192,7 +195,7 @@ export interface IpcContract {
     result: TreemapLayout | null
   }
   'side:top-files': {
-    args: [scanId: string, nodeId: NodeId, mode: SizeMode]
+    args: [scanId: string, nodeId: NodeId, mode: SizeMode, filter: TopFilter | null]
     result: TopFileRow[] | null
   }
   'side:types': { args: [scanId: string, nodeId: NodeId]; result: TypeRow[] | null }
@@ -205,6 +208,13 @@ export interface IpcContract {
     args: [scanId: string, nodeId: NodeId, mode: SizeMode, criteria: SearchCriteria]
     result: SearchResult | null
   }
+  /** Reads files to find identical ones: only when the user asks. `null`: stopped or gone. */
+  'side:duplicates': {
+    args: [scanId: string, nodeId: NodeId]
+    result: DuplicatesResult | null
+  }
+  'side:duplicates-cancel': { args: [scanId: string]; result: boolean }
+  'history:changes': { args: [scanId: string]; result: ChangesResult }
   'export:run': {
     args: [scanId: string, nodeId: NodeId, format: ExportFormat]
     result: ExportResult
@@ -313,7 +323,18 @@ export interface StorageIQApi {
    * Allocated, logical size otherwise. A file or "[N files]" row stands for its folder; null when
    * the node no longer exists.
    */
-  getTopFiles(scanId: string, nodeId: NodeId, mode: SizeMode): Promise<TopFileRow[] | null>
+  /** Looks for files with identical content below a folder; null when stopped or the folder is gone. */
+  findDuplicates(scanId: string, nodeId: NodeId): Promise<DuplicatesResult | null>
+  /** Stops the running duplicate search; true when there was one. */
+  cancelDuplicates(scanId: string): Promise<boolean>
+  /** What changed since the last scan of the same place; waits while it is being worked out. */
+  getChanges(scanId: string): Promise<ChangesResult>
+  getTopFiles(
+    scanId: string,
+    nodeId: NodeId,
+    mode: SizeMode,
+    filter: TopFilter | null,
+  ): Promise<TopFileRow[] | null>
   /** Bytes per file extension below a folder (up to 500, then one "other" row); null when gone. */
   getTypeBreakdown(scanId: string, nodeId: NodeId): Promise<TypeRow[] | null>
   /** Bytes per modification-age bucket below a folder (always 8 rows); null when gone. */

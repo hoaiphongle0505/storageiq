@@ -37,6 +37,7 @@ test('launches a locked-down renderer with the StorageIQ bridge', async () => {
     Object.keys((globalThis as unknown as { storageiq: object }).storageiq).sort(),
   )
   expect(keys).toEqual([
+    'cancelDuplicates',
     'cancelScan',
     'checkForUpdates',
     'clearRecentScans',
@@ -46,10 +47,12 @@ test('launches a locked-down renderer with the StorageIQ bridge', async () => {
     'deleteNodes',
     'downloadUpdate',
     'exportTree',
+    'findDuplicates',
     'getAgeBreakdown',
     'getAppInfo',
     'getAutoUpdate',
     'getChangelog',
+    'getChanges',
     'getChildren',
     'getCleanup',
     'getDriveInfo',

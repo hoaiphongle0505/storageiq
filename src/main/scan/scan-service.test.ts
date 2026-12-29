@@ -4,7 +4,9 @@ import type { ScannerRequest, ScanVolume } from '@shared/scanner-protocol'
 import type { SendEvent } from '../ipc/send-event'
 import {
   createScanService,
+  DUPLICATES_TIMEOUT_MS,
   QUERY_TIMEOUT_MESSAGE,
+  QUERY_TIMEOUT_MS,
   SCAN_CRASH_MESSAGE,
   SCANNER_GONE_MESSAGE,
   type ScannerChild,
@@ -74,8 +76,9 @@ function done(scanId: string, status: ScanDone['status'] = 'complete'): ScanDone
   }
 }
 
-function setup() {
+function setup(onScanDone?: (scanId: string, root: string) => void) {
   const timers: Array<() => void> = []
+  const delays: number[] = []
   const children: FakeChild[] = []
   const events: Array<[string, unknown]> = []
   const sendEvent: SendEvent = (channel, payload) => {
@@ -89,7 +92,9 @@ function setup() {
       return child
     },
     sendEvent,
-    setTimer: (callback) => {
+    onScanDone,
+    setTimer: (callback, ms) => {
+      delays.push(ms)
       timers.push(callback)
       return () => {
         const index = timers.indexOf(callback)
@@ -106,7 +111,7 @@ function setup() {
     if (!found) throw new Error(`no scanner child #${index}`)
     return found
   }
-  return { service, children, events, child, timers }
+  return { service, children, events, child, timers, delays }
 }
 
 describe('createScanService', () => {
@@ -123,6 +128,34 @@ describe('createScanService', () => {
       { type: 'start', scanId: 'scan-1', root: 'C:\\Data', volume: V },
       { type: 'start', scanId: 'scan-2', root: 'D:\\', volume: V },
     ])
+  })
+
+  it('tells onScanDone about a scan that finished completely, before the window hears of it', () => {
+    const order: string[] = []
+    const t = setup((scanId, root) => order.push(`done ${scanId} ${root}`))
+    const send = t.events.push.bind(t.events)
+    t.events.push = (entry) => {
+      order.push(`event ${entry[0]}`)
+      return send(entry)
+    }
+    t.service.start('C:\\Data', V)
+    t.child().emit({ type: 'done', payload: done('scan-1') })
+    expect(order).toEqual(['done scan-1 C:\\Data', 'event scan:done'])
+  })
+
+  it('does not call onScanDone for a canceled scan, and survives it throwing', () => {
+    const calls: string[] = []
+    const t = setup((scanId) => {
+      calls.push(scanId)
+      throw new Error('boom')
+    })
+    t.service.start('C:\\Data', V)
+    t.child().emit({ type: 'done', payload: done('scan-1', 'canceled') })
+    expect(calls).toEqual([])
+    t.service.start('C:\\Data', V)
+    t.child().emit({ type: 'done', payload: done('scan-2') })
+    expect(calls).toEqual(['scan-2'])
+    expect(t.events.map(([channel]) => channel)).toEqual(['scan:done', 'scan:done'])
   })
 
   it('relays progress and done of the active scan to the window', () => {
@@ -295,6 +328,17 @@ describe('createScanService', () => {
     const slow = t.service.query({ kind: 'totals', scanId: 'scan-2' })
     t.timers[0]?.()
     await expect(slow).rejects.toThrow(QUERY_TIMEOUT_MESSAGE)
+  })
+
+  it('gives a duplicate search a much longer time than any other query', () => {
+    const t = setup()
+    t.service.start('C:\\Data', V)
+    void t.service.query({ kind: 'totals', scanId: 'scan-1' }).catch(() => undefined)
+    void t.service
+      .query({ kind: 'duplicates', scanId: 'scan-1', nodeId: 'd0' })
+      .catch(() => undefined)
+    expect(t.delays).toEqual([QUERY_TIMEOUT_MS, DUPLICATES_TIMEOUT_MS])
+    expect(DUPLICATES_TIMEOUT_MS).toBeGreaterThan(QUERY_TIMEOUT_MS)
   })
 
   it('ignores a reply that arrives after its query timed out', async () => {

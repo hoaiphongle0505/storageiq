@@ -13,6 +13,7 @@ import {
   PaneMessage,
   ScanningNote,
   ShareBar,
+  ShowFilesButton,
   SIDE_ROW_CLASS,
   SideViewError,
   SideViewTable,
@@ -59,7 +60,16 @@ export function AgeView({ height }: { height: number }) {
             {rows.map((row) => (
               <tr key={row.id} className="hover:bg-row-hover">
                 <th scope="row" className={`${SIDE_ROW_CLASS} px-3 text-left font-normal`}>
-                  {t.age.buckets[row.id]}
+                  {row.files === 0 ? (
+                    t.age.buckets[row.id]
+                  ) : (
+                    <ShowFilesButton
+                      what={t.age.buckets[row.id]}
+                      filter={{ by: 'age', bucket: row.id }}
+                    >
+                      {t.age.buckets[row.id]}
+                    </ShowFilesButton>
+                  )}
                 </th>
                 <td
                   className="px-3 text-right"

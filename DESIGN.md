@@ -1,6 +1,6 @@
 # StorageIQ Design System
 
-Mode: **Operate.** StorageIQ is a tool. Clarity, scannability and Windows-native expectations come before visual expression. Character shows in precise details: a calm teal accent, a warm palette, a file-type coloured treemap, tabular numbers and monospaced paths.
+Mode: **Operate.** StorageIQ is a tool. Clarity, scannability and Windows-native expectations come before visual expression. Character shows in precise details: a restrained gold accent, a warm palette, a file-type coloured treemap, tabular numbers and monospaced paths.
 
 Since Phase 3 the window is an analyzer workspace: ribbon, column tree, treemap pane, level bar and status bar. Its structure (density, row height, column order and widths, pane sizes) is measured from the owner's reference screenshots; its name, icons, palette, fonts and copy are StorageIQ's own.
 
@@ -8,7 +8,7 @@ Since Phase 3 the window is an analyzer workspace: ribbon, column tree, treemap 
 
 The full spec, with every value, is `docs/superpowers/specs/2026-11-23-strata-visual-design.md`.
 
-1. One accent, used sparingly: deep teal marks state (selected tab, pressed toggles, the selected row's edge, the treemap selection, focus). Category colours belong to the treemap and its legend only.
+1. One accent, used sparingly: deep gold marks state (selected tab, pressed toggles, the selected row's edge, the treemap selection, focus). Category colours belong to the treemap and its legend only.
 2. Warm and calm, not grey: light surfaces are warm off-whites, dark surfaces blue-black slates; text is warm in both. No pure black or white text.
 3. Colour by what the bytes are: the treemap is coloured by file type (ten hues in one lightness band per theme, soft cushion shading), with a legend of types and shares. Colour is never the only cue: tiles carry labels and the tree is the accessible equivalent.
 4. Depth by surface, not by line: raised pills and menus on the warm background, hairline borders, no row lines.

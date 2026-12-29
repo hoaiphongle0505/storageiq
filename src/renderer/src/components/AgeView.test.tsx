@@ -18,6 +18,18 @@ async function renderView(api = createFakeApi()) {
 }
 
 describe('<AgeView />', () => {
+  it('opens Top files narrowed to a bucket from its row, but not for a bucket with no files', async () => {
+    const user = userEvent.setup()
+    const { workspace } = await renderView()
+    const bucket = (name: RegExp) => screen.getByRole('row', { name })
+    await user.click(within(bucket(/Last 30 days/)).getByRole('button'))
+    expect(workspace.getState()).toMatchObject({
+      topFilter: { by: 'age', bucket: 'last-30-days' },
+      paneTab: 'top',
+    })
+    expect(within(bucket(/1–3 months/)).queryByRole('button')).toBeNull()
+  })
+
   it('lists all 8 buckets in order, empty ones too, with sizes, files and shares', async () => {
     await renderView()
     expect(screen.getByRole('region', { name: 'Age' })).toBeInTheDocument()

@@ -133,6 +133,8 @@ export const en = {
       types: 'Types',
       age: 'Age',
       cleanup: 'Cleanup',
+      changes: 'Changes',
+      duplicates: 'Duplicates',
       search: 'Search',
     },
     hide: 'Hide pane',
@@ -203,9 +205,13 @@ export const en = {
     copyCsv: { label: 'Copy as CSV', tip: 'Copy this list to the clipboard as CSV' },
     chart: { label: 'Chart', hide: 'Hide the chart', show: 'Show the chart' },
     noData: 'No data',
+    showFiles: (what: string) => `Show ${what} in Top files`,
   },
   top: {
     empty: 'There are no files in this folder.',
+    emptyFiltered: 'No file in this folder matches the filter.',
+    filtered: (what: string) => `Showing only ${what}`,
+    clearFilter: 'Show all files',
     label: 'Largest files',
     columns: {
       name: 'Name',
@@ -242,6 +248,38 @@ export const en = {
       'over-5-years': 'Over 5 years',
       unknown: 'Unknown date',
     },
+  },
+  duplicates: {
+    label: 'Files with identical content',
+    intro:
+      'Finds files of 1 MB or more with exactly the same content. It reads those files on this PC to compare them (nothing leaves it) and skips files that are only in the cloud. This can take a while.',
+    find: 'Find duplicates',
+    waitForScan: 'Wait for the scan to finish first.',
+    running: 'Looking for duplicates… Files are read one at a time.',
+    stop: 'Stop',
+    stopped: 'The search was stopped.',
+    again: 'Search again',
+    none: 'No identical files of 1 MB or more were found in this folder.',
+    summary: (groups: string, count: number, wasted: string) =>
+      `${groups} ${plural(count, 'group', 'groups')} of identical files. The extra copies take ${wasted}.`,
+    limited: (shown: string, total: string) =>
+      `Showing the ${shown} that waste the most of ${total}.`,
+    group: (count: string, size: string, wasted: string) =>
+      `${count} copies of ${size} · ${wasted} wasted`,
+    columns: { name: 'Name', folder: 'Folder', modified: 'Modified', action: 'Action' },
+    open: 'Open in Explorer',
+    openTip: (name: string) => `Show ${name} in Explorer`,
+    moreFiles: (n: string, count: number) =>
+      `${n} more ${plural(count, 'copy is', 'copies are')} not listed.`,
+  },
+  changes: {
+    label: 'Folders that changed since the last scan',
+    columns: { folder: 'Folder', before: 'Before', now: 'Now', change: 'Change' },
+    comparedWith: (date: string) => `Compared with the scan of ${date}.`,
+    none: 'No folder changed by 1 MB or more since then.',
+    first: 'This is the first scan of this place. The next scan will show what changed.',
+    unavailable: 'The changes show when a scan has finished.',
+    note: 'Only folders of 1 MB or more are compared. Where one folder holds most of a change, only that folder is listed.',
   },
   cleanup: {
     label: 'Known folders you can clean up in this folder',
@@ -451,6 +489,7 @@ export const en = {
     startFailed: (detail: string) =>
       `StorageIQ could not load its window and will close.\n\n${detail}`,
     explorerVerb: 'Scan with StorageIQ',
+    clipboardUnavailable: 'The clipboard is in use by another program. Try again in a moment.',
   },
   export: {
     tree: {

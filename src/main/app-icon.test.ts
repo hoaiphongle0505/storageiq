@@ -109,26 +109,36 @@ describe('build/icon.ico', () => {
     }
   })
 
-  it('has white S strokes and a transparent outside corner at 256 px', () => {
+  it('has a cream owl, gold eyes and a transparent outside corner at 256 px', () => {
     const entry = entries.find((candidate) => candidate.size === 256)
     expect(entry).toBeDefined()
     const image = decodePng(entry?.png ?? Buffer.alloc(0))
     // Corners are outside the rounded tile.
     expect(pixelAt(image, 0, 0)[3]).toBe(0)
     expect(pixelAt(image, 255, 255)[3]).toBe(0)
-    // Centre-left of the glyph: the leftmost point of the S top arc.
-    expect(pixelAt(image, 75, 101)).toEqual([255, 255, 255, 255])
+    // The tile is near-black, the owl's chest is cream.
+    expect(pixelAt(image, 128, 20)).toEqual([10, 10, 11, 255])
+    expect(pixelAt(image, 128, 150)).toEqual([246, 239, 224, 255])
   })
 
-  it('keeps a crimson block in the centre of every size', () => {
+  it('keeps a gold pupil in the left eye of every size', () => {
+    // The left pupil is at (24.2, 29) in the 64-unit drawing, moved by the owl's own transform:
+    // the full icon sits the owl higher (and smaller) to leave room for the perch.
     for (const entry of entries) {
+      const small = entry.size <= 20
+      const x = small ? 32 + 0.98 * (24.2 - 32) : 32 + 0.88 * (24.2 - 32)
+      const y = small ? 32 + 0.98 * (29 - 31.75) : 27 + 0.88 * (29 - 31)
       const image = decodePng(entry.png)
-      const centre = Math.floor(entry.size / 2)
-      const [red, green, blue, alpha] = pixelAt(image, centre, centre)
+      const [red, green, blue, alpha] = pixelAt(
+        image,
+        Math.floor((x * entry.size) / 64),
+        Math.floor((y * entry.size) / 64),
+      )
       expect(alpha).toBe(255)
-      expect(red).toBeGreaterThan(150)
-      expect(green).toBeLessThan(60)
-      expect(blue).toBeLessThan(80)
+      expect(red).toBeGreaterThan(170)
+      expect(green).toBeGreaterThan(100)
+      expect(green).toBeLessThan(200)
+      expect(blue).toBeLessThan(90)
     }
   })
 })

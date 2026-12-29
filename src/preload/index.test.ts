@@ -132,8 +132,29 @@ describe('preload bridge', () => {
     const { ipcRenderer } = await import('electron')
     const call = (name: string, ...args: unknown[]) =>
       (exposed[name] as unknown as (...a: unknown[]) => Promise<unknown>)(...args)
-    await call('getTopFiles', 'scan-1', 'd1', 'allocated')
-    expect(ipcRenderer.invoke).toHaveBeenCalledWith('side:top-files', 'scan-1', 'd1', 'allocated')
+    await call('getTopFiles', 'scan-1', 'd1', 'allocated', null)
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith(
+      'side:top-files',
+      'scan-1',
+      'd1',
+      'allocated',
+      null,
+    )
+    const filter = { by: 'ext', ext: 'mp4' }
+    await call('getTopFiles', 'scan-1', 'd1', 'size', filter)
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith(
+      'side:top-files',
+      'scan-1',
+      'd1',
+      'size',
+      filter,
+    )
+    await call('findDuplicates', 'scan-1', 'd1')
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('side:duplicates', 'scan-1', 'd1')
+    await call('cancelDuplicates', 'scan-1')
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('side:duplicates-cancel', 'scan-1')
+    await call('getChanges', 'scan-1')
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('history:changes', 'scan-1')
     await call('getTypeBreakdown', 'scan-1', 'd1')
     expect(ipcRenderer.invoke).toHaveBeenCalledWith('side:types', 'scan-1', 'd1')
     await call('getAgeBreakdown', 'scan-1', 'f2')

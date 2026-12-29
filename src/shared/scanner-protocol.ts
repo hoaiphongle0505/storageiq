@@ -1,5 +1,8 @@
 import type { Language } from './i18n'
 import type { ScanDone, ScanFailed, ScanProgress } from './scan-types'
+import type { DuplicatesResult } from './duplicates'
+import type { FolderSnapshot } from './folder-changes'
+import type { TopFilter } from './top-filter'
 import type {
   AgeRow,
   CleanupRow,
@@ -64,7 +67,7 @@ export type ScannerQuery =
       height: number
     }
   /** The biggest files below a folder, ranked by the Mode (see `rankByOf`). */
-  | { kind: 'top-files'; scanId: string; nodeId: NodeId; mode: SizeMode }
+  | { kind: 'top-files'; scanId: string; nodeId: NodeId; mode: SizeMode; filter: TopFilter | null }
   | { kind: 'types'; scanId: string; nodeId: NodeId }
   | { kind: 'age'; scanId: string; nodeId: NodeId }
   /** Known cache, temp and build folders below a folder, ranked by the Mode (see `rankByOf`). */
@@ -81,6 +84,15 @@ export type ScannerQuery =
       language: Language
     }
   | { kind: 'refresh'; scanId: string; nodeId: NodeId }
+  /**
+   * Files below a folder with identical content (reads file contents, so only on request; see
+   * `findDuplicates`). A newer search or a new scan stops this one, which then answers `null`.
+   */
+  | { kind: 'duplicates'; scanId: string; nodeId: NodeId }
+  /** Stops the running duplicate search of the scan; answers whether there was one. */
+  | { kind: 'cancel-duplicates'; scanId: string }
+  /** The biggest folders of the whole tree, to compare with a later scan (see `folderSnapshot`). */
+  | { kind: 'snapshot'; scanId: string }
   | { kind: 'totals'; scanId: string }
 
 /** The result type of each query kind. */
@@ -97,6 +109,9 @@ export interface ScannerQueryResults {
   search: SearchResult | null
   export: ExportSummary | null
   refresh: TreeNodeDetails | null
+  snapshot: FolderSnapshot | null
+  duplicates: DuplicatesResult | null
+  'cancel-duplicates': boolean | null
   totals: TreeTotals | null
 }
 

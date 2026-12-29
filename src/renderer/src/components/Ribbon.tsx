@@ -57,7 +57,10 @@ const MODES: Array<{ mode: SizeMode; icon: FluentIcon }> = [
   { mode: 'percent', icon: IconModePercent },
 ]
 
-const PANE_BUTTONS: Array<{ tab: Exclude<PaneTab, 'search' | 'cleanup'>; icon: FluentIcon }> = [
+const PANE_BUTTONS: Array<{
+  tab: Exclude<PaneTab, 'search' | 'cleanup' | 'changes' | 'duplicates'>
+  icon: FluentIcon
+}> = [
   { tab: 'treemap', icon: IconTreemap },
   { tab: 'top', icon: IconTopFiles },
   { tab: 'types', icon: IconTypes },

@@ -124,6 +124,8 @@ export const vi: Messages = {
       types: 'Loại tệp',
       age: 'Độ tuổi',
       cleanup: 'Dọn dẹp',
+      changes: 'Thay đổi',
+      duplicates: 'Tệp trùng',
       search: 'Tìm kiếm',
     },
     hide: 'Ẩn ngăn',
@@ -195,9 +197,13 @@ export const vi: Messages = {
     },
     chart: { label: 'Biểu đồ', hide: 'Ẩn biểu đồ', show: 'Hiển thị biểu đồ' },
     noData: 'Không có dữ liệu',
+    showFiles: (what: string) => `Xem ${what} trong Tệp lớn nhất`,
   },
   top: {
     empty: 'Thư mục này không có tệp nào.',
+    emptyFiltered: 'Không có tệp nào trong thư mục này khớp bộ lọc.',
+    filtered: (what: string) => `Chỉ hiện ${what}`,
+    clearFilter: 'Hiện tất cả tệp',
     label: 'Các tệp lớn nhất',
     columns: {
       name: 'Tên',
@@ -234,6 +240,38 @@ export const vi: Messages = {
       'over-5-years': 'Hơn 5 năm',
       unknown: 'Không rõ ngày',
     },
+  },
+  duplicates: {
+    label: 'Các tệp có nội dung giống hệt nhau',
+    intro:
+      'Tìm các tệp từ 1 MB trở lên có nội dung giống hệt nhau. Để so sánh, ứng dụng đọc các tệp đó ngay trên máy này (không gửi gì ra ngoài) và bỏ qua các tệp chỉ có trên đám mây. Việc này có thể mất một lúc.',
+    find: 'Tìm tệp trùng',
+    waitForScan: 'Hãy đợi quét xong trước.',
+    running: 'Đang tìm tệp trùng… Các tệp được đọc lần lượt từng tệp.',
+    stop: 'Dừng',
+    stopped: 'Đã dừng tìm kiếm.',
+    again: 'Tìm lại',
+    none: 'Không tìm thấy tệp nào từ 1 MB trở lên có nội dung giống hệt nhau trong thư mục này.',
+    summary: (groups: string, _count: number, wasted: string) =>
+      `${groups} nhóm tệp giống hệt nhau. Các bản sao thừa chiếm ${wasted}.`,
+    limited: (shown: string, total: string) =>
+      `Hiển thị ${shown} nhóm lãng phí nhiều nhất trong tổng số ${total}.`,
+    group: (count: string, size: string, wasted: string) =>
+      `${count} bản sao, mỗi bản ${size} · lãng phí ${wasted}`,
+    columns: { name: 'Tên', folder: 'Thư mục', modified: 'Ngày sửa đổi', action: 'Thao tác' },
+    open: 'Mở trong Explorer',
+    openTip: (name: string) => `Hiển thị ${name} trong Explorer`,
+    moreFiles: (n: string) => `${n} bản sao nữa không được liệt kê.`,
+  },
+  changes: {
+    label: 'Các thư mục đã thay đổi từ lần quét trước',
+    columns: { folder: 'Thư mục', before: 'Trước', now: 'Bây giờ', change: 'Thay đổi' },
+    comparedWith: (date: string) => `So với lần quét ngày ${date}.`,
+    none: 'Từ đó đến nay không có thư mục nào thay đổi từ 1 MB trở lên.',
+    first:
+      'Đây là lần quét đầu tiên của vị trí này. Lần quét sau sẽ cho thấy những gì đã thay đổi.',
+    unavailable: 'Phần thay đổi hiện ra khi một lần quét đã xong.',
+    note: 'Chỉ so sánh các thư mục từ 1 MB trở lên. Nếu một thư mục chứa phần lớn thay đổi, chỉ thư mục đó được liệt kê.',
   },
   cleanup: {
     label: 'Các thư mục quen thuộc có thể dọn trong thư mục này',
@@ -434,6 +472,8 @@ export const vi: Messages = {
     startFailedTitle: 'StorageIQ không khởi động được',
     startFailed: (detail) => `StorageIQ không tải được cửa sổ chính và sẽ đóng.\n\n${detail}`,
     explorerVerb: 'Quét bằng StorageIQ',
+    clipboardUnavailable:
+      'Clipboard đang được chương trình khác sử dụng. Hãy thử lại sau giây lát.',
   },
   export: {
     tree: {

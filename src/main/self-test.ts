@@ -1,3 +1,4 @@
+import type { DuplicatesResult } from '@shared/duplicates'
 import type { DriveInfo, ScanDone, ScanFailed } from '@shared/scan-types'
 import type { TreeRow } from '@shared/tree-types'
 
@@ -16,6 +17,7 @@ export const SELF_TEST_EXIT = {
   asarEntered: 21,
   walkEmpty: 22,
   parallelWalkFailed: 23,
+  duplicatesFailed: 24,
 } as const
 
 /** A real Explorer menu has Open, Copy, Properties and more; fewer items means COM failed. */
@@ -44,6 +46,11 @@ export interface SelfTestDeps {
   probeIcon(): Promise<string>
   /** Writes, reads and deletes a value under a throwaway HKCU key; throws when it fails. */
   probeRegistry(): void
+  /**
+   * Scans a temp folder holding two identical 1 MiB files and one that only has the same size, then
+   * asks the scanner process for its duplicates (the folder is the probe's own, and is removed).
+   */
+  probeDuplicates(): Promise<DuplicatesResult | null>
   log(line: string): void
 }
 
@@ -133,5 +140,20 @@ export async function runSelfTest(deps: SelfTestDeps): Promise<number> {
     deps.log('walk: only 1 walker (pool did not start)')
     return SELF_TEST_EXIT.parallelWalkFailed
   }
+
+  // The duplicate finder runs in the scanner process and reads files through koffi and node:fs:
+  // it must find exactly the one pair, and not pair the file that only has the same size.
+  let duplicates: DuplicatesResult | null
+  try {
+    duplicates = await deps.probeDuplicates()
+  } catch (error) {
+    deps.log(`duplicates: ${String(error)}`)
+    return SELF_TEST_EXIT.duplicatesFailed
+  }
+  if (duplicates === null || duplicates.groupCount !== 1 || duplicates.groups[0]?.count !== 2) {
+    deps.log(`duplicates: expected one pair, got ${JSON.stringify(duplicates)}`)
+    return SELF_TEST_EXIT.duplicatesFailed
+  }
+  deps.log('duplicates: found the one identical pair')
   return SELF_TEST_EXIT.ok
 }

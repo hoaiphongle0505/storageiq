@@ -10,6 +10,7 @@ import type {
 import { EXPORT_FORMATS, MAX_PATH_QUERY_IDS, type ExportFormat } from '@shared/scanner-protocol'
 import { LANGUAGES, type Language } from '@shared/i18n'
 import { parseSearchCriteria } from '@shared/search-criteria'
+import { parseTopFilter } from '@shared/top-filter'
 import { SIZE_MODES, SORT_KEYS, type SizeMode, type SortKey } from '@shared/tree-types'
 import {
   ChildSorter,
@@ -20,14 +21,16 @@ import {
   nodeDetails,
   resolveNode,
 } from './tree-queries'
+import { findDuplicates, type DuplicateIo } from './duplicates'
 import { exportTree } from './export-tree'
 import { TreeStore } from './tree-store'
-import { SideViews } from './side-views'
+import { folderSnapshot, SideViews } from './side-views'
 import { treemapLayout } from './treemap'
 import { walk, type DirectoryLister, type WalkSink } from './walk'
 import { WalkerStartupError } from './walker-pool'
 
 export const SNAPSHOT_INTERVAL_MS = 250
+export const DUPLICATES_UNAVAILABLE_MESSAGE = 'Searching for duplicates is not available.'
 export const REFRESH_BUSY_MESSAGE = 'A scan is running; refresh it when the scan ends.'
 export const ROOT_REFRESH_MESSAGE = 'The scan root is rescanned with a new scan, not refreshed.'
 /** Files dated more than this past scan start do not date their folders (clock skew, bad stamps). */
@@ -51,6 +54,8 @@ export interface ScannerHostDeps {
   wallClock?(): number
   /** Calls `tick` every `intervalMs` until the returned function is called. */
   startTicker(tick: () => void, intervalMs: number): () => void
+  /** Reads files for the duplicate search; absent in tests that do not need it. */
+  duplicateIo?: DuplicateIo
 }
 
 export interface ScannerHost {
@@ -125,8 +130,9 @@ function parseQuery(value: unknown): ScannerQuery | null {
     }
     case 'top-files': {
       const { mode } = value
-      return str(nodeId) && SIZE_MODES.includes(mode as SizeMode)
-        ? { kind: 'top-files', scanId, nodeId, mode: mode as SizeMode }
+      const filter = parseTopFilter(value['filter'])
+      return str(nodeId) && SIZE_MODES.includes(mode as SizeMode) && filter !== undefined
+        ? { kind: 'top-files', scanId, nodeId, mode: mode as SizeMode, filter }
         : null
     }
     case 'types':
@@ -162,6 +168,12 @@ function parseQuery(value: unknown): ScannerQuery | null {
     }
     case 'refresh':
       return str(nodeId) ? { kind: 'refresh', scanId, nodeId } : null
+    case 'snapshot':
+      return { kind: 'snapshot', scanId }
+    case 'duplicates':
+      return str(nodeId) ? { kind: 'duplicates', scanId, nodeId } : null
+    case 'cancel-duplicates':
+      return { kind: 'cancel-duplicates', scanId }
     case 'totals':
       return { kind: 'totals', scanId }
     default:
@@ -197,6 +209,8 @@ export function createScannerHost(deps: ScannerHostDeps): ScannerHost {
   let refreshes: Promise<unknown> = Promise.resolve()
   /** The refresh walking right now; a new scan aborts it so it never outlives its tree. */
   let refreshController: AbortController | null = null
+  /** The duplicate search reading files right now; a newer search or a new scan aborts it. */
+  let duplicatesController: AbortController | null = null
 
   const run = async (
     scanId: string,
@@ -317,7 +331,7 @@ export function createScannerHost(deps: ScannerHostDeps): ScannerHost {
           query.height,
         )
       case 'top-files':
-        return sideViews.topFiles(query.nodeId, query.mode)
+        return sideViews.topFiles(query.nodeId, query.mode, query.filter)
       case 'types':
         return sideViews.types(query.nodeId)
       case 'age':
@@ -336,6 +350,31 @@ export function createScannerHost(deps: ScannerHostDeps): ScannerHost {
           undefined,
           query.language,
         )
+      case 'snapshot':
+        return folderSnapshot(store)
+      case 'duplicates': {
+        if (deps.duplicateIo === undefined) throw new Error(DUPLICATES_UNAVAILABLE_MESSAGE)
+        const ref = resolveNode(store, query.nodeId)
+        if (ref === null) return null
+        duplicatesController?.abort()
+        const controller = new AbortController()
+        duplicatesController = controller
+        try {
+          return await findDuplicates(
+            store,
+            folderOf(store, ref),
+            deps.duplicateIo,
+            controller.signal,
+          )
+        } finally {
+          if (duplicatesController === controller) duplicatesController = null
+        }
+      }
+      case 'cancel-duplicates': {
+        const running = duplicatesController !== null
+        duplicatesController?.abort()
+        return running
+      }
       case 'totals':
         return store.totals()
     }
@@ -362,6 +401,7 @@ export function createScannerHost(deps: ScannerHostDeps): ScannerHost {
       }
       current?.controller.abort() // a new start supersedes the running scan
       refreshController?.abort() // and any refresh still walking the old tree
+      duplicatesController?.abort() // and any duplicate search reading the old tree's files
       // The previous tree is dropped now, so two full trees are never held at once.
       const scanStartMs = deps.wallClock?.() ?? Date.now()
       store = new TreeStore(

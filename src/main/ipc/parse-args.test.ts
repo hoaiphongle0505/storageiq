@@ -19,6 +19,7 @@ import {
   scanNodeArgs,
   exportArgs,
   topFilesArgs,
+  cleanupArgs,
   treemapArgs,
 } from './parse-args'
 import { MAX_CLIPBOARD_TEXT } from '@shared/ipc-contract'
@@ -130,18 +131,43 @@ describe('treemapArgs', () => {
   })
 })
 
-describe('topFilesArgs', () => {
+describe('cleanupArgs', () => {
   it('accepts a scan id, a node id and a Mode', () => {
-    expect(topFilesArgs([SCAN, 'd0', 'allocated'])).toEqual([SCAN, 'd0', 'allocated'])
-    expect(topFilesArgs([SCAN, 'f12', 'files'])).toEqual([SCAN, 'f12', 'files'])
+    expect(cleanupArgs([SCAN, 'd0', 'allocated'])).toEqual([SCAN, 'd0', 'allocated'])
+  })
+
+  it.each([[[SCAN, 'd0']], [[SCAN, 'd0', 'colour']], [[SCAN, 'd0', 'size', null]]])(
+    'rejects %j',
+    (args) => {
+      expect(() => cleanupArgs(args)).toThrow(InvalidIpcArgumentsError)
+    },
+  )
+})
+
+describe('topFilesArgs', () => {
+  it('accepts a scan id, a node id, a Mode and no filter, an extension or an age bucket', () => {
+    expect(topFilesArgs([SCAN, 'd0', 'allocated', null])).toEqual([SCAN, 'd0', 'allocated', null])
+    expect(topFilesArgs([SCAN, 'f12', 'files', { by: 'ext', ext: 'mp4' }])).toEqual([
+      SCAN,
+      'f12',
+      'files',
+      { by: 'ext', ext: 'mp4' },
+    ])
+    expect(topFilesArgs([SCAN, 'd0', 'size', { by: 'age', bucket: 'years-1-2' }])[3]).toEqual({
+      by: 'age',
+      bucket: 'years-1-2',
+    })
   })
 
   it.each([
-    [[SCAN, 'd0']],
-    [[SCAN, 'd0', 'colour']],
-    [[SCAN, 'C:\\Windows', 'size']],
-    [['not a scan id!', 'd0', 'size']],
-    [[SCAN, 'd0', 'size', 'extra']],
+    [[SCAN, 'd0', 'size']],
+    [[SCAN, 'd0', 'colour', null]],
+    [[SCAN, 'C:\\Windows', 'size', null]],
+    [['not a scan id!', 'd0', 'size', null]],
+    [[SCAN, 'd0', 'size', null, 'extra']],
+    [[SCAN, 'd0', 'size', 'mp4']],
+    [[SCAN, 'd0', 'size', { by: 'age', bucket: 'last-week' }]],
+    [[SCAN, 'd0', 'size', { by: 'ext', ext: 5 }]],
   ])('rejects %j', (args) => {
     expect(() => topFilesArgs(args)).toThrow(InvalidIpcArgumentsError)
   })

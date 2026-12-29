@@ -4,6 +4,23 @@ All notable changes to StorageIQ are listed here, newest first. The format follo
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-29
+
+### Added
+
+- A Duplicates tab that finds files of 1 MB or more with exactly the same content below the folder you are looking at, with the most wasted space first and the copies of each group listed oldest first. It is the one place StorageIQ reads file contents: it starts only when you press **Find duplicates**, never during a scan, has a **Stop** button, reads on this PC only, and never opens a file that is only in the cloud (OneDrive and other placeholders), offline, or a link. Files are told apart by size, then by their first 64 KB, then by a SHA-256 of the whole file, so two files are listed together only when their whole content matches. The tab only lists: a row opens in Explorer, and right-click gives Explorer's own menu.
+- A Changes tab that lists the folders that grew or shrank since the last scan of the same place, biggest change first, with their size before and now. When one folder holds most of a change, only that folder is listed, not every folder above it. After each finished scan StorageIQ keeps the names and sizes of the biggest folders (1 MB or more, at most 20,000) of that place in `history` inside its user data folder, one small file per scanned place; delete that folder to forget them. Only the last scan of each place is kept.
+- Click an extension in the Types tab or an age in the Age tab to open Top files narrowed to those files (for example only the `.vhdx` files, or only files not touched for over two years). A line above the list says what it shows and has a button to show all files again.
+
+### Changed
+
+- A new logo and a new colour. The logo is an owl on a perch whose eyes are two disk platters, in black, cream and gold, with its own simpler drawings for the 16, 20 and 24 pixel icons. The app's accent colour is now gold (a darker gold for text and buttons on light surfaces, bright gold in the dark theme), and the dark theme is a warm near-black instead of blue-grey.
+
+### Fixed
+
+- Top files no longer keeps a file selected after it has left the list (the scan moved on or the Mode changed), so a menu or copy action cannot act on a row you cannot see.
+- Copying paths or a list as CSV now checks that the text reached the clipboard. Before, StorageIQ said "Copied" even when another program was holding the clipboard and nothing was written; it now tries a few times and then shows an error.
+
 ## [1.4.0] - 2026-12-22
 
 ### Added

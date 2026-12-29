@@ -70,7 +70,7 @@ export function readTreemapColors(element: Element): TreemapColors {
     free: token('--treemap-free', '#f2ecdf'),
     freeHatch: token('--treemap-free-hatch', '#cfc6b4'),
     edge: token('--treemap-edge', '#f5f3ef'),
-    accent: token('--accent', '#0d6b63'),
+    accent: token('--accent', '#774d00'),
     halo: token('--treemap-halo', '#ffffff'),
     text: token('--ink', '#24211d'),
     cushionInner: token('--treemap-cushion-inner', 'rgba(255, 255, 255, 0.5)'),

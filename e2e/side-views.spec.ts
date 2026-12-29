@@ -39,7 +39,7 @@ async function scanFixture(): Promise<{ fixture: ScanFixture; cluster: number }>
 const tab = (name: string) => page.getByRole('tab', { name, exact: true })
 const readClipboard = () => app!.evaluate(({ clipboard }) => clipboard.readText())
 
-test('the bottom pane has six tabs, and the View tab follows them', async () => {
+test('the bottom pane has eight tabs, and the View tab follows them', async () => {
   await scanFixture()
   await expect(page.getByRole('tablist', { name: 'Pane views' }).getByRole('tab')).toHaveText([
     'Treemap',
@@ -47,6 +47,8 @@ test('the bottom pane has six tabs, and the View tab follows them', async () => 
     'Types',
     'Age',
     'Cleanup',
+    'Changes',
+    'Duplicates',
     'Search',
   ])
   await expect(tab('Treemap')).toHaveAttribute('aria-selected', 'true')

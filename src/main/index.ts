@@ -1,7 +1,17 @@
 import { randomUUID } from 'node:crypto'
 import { execFile } from 'node:child_process'
 import { existsSync, realpath } from 'node:fs'
-import { mkdir, open, readdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
+import {
+  mkdir,
+  mkdtemp,
+  open,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises'
 import path from 'node:path'
 import { Worker } from 'node:worker_threads'
 import {
@@ -17,6 +27,7 @@ import {
   shell,
   utilityProcess,
 } from 'electron'
+import { DUPLICATE_MIN_BYTES, type DuplicatesResult } from '@shared/duplicates'
 import type { DriveDetails, ScanDone, ScanFailed } from '@shared/scan-types'
 import {
   DEFAULT_CLUSTER_BYTES,
@@ -44,6 +55,8 @@ import { createItemWatcher } from './ipc/item-watcher'
 import { createShellHandlers, itemExists } from './ipc/shell-handlers'
 import { createExportHandlers } from './ipc/export-handlers'
 import { createFolderRefresher, createTreeHandlers } from './ipc/tree-handlers'
+import { createHistoryHandlers } from './ipc/history-handlers'
+import { createHistoryService } from './history/history-service'
 import { autoUpdater } from 'electron-updater'
 import { findScanArgument, parseSecondInstanceData } from './launch/launch-args'
 import { createLaunchCoordinator } from './launch/launch-coordinator'
@@ -52,12 +65,13 @@ import { createAppSettingsStore } from './options/app-settings-store'
 import { createSettingsService } from './options/settings-service'
 import { createSettingsHandlers } from './ipc/settings-handlers'
 import { resolveLanguage } from '@shared/i18n'
+import { writeClipboardText } from './clipboard'
 import { mainMessages, setMainLanguage } from './i18n'
 import { createSettingsEffects } from './options/settings-effects'
 import { createOptionsService } from './options/options-service'
 import { createWinRegistry } from './registry/win-registry'
 import { createRecentScans, listPlaces, RECENT_SCANS_FILE } from './places/places'
-import { createScanService, type ScannerChild } from './scan/scan-service'
+import { createScanService, type ScanService, type ScannerChild } from './scan/scan-service'
 import { hardenWebContents } from './security/harden-web-contents'
 import { isTrustedRendererUrl } from './security/trusted-url'
 import { isTrustedIpcSender } from './security/trusted-sender'
@@ -312,10 +326,18 @@ const itemWatcher = createItemWatcher({
   },
   now: Date.now,
 })
+// What changed since the last scan of the same place: the folders of each finished scan are saved
+// under userData/history and compared with the next scan of that place.
+const history = createHistoryService({
+  dir: () => path.join(app.getPath('userData'), 'history'),
+  snapshot: (scanId) => scanService.query({ kind: 'snapshot', scanId }),
+  warn: (message) => console.warn(`[history] ${message}`),
+})
 const scanService = createScanService({
   forkScanner,
   sendEvent,
   createScanId: () => randomUUID(),
+  onScanDone: (scanId, root) => history.recordDone(scanId, root),
 })
 
 /**
@@ -328,8 +350,15 @@ const launch = createLaunchCoordinator({
   focus: focusMainWindow,
 })
 
-/** Self-test only: one scan in a fresh scanner process, plus the root's child rows. */
-function scanOnce(root: string): Promise<SelfTestScan> {
+/**
+ * Self-test only: one scan in a fresh scanner process; `ask` then queries that scanner while its
+ * tree is loaded. A query that fails leaves `value` as `fallback`.
+ */
+function scanAndAsk<T>(
+  root: string,
+  ask: (service: ScanService, scanId: string) => Promise<T>,
+  fallback: T,
+): Promise<{ done: ScanDone; value: T } | { failed: ScanFailed }> {
   return new Promise((resolve) => {
     const service = createScanService({
       forkScanner,
@@ -342,25 +371,61 @@ function scanOnce(root: string): Promise<SelfTestScan> {
         }
         if (channel !== 'scan:done') return
         const done = payload as ScanDone
-        service
-          .query({
-            kind: 'children',
-            scanId: done.scanId,
-            nodeId: ROOT_NODE_ID,
-            sortKey: 'name',
-            sortDir: 'asc',
-            offset: 0,
-            limit: MAX_PAGE_ROWS,
-          })
+        ask(service, done.scanId)
           .then(
-            (page) => resolve({ done, rootChildren: page?.rows ?? [] }),
-            () => resolve({ done, rootChildren: [] }),
+            (value) => resolve({ done, value }),
+            () => resolve({ done, value: fallback }),
           )
           .finally(() => service.dispose())
       },
     })
     service.start(root, { clusterBytes: DEFAULT_CLUSTER_BYTES, freeBytes: null })
   })
+}
+
+/** Self-test only: one scan in a fresh scanner process, plus the root's child rows. */
+async function scanOnce(root: string): Promise<SelfTestScan> {
+  const result = await scanAndAsk(
+    root,
+    async (service, scanId) =>
+      (
+        await service.query({
+          kind: 'children',
+          scanId,
+          nodeId: ROOT_NODE_ID,
+          sortKey: 'name',
+          sortDir: 'asc',
+          offset: 0,
+          limit: MAX_PAGE_ROWS,
+        })
+      )?.rows ?? [],
+    [],
+  )
+  return 'failed' in result ? result : { done: result.done, rootChildren: result.value }
+}
+
+/**
+ * Self-test only: scans a folder of its own (two identical 1 MiB files and a third with the same
+ * size and other content), asks the scanner for its duplicates and removes the folder again.
+ */
+async function probeDuplicates(): Promise<DuplicatesResult | null> {
+  const folder = await mkdtemp(path.join(app.getPath('temp'), 'StorageIQ-self-test-dup-'))
+  try {
+    const same = Buffer.alloc(DUPLICATE_MIN_BYTES, 1)
+    const other = Buffer.alloc(DUPLICATE_MIN_BYTES, 2)
+    await writeFile(path.join(folder, 'a.bin'), same)
+    await writeFile(path.join(folder, 'b.bin'), same)
+    await writeFile(path.join(folder, 'c.bin'), other)
+    const result = await scanAndAsk(
+      folder,
+      (service, scanId) => service.query({ kind: 'duplicates', scanId, nodeId: ROOT_NODE_ID }),
+      null,
+    )
+    return 'failed' in result ? null : result.value
+  } finally {
+    // Only the folder created just above, with the three files this function wrote.
+    await rm(folder, { recursive: true, force: true })
+  }
 }
 
 function focusMainWindow(): void {
@@ -417,6 +482,7 @@ if (process.argv.includes(SELF_TEST_FLAG)) {
               { key: 'ext:txt', target: { kind: 'file', ext: 'txt' } },
             ])
           ).images['ext:txt']?.small ?? '',
+        probeDuplicates,
         probeRegistry: () => {
           // Only a throwaway key: the real Explorer and compatibility entries are never touched.
           const registry = createWinRegistry()
@@ -605,6 +671,7 @@ if (process.argv.includes(SELF_TEST_FLAG)) {
           },
         }),
         ...createTreeHandlers({ scanService, refreshFolder }),
+        ...createHistoryHandlers({ history }),
         ...createExportHandlers({
           scanService,
           dialog,
@@ -631,7 +698,8 @@ if (process.argv.includes(SELF_TEST_FLAG)) {
           refreshFolder,
           openPath: (target) => shell.openPath(target),
           showItemInFolder: (target) => shell.showItemInFolder(target),
-          writeClipboard: (text) => clipboard.writeText(text),
+          writeClipboard: (text) =>
+            writeClipboardText(clipboard, text, mainMessages().main.clipboardUnavailable),
           readdir: (folder) => readdir(folder),
           mkdir: async (folder) => {
             await mkdir(folder)

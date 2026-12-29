@@ -22,6 +22,11 @@ export interface ScanServiceDeps {
   forkScanner(): ScannerChild
   sendEvent: SendEvent
   createScanId(): string
+  /**
+   * A scan finished completely (not canceled); called before the renderer hears of it, so what it
+   * starts is already running when the renderer asks. A throw is ignored.
+   */
+  onScanDone?(scanId: string, root: string): void
   /** Rejects a query that gets no reply in time (default `QUERY_TIMEOUT_MS`). */
   setTimer?(callback: () => void, ms: number): () => void
 }
@@ -54,6 +59,8 @@ export const SCANNER_GONE_MESSAGE = 'The scanner is not running.'
 export const QUERY_TIMEOUT_MESSAGE = 'The scanner did not answer in time.'
 /** A refresh rescans a folder, so it gets the same generous limit as every other query. */
 export const QUERY_TIMEOUT_MS = 120_000
+/** A duplicate search reads files, so it may take much longer than any other query. */
+export const DUPLICATES_TIMEOUT_MS = 60 * 60_000
 
 function isScannerMessage(value: unknown): value is ScannerMessage {
   if (typeof value !== 'object' || value === null) return false
@@ -116,6 +123,13 @@ export function createScanService(deps: ScanServiceDeps): ScanService {
         deps.sendEvent('scan:failed', message.payload)
       } else {
         activeScanId = null
+        if (message.payload.status === 'complete' && current?.scanId === message.payload.scanId) {
+          try {
+            deps.onScanDone?.(message.payload.scanId, current.root)
+          } catch {
+            // a helper must never stop the renderer from hearing that the scan is done
+          }
+        }
         deps.sendEvent('scan:done', message.payload)
       }
     })
@@ -168,10 +182,13 @@ export function createScanService(deps: ScanServiceDeps): ScanService {
       const requestId = nextRequestId
       nextRequestId += 1
       return new Promise<ScannerQueryResults[K]>((resolve, reject) => {
-        const clearTimer = setTimer(() => {
-          pending.delete(requestId)
-          reject(new Error(QUERY_TIMEOUT_MESSAGE))
-        }, QUERY_TIMEOUT_MS)
+        const clearTimer = setTimer(
+          () => {
+            pending.delete(requestId)
+            reject(new Error(QUERY_TIMEOUT_MESSAGE))
+          },
+          query.kind === 'duplicates' ? DUPLICATES_TIMEOUT_MS : QUERY_TIMEOUT_MS,
+        )
         pending.set(requestId, {
           resolve: (result) => resolve(result as ScannerQueryResults[K]),
           reject,

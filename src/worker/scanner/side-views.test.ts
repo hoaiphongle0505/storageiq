@@ -1,9 +1,11 @@
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { SNAPSHOT_MAX_FOLDERS } from '@shared/folder-changes'
 import { AGE_BUCKETS, type SearchCriteria } from '@shared/tree-types'
 import {
   ageBreakdown,
   cleanupFolders,
+  folderSnapshot,
   globMatch,
   rankByOf,
   searchNodes,
@@ -92,6 +94,33 @@ describe('topFiles', () => {
     store.resetFolder(a)
     expect(ids(topFiles(store, 0, 'size', 10))).toEqual(['f4', 'f3'])
   })
+
+  it('keeps only the files of one extension, whatever its case, or of none', () => {
+    const { store } = sample()
+    store.file(0, 5, 'README', NOW)
+    expect(ids(topFiles(store, 0, 'size', 10, { by: 'ext', ext: 'mp4' }))).toEqual(['f0'])
+    expect(ids(topFiles(store, 0, 'size', 10, { by: 'ext', ext: 'jpg' }))).toEqual(['f1', 'f2'])
+    expect(ids(topFiles(store, 0, 'size', 10, { by: 'ext', ext: '' }))).toEqual(['f5'])
+    expect(topFiles(store, 0, 'size', 10, { by: 'ext', ext: 'zip' })).toEqual([])
+  })
+
+  it('keeps only the files of one age bucket, with the same edges as the Age view', () => {
+    const store = new TreeStore(ROOT, 1024)
+    store.file(0, 10, 'new.dat', NOW - 2 * DAY)
+    store.file(0, 20, 'quarter.dat', NOW - 60 * DAY)
+    store.file(0, 30, 'old.dat', NOW - 3 * 365 * DAY)
+    store.file(0, 40, 'unknown.dat', 0)
+    const named = (bucket: (typeof AGE_BUCKETS)[number]['id']) =>
+      topFiles(store, 0, 'size', 10, { by: 'age', bucket }, NOW).map((row) => row.name)
+    expect(named('last-30-days')).toEqual(['new.dat'])
+    expect(named('months-1-3')).toEqual(['quarter.dat'])
+    expect(named('years-2-5')).toEqual(['old.dat'])
+    expect(named('unknown')).toEqual(['unknown.dat'])
+    expect(named('over-5-years')).toEqual([])
+    // Every file is in exactly one bucket, so the filters together list them all.
+    const all = AGE_BUCKETS.flatMap((bucket) => named(bucket.id))
+    expect(all.sort()).toEqual(['new.dat', 'old.dat', 'quarter.dat', 'unknown.dat'])
+  })
 })
 
 describe('typeBreakdown', () => {
@@ -158,6 +187,48 @@ describe('ageBreakdown', () => {
   })
 })
 
+describe('folderSnapshot', () => {
+  const MB = 1_048_576
+
+  it('lists the root and the folders of at least 1 MB, biggest first, with whole-folder sizes', () => {
+    const store = new TreeStore(ROOT, 1024)
+    const big = store.folder(0, 'Big', NOW)
+    const inner = store.folder(big, 'Inner', NOW)
+    const small = store.folder(0, 'Small', NOW)
+    store.file(inner, 3 * MB, 'a.bin', NOW)
+    store.file(big, 2 * MB, 'b.bin', NOW)
+    store.file(small, 10, 'c.txt', NOW)
+    expect(folderSnapshot(store)).toEqual([
+      [ROOT, 5 * MB + 10],
+      [path.join(ROOT, 'Big'), 5 * MB],
+      [path.join(ROOT, 'Big', 'Inner'), 3 * MB],
+    ])
+  })
+
+  it('leaves out a folder that was reset and gives only the root for an empty tree', () => {
+    const store = new TreeStore(ROOT, 1024)
+    const folder = store.folder(0, 'Gone', NOW)
+    store.file(folder, 2 * MB, 'a.bin', NOW)
+    store.resetFolder(folder)
+    expect(folderSnapshot(store)).toEqual([])
+    store.file(0, MB, 'root.bin', NOW)
+    expect(folderSnapshot(store)).toEqual([[ROOT, MB]])
+  })
+
+  it('keeps only the biggest SNAPSHOT_MAX_FOLDERS folders, the root first', () => {
+    const store = new TreeStore(ROOT, 1024)
+    const extra = 100
+    for (let i = 0; i < SNAPSHOT_MAX_FOLDERS + extra; i += 1) {
+      store.file(store.folder(0, `f${i}`, NOW), MB + i, 'a.bin', NOW)
+    }
+    const snapshot = folderSnapshot(store)
+    expect(snapshot).toHaveLength(SNAPSHOT_MAX_FOLDERS)
+    expect(snapshot[0]?.[0]).toBe(ROOT)
+    // The root is the biggest and stays; folders 0..extra, the smallest extra + 1, are cut.
+    expect(snapshot.at(-1)).toEqual([path.join(ROOT, `f${extra + 1}`), MB + extra + 1])
+  })
+})
+
 describe('SideViews', () => {
   it('maps the Mode to the ranking: allocated for Allocated, size for the others', () => {
     expect(rankByOf('allocated')).toBe('allocated')
@@ -184,6 +255,17 @@ describe('SideViews', () => {
     expect(views.topFiles('d99', 'size')).toBeNull()
     expect(views.types('f99')).toBeNull()
     expect(views.age('../x')).toBeNull()
+  })
+
+  it('keeps a result per filter as well', () => {
+    const { store } = sample()
+    const views = new SideViews(store, () => NOW)
+    const all = views.topFiles('d0', 'size')
+    const jpgs = views.topFiles('d0', 'size', { by: 'ext', ext: 'jpg' })
+    expect(ids(jpgs ?? [])).toEqual(['f1', 'f2'])
+    expect(views.topFiles('d0', 'size', null)).toBe(all)
+    expect(views.topFiles('d0', 'size', { by: 'ext', ext: 'jpg' })).toBe(jpgs)
+    expect(views.topFiles('d0', 'size', { by: 'age', bucket: 'last-30-days' })).not.toBe(all)
   })
 
   it('keeps a result until the tree changes, per folder and ranking', () => {

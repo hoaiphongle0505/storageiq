@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import type { DuplicatesResult } from '@shared/duplicates'
 import type { DriveInfo, ScanDone, ScanFailed } from '@shared/scan-types'
 import type { TreeRow } from '@shared/tree-types'
 import {
@@ -46,6 +47,21 @@ function scanDone(overrides: Partial<ScanDone> = {}): ScanDone {
   }
 }
 
+const ONE_PAIR: DuplicatesResult = {
+  groupCount: 1,
+  wastedBytes: 1_048_576,
+  groups: [
+    {
+      size: 1_048_576,
+      count: 2,
+      files: [
+        { id: 'f1', name: 'a.bin', folder: 'C:\\t', modifiedMs: 0 },
+        { id: 'f2', name: 'b.bin', folder: 'C:\\t', modifiedMs: 0 },
+      ],
+    },
+  ],
+}
+
 const completed = (
   done = scanDone(),
   rootChildren = [row('app.asar.unpacked', 'folder'), row('', 'files')],
@@ -62,6 +78,7 @@ function setup(overrides: Partial<SelfTestDeps> = {}) {
     probeShellMenu: vi.fn(async () => MENU),
     probeIcon: vi.fn(async () => `${PNG_DATA_URL_PREFIX}AAAA`),
     probeRegistry: vi.fn(() => undefined),
+    probeDuplicates: vi.fn(async () => ONE_PAIR),
     log: (line) => {
       lines.push(line)
     },
@@ -131,6 +148,24 @@ describe('runSelfTest', () => {
     const { deps, lines } = setup({ probeRegistry })
     expect(await runSelfTest(deps)).toBe(SELF_TEST_EXIT.registryFailed)
     expect(lines.some((line) => line.startsWith('registry round trip'))).toBe(true)
+  })
+
+  it('fails when the duplicate search throws, finds nothing, or pairs the same-size file too', async () => {
+    const none: DuplicatesResult = { groupCount: 0, wastedBytes: 0, groups: [] }
+    const triple: DuplicatesResult = {
+      ...ONE_PAIR,
+      groups: [{ ...ONE_PAIR.groups[0]!, count: 3 }],
+    }
+    for (const probeDuplicates of [
+      vi.fn().mockRejectedValue(new Error('koffi did not load in the scanner')),
+      vi.fn(async () => null),
+      vi.fn(async () => none),
+      vi.fn(async () => triple),
+    ]) {
+      const { deps, lines } = setup({ probeDuplicates })
+      expect(await runSelfTest(deps)).toBe(SELF_TEST_EXIT.duplicatesFailed)
+      expect(lines.some((line) => line.startsWith('duplicates:'))).toBe(true)
+    }
   })
 
   it('logs the registry round trip when it works', async () => {

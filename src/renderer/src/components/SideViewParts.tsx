@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
 import { en } from '@shared/i18n/en'
+import type { TopFilter } from '@shared/top-filter'
 import { formatShare } from '../lib/format'
 import { useT } from '../lib/use-t'
+import { useTip } from '../lib/use-tip'
 import { useWorkspace } from '../stores/workspace-store-context'
 import { Button } from './Button'
 
@@ -53,6 +55,32 @@ export function SideViewError({ onRetry }: { onRetry(): void }) {
         {t.side.tryAgain}
       </Button>
     </div>
+  )
+}
+
+/** A row's name as a button that opens Top files narrowed to that extension or age. */
+export function ShowFilesButton({
+  what,
+  filter,
+  children,
+}: {
+  /** What the files are, in words, for the tip. */
+  what: string
+  filter: TopFilter
+  children: ReactNode
+}) {
+  const t = useT()
+  const tip = useTip()
+  const showTopFiles = useWorkspace((s) => s.showTopFiles)
+  return (
+    <button
+      type="button"
+      title={tip(t.side.showFiles(what))}
+      onClick={() => showTopFiles(filter)}
+      className="min-w-0 cursor-pointer truncate text-left hover:underline focus-visible:underline"
+    >
+      {children}
+    </button>
   )
 }
 

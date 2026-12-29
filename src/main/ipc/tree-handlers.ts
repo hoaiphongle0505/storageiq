@@ -8,8 +8,10 @@ import {
   expandArgs,
   nodeArgs,
   scanNodeArgs,
+  scanOnlyArgs,
   searchArgs,
   topFilesArgs,
+  cleanupArgs,
   treemapArgs,
 } from './parse-args'
 import type { IpcHandlerMap } from './register'
@@ -27,6 +29,8 @@ export type TreeHandlers = Pick<
   | 'side:types'
   | 'side:age'
   | 'side:cleanup'
+  | 'side:duplicates'
+  | 'side:duplicates-cancel'
 >
 
 export const NOT_IN_SCAN_MESSAGE = en.main.notInScan
@@ -142,8 +146,8 @@ export function createTreeHandlers(deps: {
     },
     'side:top-files': {
       parseArgs: topFilesArgs,
-      handle: (_event, scanId, nodeId, mode) =>
-        scanService.query({ kind: 'top-files', scanId, nodeId, mode }),
+      handle: (_event, scanId, nodeId, mode, filter) =>
+        scanService.query({ kind: 'top-files', scanId, nodeId, mode, filter }),
     },
     'side:types': {
       parseArgs: scanNodeArgs,
@@ -154,9 +158,18 @@ export function createTreeHandlers(deps: {
       handle: (_event, scanId, nodeId) => scanService.query({ kind: 'age', scanId, nodeId }),
     },
     'side:cleanup': {
-      parseArgs: topFilesArgs,
+      parseArgs: cleanupArgs,
       handle: (_event, scanId, nodeId, mode) =>
         scanService.query({ kind: 'cleanup', scanId, nodeId, mode }),
+    },
+    'side:duplicates': {
+      parseArgs: scanNodeArgs,
+      handle: (_event, scanId, nodeId) => scanService.query({ kind: 'duplicates', scanId, nodeId }),
+    },
+    'side:duplicates-cancel': {
+      parseArgs: scanOnlyArgs,
+      handle: async (_event, scanId) =>
+        (await scanService.query({ kind: 'cancel-duplicates', scanId })) === true,
     },
     'side:search': {
       parseArgs: searchArgs,

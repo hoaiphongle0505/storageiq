@@ -63,17 +63,17 @@ describe('<TopFilesView />', () => {
 
   it('asks for the treemap folder and ranks by allocated size in Allocated mode', async () => {
     const { api, workspace } = await renderView()
-    expect(api.getTopFiles).toHaveBeenLastCalledWith('scan-1', 'd0', 'size')
+    expect(api.getTopFiles).toHaveBeenLastCalledWith('scan-1', 'd0', 'size', null)
     act(() => workspace.getState().setMode('allocated'))
     await waitFor(() =>
-      expect(api.getTopFiles).toHaveBeenLastCalledWith('scan-1', 'd0', 'allocated'),
+      expect(api.getTopFiles).toHaveBeenLastCalledWith('scan-1', 'd0', 'allocated', null),
     )
     expect(
       screen.getAllByRole('columnheader').find((h) => h.getAttribute('aria-sort') !== null),
     ).toHaveTextContent('Allocated')
     act(() => workspace.getState().select('d1'))
     await waitFor(() =>
-      expect(api.getTopFiles).toHaveBeenLastCalledWith('scan-1', 'd1', 'allocated'),
+      expect(api.getTopFiles).toHaveBeenLastCalledWith('scan-1', 'd1', 'allocated', null),
     )
   })
 
@@ -92,6 +92,55 @@ describe('<TopFilesView />', () => {
     expect(row(/movie\.mp4/)).toHaveAttribute('aria-selected', 'true')
     act(() => workspace.getState().select('d2'))
     await waitFor(() => expect(row(/movie\.mp4/)).toHaveAttribute('aria-selected', 'false'))
+  })
+
+  it('drops a selected file that is no longer in the list when the data changes', async () => {
+    const { api, workspace } = await renderView()
+    fireEvent.click(row(/movie\.mp4/))
+    fireEvent.click(row(/holiday/), { ctrlKey: true })
+    // The ranking changes (here the Mode) and the file is gone from it...
+    vi.mocked(api.getTopFiles).mockImplementation(async () =>
+      TEST_TOP_FILES.filter((f) => f.name !== 'movie.mp4'),
+    )
+    act(() => workspace.getState().setMode('allocated'))
+    await waitFor(() => expect(screen.queryByRole('row', { name: /movie\.mp4/ })).toBeNull())
+    // ...so when it comes back it is not selected again, and the file that stayed is.
+    vi.mocked(api.getTopFiles).mockImplementation(async () => TEST_TOP_FILES)
+    act(() => workspace.getState().setMode('size'))
+    await screen.findByRole('row', { name: /movie\.mp4/ })
+    expect(row(/movie\.mp4/)).toHaveAttribute('aria-selected', 'false')
+    expect(row(/holiday/)).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('narrows the list to the filter, says so, and shows everything again when cleared', async () => {
+    const user = userEvent.setup()
+    const { api, workspace } = await renderView()
+    expect(screen.queryByText(/Showing only/)).toBeNull()
+    act(() => workspace.getState().showTopFiles({ by: 'ext', ext: 'mp4' }))
+    await waitFor(() =>
+      expect(api.getTopFiles).toHaveBeenLastCalledWith('scan-1', 'd0', 'size', {
+        by: 'ext',
+        ext: 'mp4',
+      }),
+    )
+    expect(await screen.findByText('Showing only .mp4')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Show all files' }))
+    expect(workspace.getState().topFilter).toBeNull()
+    await waitFor(() =>
+      expect(api.getTopFiles).toHaveBeenLastCalledWith('scan-1', 'd0', 'size', null),
+    )
+    expect(screen.queryByText(/Showing only/)).toBeNull()
+  })
+
+  it('says no file matches when the filter keeps nothing', async () => {
+    const api = createFakeApi({ getTopFiles: vi.fn(async () => []) })
+    const utils = renderWithStores(<TopFilesView height={260} />, api)
+    await act(() => utils.workspace.getState().startScan('D:\\'))
+    act(() => utils.workspace.getState().showTopFiles({ by: 'age', bucket: 'over-5-years' }))
+    expect(
+      await screen.findByText('No file in this folder matches the filter.'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Showing only Over 5 years')).toBeInTheDocument()
   })
 
   it('says the view could not load when the call fails', async () => {
