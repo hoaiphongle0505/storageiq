@@ -138,6 +138,7 @@ describe('a scan', () => {
       bytes: 5 * 1024 ** 2,
       allocatedBytes: 6 * 1024 ** 2,
       errorCount: 0,
+      cloudFiles: 0,
     })
     expect(store.getState().revision).toBe(before + 1)
   })
@@ -291,6 +292,7 @@ describe('a scan', () => {
       bytes: 10,
       allocatedBytes: 4096,
       errorCount: 2,
+      cloudFiles: 0,
     })
     expect(store.getState().revision).toBe(before + 1)
   })

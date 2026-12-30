@@ -253,6 +253,7 @@ export function createScannerHost(deps: ScannerHostDeps): ScannerHost {
       status: signal.aborted ? 'canceled' : 'complete',
       errors: [...tree.errors],
       errorCount: tree.errorCount,
+      cloudFiles: tree.cloudFileCount(),
       walkers,
     }
     deps.post({ type: 'done', payload: done })

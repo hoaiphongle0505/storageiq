@@ -1,4 +1,10 @@
-import type { DirectoryLister, DirectoryListing, ListedEntry, SyncLister } from './walk'
+import {
+  FILE_FLAG_CLOUD,
+  type DirectoryLister,
+  type DirectoryListing,
+  type ListedEntry,
+  type SyncLister,
+} from './walk'
 
 /**
  * Directory listing through kernel32 `FindFirstFileExW`, bound with koffi.
@@ -28,6 +34,11 @@ export const FIND_EX_SEARCH_NAME_MATCH = 0
 export const FIND_FIRST_EX_LARGE_FETCH = 2
 export const FILE_ATTRIBUTE_DIRECTORY = 0x10
 export const FILE_ATTRIBUTE_REPARSE_POINT = 0x400
+export const FILE_ATTRIBUTE_OFFLINE = 0x1000
+export const FILE_ATTRIBUTE_RECALL_ON_OPEN = 0x40000
+export const FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS = 0x400000
+const CLOUD_ATTRIBUTES =
+  FILE_ATTRIBUTE_OFFLINE | FILE_ATTRIBUTE_RECALL_ON_OPEN | FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS
 export const IO_REPARSE_TAG_SYMLINK = 0xa000000c
 export const IO_REPARSE_TAG_MOUNT_POINT = 0xa0000003
 export const ERROR_NO_MORE_FILES = 18
@@ -113,13 +124,17 @@ export function toEntry(data: FindData): ListedEntry | null {
   const isLink =
     (attributes & FILE_ATTRIBUTE_REPARSE_POINT) !== 0 &&
     (data.dwReserved0 === IO_REPARSE_TAG_SYMLINK || data.dwReserved0 === IO_REPARSE_TAG_MOUNT_POINT)
-  return {
+  const entry: ListedEntry = {
     name,
     isDirectory,
     isLink,
     size: isDirectory || isLink ? 0 : data.nFileSizeHigh * TWO_POW_32 + data.nFileSizeLow,
     modifiedMs: filetimeToMs(data.ftLastWriteTime.low, data.ftLastWriteTime.high),
   }
+  if (!isDirectory && !isLink && (attributes & CLOUD_ATTRIBUTES) !== 0) {
+    entry.flags = FILE_FLAG_CLOUD
+  }
+  return entry
 }
 
 let shared: Promise<DirectoryLister> | null = null

@@ -212,6 +212,7 @@ describe('createScannerHost', () => {
         elapsedMs: 40,
         errors: [],
         errorCount: 0,
+        cloudFiles: 0,
         walkers: 1,
       },
     ])

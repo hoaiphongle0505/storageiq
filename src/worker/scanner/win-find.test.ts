@@ -21,6 +21,9 @@ import {
   findPattern,
   LONG_PATH_PREFIX_AT,
   win32ErrorToCode,
+  toEntry,
+  FILE_ATTRIBUTE_OFFLINE,
+  FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS,
 } from './win-find'
 
 const isWindows = process.platform === 'win32'
@@ -40,6 +43,25 @@ describe('filetimeToMs', () => {
     expect(filetimeToMs(low, high)).toBe(ms)
 
     expect(filetimeToMs(0, 0)).toBe(0)
+  })
+})
+
+describe('toEntry cloud flag', () => {
+  const find = (attributes: number) => ({
+    dwFileAttributes: attributes,
+    ftLastWriteTime: { low: 0, high: 0 },
+    nFileSizeHigh: 0,
+    nFileSizeLow: 7,
+    dwReserved0: 0,
+    cFileName: 'a.docx',
+  })
+  it('marks a file with an offline or recall attribute', () => {
+    expect(toEntry(find(FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS))?.flags).toBe(1)
+    expect(toEntry(find(FILE_ATTRIBUTE_OFFLINE))?.flags).toBe(1)
+  })
+  it('leaves an ordinary file and a folder unmarked', () => {
+    expect(toEntry(find(0x20))?.flags).toBeUndefined()
+    expect(toEntry(find(0x10 | FILE_ATTRIBUTE_OFFLINE))?.flags).toBeUndefined()
   })
 })
 

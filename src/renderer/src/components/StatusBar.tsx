@@ -109,6 +109,10 @@ export function StatusBar() {
       {uncounted !== null && (
         <span title={t.status.uncountedTip}>{t.status.uncounted(formatBytes(uncounted))}</span>
       )}
+      {phase === 'done' && totals.cloudFiles > 0 && <Divider />}
+      {phase === 'done' && totals.cloudFiles > 0 && (
+        <span>{t.status.cloudOnly(formatCount(totals.cloudFiles))}</span>
+      )}
       {exporting !== null && <Divider />}
       {exporting !== null && <span>{t.status.exporting}</span>}
       {selectionText !== '' && <Divider />}

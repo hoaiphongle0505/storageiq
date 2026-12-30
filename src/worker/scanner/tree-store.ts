@@ -2,7 +2,7 @@ import path from 'node:path'
 import type { ScanError, ScanErrorKind, ScanErrorReason } from '@shared/scan-types'
 import { CATEGORY_COUNT, fileCategoryIndex } from '@shared/file-category'
 import type { TreeTotals } from '@shared/tree-types'
-import type { WalkSink } from './walk'
+import { FILE_FLAG_CLOUD, type WalkSink } from './walk'
 
 export const MAX_SCAN_ERRORS = 1000
 /** No folder or file. */
@@ -54,7 +54,7 @@ function grownI32(array: Int32Array, length: number): Int32Array<ArrayBuffer> {
  * The scan tree in columnar form: one typed-array slot per folder and per file, plus one string
  * per entry name. Folder 0 is the scanned root. Children are singly linked lists (newest first);
  * the query layer sorts them. Every total is kept for the whole subtree, so a row never needs a
- * walk to be read. Memory is 21 bytes per file plus its name (about 77 bytes per file in all,
+ * walk to be read. Memory is 22 bytes per file plus its name (about 78 bytes per file in all,
  * measured with 1M generated files; the perf limit is 125), and 160 bytes per folder for the
  * logical bytes of each file type (total and direct).
  */
@@ -93,13 +93,14 @@ export class TreeStore implements WalkSink<number> {
   private fDirectCategoryBytes = new Float64Array(INITIAL_FOLDERS * CATEGORY_COUNT)
   private readonly folderNames: string[] = []
 
-  // Per file: 21 bytes. Allocated size is derived from size; modification time is kept in
+  // Per file: 22 bytes. Allocated size is derived from size and the cloud flag; modification time is kept in
   // whole seconds (enough for a date column, and it halves that column).
   private pParent = new Int32Array(INITIAL_FILES)
   private pNext = new Int32Array(INITIAL_FILES)
   private pSize = new Float64Array(INITIAL_FILES)
   private pModifiedSeconds = new Uint32Array(INITIAL_FILES)
   private pCategory = new Uint8Array(INITIAL_FILES)
+  private pFlags = new Uint8Array(INITIAL_FILES)
   private readonly fileNames: string[] = []
 
   constructor(
@@ -131,11 +132,13 @@ export class TreeStore implements WalkSink<number> {
     return index
   }
 
-  file(parent: number, bytes: number, name: string, modifiedMs: number): void {
+  file(parent: number, bytes: number, name: string, modifiedMs: number, flags = 0): void {
     if (this.fileLength === this.pParent.length) this.growFiles()
     const index = this.fileLength
     this.fileLength += 1
-    const allocated = allocatedSize(bytes, this.clusterBytes)
+    // A cloud placeholder keeps its logical size but takes no space on this disk.
+    const allocated = (flags & FILE_FLAG_CLOUD) !== 0 ? 0 : allocatedSize(bytes, this.clusterBytes)
+    this.pFlags[index] = flags
     this.pParent[index] = parent
     this.pNext[index] = this.fFirstFile[parent] ?? NONE
     this.fFirstFile[parent] = index
@@ -235,7 +238,16 @@ export class TreeStore implements WalkSink<number> {
     return this.pSize[index] ?? 0
   }
   fileAllocated(index: number): number {
+    if (((this.pFlags[index] ?? 0) & FILE_FLAG_CLOUD) !== 0) return 0
     return allocatedSize(this.pSize[index] ?? 0, this.clusterBytes)
+  }
+  /** Files below the root that are only in the cloud. */
+  cloudFileCount(): number {
+    let count = 0
+    for (let i = 0; i < this.fileLength; i += 1) {
+      if (((this.pFlags[i] ?? 0) & FILE_FLAG_CLOUD) !== 0 && this.isLiveFile(i)) count += 1
+    }
+    return count
   }
   /** Index into `FILE_CATEGORIES` of the file's type. */
   fileCategoryOf(index: number): number {
@@ -410,5 +422,8 @@ export class TreeStore implements WalkSink<number> {
     const categories = new Uint8Array(length)
     categories.set(this.pCategory)
     this.pCategory = categories
+    const flags = new Uint8Array(length)
+    flags.set(this.pFlags)
+    this.pFlags = flags
   }
 }

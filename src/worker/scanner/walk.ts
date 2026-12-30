@@ -9,7 +9,12 @@ export interface ListedEntry {
   isLink: boolean
   size: number
   modifiedMs: number
+  /** `FILE_FLAG_*` bits of a file; absent means none. */
+  flags?: number
 }
+
+/** A cloud placeholder (OneDrive Files On-Demand): its Size is real, but it takes no space here. */
+export const FILE_FLAG_CLOUD = 1
 
 export interface DirectoryListing {
   entries: ListedEntry[]
@@ -40,7 +45,7 @@ export interface WalkSink<D> {
    * A file, link or other non-folder entry inside `parent`. Links count with 0 bytes.
    * `modifiedMs` is 0 when the listing has no time.
    */
-  file(parent: D, bytes: number, name: string, modifiedMs: number): void
+  file(parent: D, bytes: number, name: string, modifiedMs: number, flags?: number): void
   /** `path` could not be listed (completely); the walk continues. */
   error(path: string, code: string, kind: ScanErrorKind): void
   /** The walk started listing `path`. */
@@ -122,7 +127,7 @@ export function walk<D>(
               handle: sink.folder(handle, entry.name, entry.modifiedMs),
             })
           } else {
-            sink.file(handle, entry.size, entry.name, entry.modifiedMs)
+            sink.file(handle, entry.size, entry.name, entry.modifiedMs, entry.flags)
           }
         }
       }

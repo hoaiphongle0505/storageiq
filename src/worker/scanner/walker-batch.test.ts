@@ -103,6 +103,24 @@ describe('walker batch wire format', () => {
     ])
   })
 
+  it('file flags survive the wire format', () => {
+    const b = new BatchBuilder()
+    b.addFile(0, 'plain', 1, 0)
+    b.addFile(0, 'cloud', 2, 0, 1)
+    const seen: Array<[string, number | undefined]> = []
+    const sink: WalkSink<number> = {
+      folder: () => 0,
+      file: (_parent, _bytes, name, _modified, flags) => void seen.push([name, flags]),
+      error: () => undefined,
+      visiting: () => undefined,
+    }
+    decodeBatch(b.finish(), 0, sink)
+    expect(seen).toEqual([
+      ['plain', 0],
+      ['cloud', 1],
+    ])
+  })
+
   it('an empty batch decodes to nothing', () => {
     const { sink, calls } = recordingSink()
     expect(decodeBatch(new BatchBuilder().finish(), 0, sink)).toEqual([])

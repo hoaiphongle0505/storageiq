@@ -128,8 +128,8 @@ export function createWalkerPool(deps: PoolDeps): {
         const guarded: WalkSink<D> = {
           folder: (parent, name, modifiedMs) =>
             phase === 'running' ? sink.folder(parent, name, modifiedMs) : parent,
-          file: (parent, bytes, name, modifiedMs) => {
-            if (phase === 'running') sink.file(parent, bytes, name, modifiedMs)
+          file: (parent, bytes, name, modifiedMs, flags) => {
+            if (phase === 'running') sink.file(parent, bytes, name, modifiedMs, flags)
           },
           error: (errorPath, code, kind) => {
             if (phase === 'running') sink.error(errorPath, code, kind)

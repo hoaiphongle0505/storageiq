@@ -45,6 +45,19 @@ describe('<StatusBar />', () => {
     expect(await screen.findByText(/in use was not counted/)).toBeInTheDocument()
   })
 
+  it('counts the files that are only in the cloud once the scan is done', async () => {
+    const { api } = await renderBar()
+    act(() => api.emitScanDone(makeDone({ cloudFiles: 1_204 })))
+    expect(await screen.findByText('1,204 files are only in the cloud')).toBeInTheDocument()
+  })
+
+  it('says nothing about the cloud when no file is only there', async () => {
+    const { api } = await renderBar()
+    act(() => api.emitScanDone(makeDone()))
+    expect(await screen.findByText(/in use was not counted/)).toBeInTheDocument()
+    expect(screen.queryByText(/only in the cloud/)).not.toBeInTheDocument()
+  })
+
   it('says "Exporting…" while an export runs', async () => {
     const { workspace } = await renderBar()
     expect(screen.getByRole('contentinfo')).not.toHaveTextContent('Exporting…')
@@ -182,7 +195,14 @@ it('shows the status line in Vietnamese with vi-VN numbers', async () => {
   const { workspace } = renderWithStores(<StatusBar />, api)
   workspace.setState({
     phase: 'done',
-    totals: { files: 2_024_136, folders: 5, bytes: 1, allocatedBytes: 1, errorCount: 3 },
+    totals: {
+      files: 2_024_136,
+      folders: 5,
+      bytes: 1,
+      allocatedBytes: 1,
+      errorCount: 3,
+      cloudFiles: 0,
+    },
   })
   expect(await screen.findByText('Đã tìm thấy 2.024.136 tệp')).toBeInTheDocument()
   expect(screen.getByText('3 bị loại trừ')).toBeInTheDocument()
