@@ -51,6 +51,12 @@ describe('<StatusBar />', () => {
     expect(await screen.findByText('1,204 files are only in the cloud')).toBeInTheDocument()
   })
 
+  it('counts the hardlinks that were counted once', async () => {
+    const { api } = await renderBar()
+    act(() => api.emitScanDone(makeDone({ linkedFiles: 22_917 })))
+    expect(await screen.findByText('22,917 hardlinked files counted once')).toBeInTheDocument()
+  })
+
   it('says nothing about the cloud when no file is only there', async () => {
     const { api } = await renderBar()
     act(() => api.emitScanDone(makeDone()))
@@ -202,6 +208,7 @@ it('shows the status line in Vietnamese with vi-VN numbers', async () => {
       allocatedBytes: 1,
       errorCount: 3,
       cloudFiles: 0,
+      linkedFiles: 0,
     },
   })
   expect(await screen.findByText('Đã tìm thấy 2.024.136 tệp')).toBeInTheDocument()

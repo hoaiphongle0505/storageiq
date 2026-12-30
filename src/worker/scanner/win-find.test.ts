@@ -1,7 +1,9 @@
 import {
   existsSync,
+  linkSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   rmSync,
   statSync,
   symlinkSync,
@@ -10,7 +12,7 @@ import {
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import type { DirectoryLister, SyncLister } from './walk'
+import type { DirectoryLister, ListedEntry, SyncLister } from './walk'
 import {
   createWinFindLister,
   createWinFindSyncLister,
@@ -22,6 +24,9 @@ import {
   LONG_PATH_PREFIX_AT,
   win32ErrorToCode,
   toEntry,
+  wantsFileIds,
+  parseIdRecords,
+  listDirectoryWithFileIds,
   FILE_ATTRIBUTE_OFFLINE,
   FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS,
 } from './win-find'
@@ -62,6 +67,48 @@ describe('toEntry cloud flag', () => {
   it('leaves an ordinary file and a folder unmarked', () => {
     expect(toEntry(find(0x20))?.flags).toBeUndefined()
     expect(toEntry(find(0x10 | FILE_ATTRIBUTE_OFFLINE))?.flags).toBeUndefined()
+  })
+})
+
+describe('wantsFileIds', () => {
+  it('is true for WinSxS and below, on any drive, with or without the long-path prefix', () => {
+    expect(wantsFileIds('C:\\Windows\\WinSxS')).toBe(true)
+    expect(wantsFileIds('d:\\windows\\winsxs\\Manifests')).toBe(true)
+    expect(wantsFileIds('\\\\?\\C:\\Windows\\WinSxS\\x')).toBe(true)
+  })
+  it('is false everywhere else', () => {
+    expect(wantsFileIds('C:\\Windows')).toBe(false)
+    expect(wantsFileIds('C:\\Windows\\WinSxSBackup')).toBe(false)
+    expect(wantsFileIds('C:\\Users\\me\\Windows\\WinSxS')).toBe(false)
+  })
+})
+
+describe('parseIdRecords', () => {
+  function record(name: string, attributes: number, id: bigint, high: bigint, last: boolean) {
+    const nameBytes = Buffer.from(name, 'utf16le')
+    const size = Math.ceil((88 + nameBytes.length) / 8) * 8
+    const buf = Buffer.alloc(size)
+    buf.writeUInt32LE(last ? 0 : size, 0)
+    buf.writeBigInt64LE(1234n, 40)
+    buf.writeUInt32LE(attributes, 56)
+    buf.writeUInt32LE(nameBytes.length, 60)
+    buf.writeBigUInt64LE(id, 72)
+    buf.writeBigUInt64LE(high, 80)
+    nameBytes.copy(buf, 88)
+    return buf
+  }
+  it('reads names, sizes and the file ID of plain files only', () => {
+    const buffer = Buffer.concat([
+      record('.', 0x10, 5n, 0n, false),
+      record('a.dll', 0x20, 42n, 0n, false),
+      record('sub', 0x10, 43n, 0n, false),
+      record('refs.dll', 0x20, 44n, 1n, true), // a 128-bit ID: not used
+    ])
+    const entries: ListedEntry[] = []
+    parseIdRecords(buffer, buffer.length, entries)
+    expect(entries.map((e) => e.name)).toEqual(['a.dll', 'sub', 'refs.dll'])
+    expect(entries.map((e) => e.size)).toEqual([1234, 0, 1234])
+    expect(entries.map((e) => e.fileId)).toEqual([42n, undefined, undefined])
   })
 })
 
@@ -314,3 +361,49 @@ describe.runIf(isWindows)('the Windows synchronous directory lister', () => {
     expect(listing.entries.find((e) => e.name === 'target')?.isLink).toBe(false)
   })
 })
+
+describe.skipIf(!isWindows)('listing with file IDs (real Windows)', () => {
+  let dir = ''
+  beforeEach(() => {
+    dir = mkdtempSync(path.join(os.tmpdir(), 'siq-ids-'))
+  })
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true })
+  })
+
+  it('gives two hardlinks the same ID and a plain file another one', async () => {
+    writeFileSync(path.join(dir, 'a.bin'), 'hello')
+    linkSync(path.join(dir, 'a.bin'), path.join(dir, 'b.bin'))
+    writeFileSync(path.join(dir, 'c.bin'), 'hello')
+    const listing = await listDirectoryWithFileIds(dir)
+    expect(listing).not.toBeNull()
+    const byName = new Map(listing?.entries.map((e) => [e.name, e]))
+    expect(byName.size).toBe(3)
+    expect(byName.get('a.bin')?.size).toBe(5)
+    expect(byName.get('a.bin')?.fileId).toBeDefined()
+    expect(byName.get('a.bin')?.fileId).toBe(byName.get('b.bin')?.fileId)
+    expect(byName.get('c.bin')?.fileId).not.toBe(byName.get('a.bin')?.fileId)
+  })
+
+  it('returns null for a directory it cannot open, so the caller falls back', async () => {
+    expect(await listDirectoryWithFileIds(path.join(dir, 'missing'))).toBeNull()
+  })
+})
+
+describe.skipIf(!isWindows || !existsSync('C:\\Windows\\WinSxS\\Manifests'))(
+  'file-ID listing of the real WinSxS',
+  () => {
+    it('lists the same names and sizes as Node does, and gives files an ID', async () => {
+      const dir = 'C:\\Windows\\WinSxS\\Manifests'
+      const listing = await listDirectoryWithFileIds(dir)
+      expect(listing).not.toBeNull()
+      const names = readdirSync(dir)
+      expect(new Set(listing?.entries.map((e) => e.name))).toEqual(new Set(names))
+      for (const entry of (listing?.entries ?? []).slice(0, 25)) {
+        if (entry.isDirectory) continue
+        expect(entry.size).toBe(statSync(path.join(dir, entry.name)).size)
+        expect(entry.fileId).toBeDefined()
+      }
+    })
+  },
+)

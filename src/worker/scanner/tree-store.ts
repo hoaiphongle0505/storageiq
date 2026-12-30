@@ -2,7 +2,7 @@ import path from 'node:path'
 import type { ScanError, ScanErrorKind, ScanErrorReason } from '@shared/scan-types'
 import { CATEGORY_COUNT, fileCategoryIndex } from '@shared/file-category'
 import type { TreeTotals } from '@shared/tree-types'
-import { FILE_FLAG_CLOUD, type WalkSink } from './walk'
+import { FILE_FLAG_CLOUD, FILE_FLAG_LINKED, type WalkSink } from './walk'
 
 export const MAX_SCAN_ERRORS = 1000
 /** No folder or file. */
@@ -102,6 +102,9 @@ export class TreeStore implements WalkSink<number> {
   private pCategory = new Uint8Array(INITIAL_FILES)
   private pFlags = new Uint8Array(INITIAL_FILES)
   private readonly fileNames: string[] = []
+  // File IDs already counted, so a hardlink found later counts 0 bytes. Only files whose listing
+  // carried an ID (WinSxS) are tracked.
+  private readonly countedFileIds = new Set<bigint>()
 
   constructor(
     rootPath: string,
@@ -132,7 +135,24 @@ export class TreeStore implements WalkSink<number> {
     return index
   }
 
-  file(parent: number, bytes: number, name: string, modifiedMs: number, flags = 0): void {
+  file(
+    parent: number,
+    bytesIn: number,
+    name: string,
+    modifiedMs: number,
+    flagsIn = 0,
+    fileId = 0n,
+  ): void {
+    let bytes = bytesIn
+    let flags = flagsIn
+    if (fileId !== 0n) {
+      if (this.countedFileIds.has(fileId)) {
+        bytes = 0
+        flags |= FILE_FLAG_LINKED
+      } else {
+        this.countedFileIds.add(fileId)
+      }
+    }
     if (this.fileLength === this.pParent.length) this.growFiles()
     const index = this.fileLength
     this.fileLength += 1
@@ -243,9 +263,16 @@ export class TreeStore implements WalkSink<number> {
   }
   /** Files below the root that are only in the cloud. */
   cloudFileCount(): number {
+    return this.liveFilesWithFlag(FILE_FLAG_CLOUD)
+  }
+  /** Hardlinks below the root that were counted as 0 bytes because their data was counted already. */
+  linkedFileCount(): number {
+    return this.liveFilesWithFlag(FILE_FLAG_LINKED)
+  }
+  private liveFilesWithFlag(flag: number): number {
     let count = 0
     for (let i = 0; i < this.fileLength; i += 1) {
-      if (((this.pFlags[i] ?? 0) & FILE_FLAG_CLOUD) !== 0 && this.isLiveFile(i)) count += 1
+      if (((this.pFlags[i] ?? 0) & flag) !== 0 && this.isLiveFile(i)) count += 1
     }
     return count
   }
@@ -342,6 +369,9 @@ export class TreeStore implements WalkSink<number> {
       this.fSize[a] = (this.fSize[a] ?? 0) - size
       this.fAllocated[a] = (this.fAllocated[a] ?? 0) - allocated
     }
+    // shortcut: a refreshed folder's files may hold IDs counted before, so all IDs are forgotten;
+    // a hardlink found after a refresh inside WinSxS can then count its bytes a second time.
+    this.countedFileIds.clear()
     for (const child of this.childFolders(index)) this.fParent[child] = DETACHED
     for (const file of this.filesIn(index)) this.pParent[file] = DETACHED
     this.fFirstChild[index] = NONE

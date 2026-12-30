@@ -254,6 +254,7 @@ export function createScannerHost(deps: ScannerHostDeps): ScannerHost {
       errors: [...tree.errors],
       errorCount: tree.errorCount,
       cloudFiles: tree.cloudFileCount(),
+      linkedFiles: tree.linkedFileCount(),
       walkers,
     }
     deps.post({ type: 'done', payload: done })

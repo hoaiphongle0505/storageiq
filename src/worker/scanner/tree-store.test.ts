@@ -269,6 +269,34 @@ describe('TreeStore future dates', () => {
   })
 })
 
+describe('hardlinks', () => {
+  it('count their bytes once and are listed with 0 bytes after the first', () => {
+    const store = new TreeStore(ROOT, 4096)
+    const a = store.folder(0, 'A', 1)
+    const b = store.folder(0, 'B', 1)
+    store.file(a, 10_000, 'x.dll', 2, 0, 77n)
+    store.file(b, 10_000, 'x.dll', 3, 0, 77n)
+    store.file(b, 5, 'other.dll', 3, 0, 78n)
+    store.file(b, 5, 'plain.dll', 3) // no ID: never matched
+    store.file(b, 5, 'plain2.dll', 3)
+    expect(store.fileSize(1)).toBe(0)
+    expect(store.fileSize(0)).toBe(10_000)
+    expect(store.totals().bytes).toBe(10_000 + 5 + 5 + 5)
+    expect(store.totals().files).toBe(5)
+    expect(store.linkedFileCount()).toBe(1)
+  })
+
+  it('forget the IDs when a folder is emptied for a refresh', () => {
+    const store = new TreeStore(ROOT, 4096)
+    const a = store.folder(0, 'A', 1)
+    store.file(a, 10, 'x.dll', 2, 0, 77n)
+    store.resetFolder(a)
+    store.file(a, 10, 'x.dll', 2, 0, 77n)
+    expect(store.linkedFileCount()).toBe(0)
+    expect(store.fileSize(1)).toBe(10)
+  })
+})
+
 describe('cloud-only files', () => {
   it('keep their Size, take no Allocated, and are counted', () => {
     const store = new TreeStore(ROOT, 4096)

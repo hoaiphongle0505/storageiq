@@ -143,6 +143,7 @@ export const vi: Messages = {
     bytesPerCluster: (n) => `${n} byte mỗi cụm`,
     exporting: 'Đang xuất…',
     cloudOnly: (n) => `${n} tệp chỉ có trên đám mây`,
+    linkedOnce: (n) => `${n} tệp hardlink chỉ tính một lần`,
     uncounted: (size) => `${size} đang dùng chưa được tính`,
     uncountedTip:
       'Windows báo dung lượng đang dùng nhiều hơn số lần quét tìm thấy. Nguyên nhân thường gặp: thư mục Windows không cho StorageIQ mở (như System Volume Information), dung lượng chính hệ thống tệp dùng, và tệp thay đổi trong lúc quét.',

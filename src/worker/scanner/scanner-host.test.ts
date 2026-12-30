@@ -213,6 +213,7 @@ describe('createScannerHost', () => {
         errors: [],
         errorCount: 0,
         cloudFiles: 0,
+        linkedFiles: 0,
         walkers: 1,
       },
     ])

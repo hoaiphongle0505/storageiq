@@ -54,7 +54,14 @@ export function runJob(
         const local = batch.addFolder(next.local, entry.name, entry.modifiedMs)
         stack.push({ local, path: path.join(next.path, entry.name) })
       } else {
-        batch.addFile(next.local, entry.name, entry.size, entry.modifiedMs, entry.flags)
+        batch.addFile(
+          next.local,
+          entry.name,
+          entry.size,
+          entry.modifiedMs,
+          entry.flags,
+          entry.fileId,
+        )
       }
     }
   }

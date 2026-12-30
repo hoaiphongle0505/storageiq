@@ -3,6 +3,7 @@ import { uncountedBytes } from '../lib/drive-reconcile'
 import { formatBytes, formatCount, formatSize } from '../lib/format'
 import { IconWarning } from '../lib/icons'
 import { useT } from '../lib/use-t'
+import { useDetailTip } from '../lib/use-tip'
 import { selectionTotal } from '../lib/selection'
 import { rowIndexOf } from '../lib/tree-view-model'
 import { ANNOUNCE_INTERVAL_MS, useThrottledAnnouncement } from '../lib/use-throttled-announcement'
@@ -24,6 +25,7 @@ function Divider() {
  */
 export function StatusBar() {
   const t = useT()
+  const detailTip = useDetailTip()
   const phase = useWorkspace((s) => s.phase)
   const totals = useWorkspace((s) => s.totals)
   const errors = useWorkspace((s) => s.errors)
@@ -107,11 +109,17 @@ export function StatusBar() {
         ))}
       {uncounted !== null && <Divider />}
       {uncounted !== null && (
-        <span title={t.status.uncountedTip}>{t.status.uncounted(formatBytes(uncounted))}</span>
+        <span title={detailTip(t.status.uncountedTip)}>
+          {t.status.uncounted(formatBytes(uncounted))}
+        </span>
       )}
       {phase === 'done' && totals.cloudFiles > 0 && <Divider />}
       {phase === 'done' && totals.cloudFiles > 0 && (
         <span>{t.status.cloudOnly(formatCount(totals.cloudFiles))}</span>
+      )}
+      {phase === 'done' && totals.linkedFiles > 0 && <Divider />}
+      {phase === 'done' && totals.linkedFiles > 0 && (
+        <span>{t.status.linkedOnce(formatCount(totals.linkedFiles))}</span>
       )}
       {exporting !== null && <Divider />}
       {exporting !== null && <span>{t.status.exporting}</span>}

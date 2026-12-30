@@ -117,24 +117,135 @@ interface FindData {
 const INVALID_HANDLE = -1
 
 export function toEntry(data: FindData): ListedEntry | null {
-  const name = data.cFileName
+  return entryFrom(
+    data.cFileName,
+    data.dwFileAttributes,
+    data.dwReserved0,
+    data.nFileSizeHigh * TWO_POW_32 + data.nFileSizeLow,
+    data.ftLastWriteTime.low,
+    data.ftLastWriteTime.high,
+  )
+}
+
+/** One entry from its raw attributes; `reparseTag` matters only when the reparse attribute is set. */
+function entryFrom(
+  name: string,
+  attributes: number,
+  reparseTag: number,
+  rawSize: number,
+  timeLow: number,
+  timeHigh: number,
+): ListedEntry | null {
   if (name === '.' || name === '..') return null
-  const attributes = data.dwFileAttributes
   const isDirectory = (attributes & FILE_ATTRIBUTE_DIRECTORY) !== 0
   const isLink =
     (attributes & FILE_ATTRIBUTE_REPARSE_POINT) !== 0 &&
-    (data.dwReserved0 === IO_REPARSE_TAG_SYMLINK || data.dwReserved0 === IO_REPARSE_TAG_MOUNT_POINT)
+    (reparseTag === IO_REPARSE_TAG_SYMLINK || reparseTag === IO_REPARSE_TAG_MOUNT_POINT)
   const entry: ListedEntry = {
     name,
     isDirectory,
     isLink,
-    size: isDirectory || isLink ? 0 : data.nFileSizeHigh * TWO_POW_32 + data.nFileSizeLow,
-    modifiedMs: filetimeToMs(data.ftLastWriteTime.low, data.ftLastWriteTime.high),
+    size: isDirectory || isLink ? 0 : rawSize,
+    modifiedMs: filetimeToMs(timeLow, timeHigh),
   }
   if (!isDirectory && !isLink && (attributes & CLOUD_ATTRIBUTES) !== 0) {
     entry.flags = FILE_FLAG_CLOUD
   }
   return entry
+}
+
+// ---- Directory listing with file IDs (WinSxS) ----------------------------------------------------
+
+const WINSXS = /^(\\\\\?\\)?[a-z]:\\windows\\winsxs(\\|$)/i
+/** Hardlinks are almost all in WinSxS; only there is the listing worth the different call. */
+export function wantsFileIds(dirPath: string): boolean {
+  return WINSXS.test(dirPath)
+}
+
+const FILE_LIST_DIRECTORY = 1
+const FILE_SHARE_ALL = 7
+const OPEN_EXISTING = 3
+const FILE_FLAG_BACKUP_SEMANTICS = 0x02000000
+const FILE_ID_EXTD_DIRECTORY_INFO = 19
+const FILE_ID_EXTD_DIRECTORY_RESTART_INFO = 20
+const ID_BUFFER_BYTES = 64 * 1024
+// FILE_ID_EXTD_DIR_INFO field offsets
+const OFF_NEXT = 0
+const OFF_WRITE_TIME = 24
+const OFF_END_OF_FILE = 40
+const OFF_ATTRIBUTES = 56
+const OFF_NAME_LENGTH = 60
+const OFF_REPARSE_TAG = 68
+const OFF_FILE_ID = 72
+const OFF_NAME = 88
+
+/**
+ * Parses the records `GetFileInformationByHandleEx(FileIdExtdDirectoryInfo)` put in `buffer`.
+ * `fileId` is set for a plain file whose 128-bit ID fits in 64 bits (NTFS).
+ */
+export function parseIdRecords(buffer: Buffer, used: number, into: ListedEntry[]): void {
+  let offset = 0
+  while (offset < used) {
+    const nameLength = buffer.readUInt32LE(offset + OFF_NAME_LENGTH)
+    const entry = entryFrom(
+      buffer.toString('utf16le', offset + OFF_NAME, offset + OFF_NAME + nameLength),
+      buffer.readUInt32LE(offset + OFF_ATTRIBUTES),
+      buffer.readUInt32LE(offset + OFF_REPARSE_TAG),
+      Number(buffer.readBigInt64LE(offset + OFF_END_OF_FILE)),
+      buffer.readUInt32LE(offset + OFF_WRITE_TIME),
+      buffer.readUInt32LE(offset + OFF_WRITE_TIME + 4),
+    )
+    if (entry !== null) {
+      if (
+        !entry.isDirectory &&
+        !entry.isLink &&
+        buffer.readBigUInt64LE(offset + OFF_FILE_ID + 8) === 0n
+      ) {
+        const id = buffer.readBigUInt64LE(offset + OFF_FILE_ID)
+        if (id !== 0n) entry.fileId = id
+      }
+      into.push(entry)
+    }
+    const next = buffer.readUInt32LE(offset + OFF_NEXT)
+    if (next === 0) break
+    offset += next
+  }
+}
+
+/**
+ * Lists a directory through one handle, so every entry comes with its file ID and nothing is opened
+ * per file. Returns null whenever anything goes wrong (the caller then uses `FindFirstFileExW`,
+ * which also reports the real error), so this path can never make a scan fail.
+ */
+function listWithFileIds(api: Api, dirPath: string): DirectoryListing | null {
+  const handle = api.createFile(
+    findPattern(dirPath).slice(0, -2), // the `\*` of the find pattern is not part of a directory name
+    FILE_LIST_DIRECTORY,
+    FILE_SHARE_ALL,
+    null,
+    OPEN_EXISTING,
+    FILE_FLAG_BACKUP_SEMANTICS,
+    null,
+  )
+  if (isInvalid(handle)) return null
+  try {
+    const buffer = Buffer.alloc(ID_BUFFER_BYTES)
+    const entries: ListedEntry[] = []
+    let infoClass = FILE_ID_EXTD_DIRECTORY_RESTART_INFO
+    for (;;) {
+      if (api.getInfo(handle, infoClass, buffer, ID_BUFFER_BYTES) === 0) {
+        return Number(api.getLastError()) === ERROR_NO_MORE_FILES
+          ? { entries, errorCode: null }
+          : null
+      }
+      parseIdRecords(buffer, ID_BUFFER_BYTES, entries)
+      infoClass = FILE_ID_EXTD_DIRECTORY_INFO
+    }
+  } catch {
+    return null
+  } finally {
+    api.closeHandle(handle)
+  }
 }
 
 let shared: Promise<DirectoryLister> | null = null
@@ -164,6 +275,10 @@ export async function createWinFindSyncLister(): Promise<SyncLister> {
   const api = await loadApi()
   return {
     listSync(dirPath): DirectoryListing {
+      if (wantsFileIds(dirPath)) {
+        const withIds = listWithFileIds(api, dirPath)
+        if (withIds !== null) return withIds
+      }
       const pattern = findPattern(dirPath)
       const data = emptyFindData()
       const handle = api.findFirst(
@@ -195,6 +310,11 @@ export async function createWinFindSyncLister(): Promise<SyncLister> {
   }
 }
 
+/** The file-ID listing on its own, for the Windows test; null when it would fall back. */
+export async function listDirectoryWithFileIds(dirPath: string): Promise<DirectoryListing | null> {
+  return listWithFileIds(await loadApi(), dirPath)
+}
+
 const isInvalid = (handle: number | bigint): boolean => Number(handle) === INVALID_HANDLE
 
 function emptyFindData(): FindData {
@@ -213,6 +333,9 @@ interface Api {
   findNext: (handle: number | bigint, data: object) => number
   findClose: (handle: number | bigint) => number
   getLastError: () => number
+  createFile: (...args: unknown[]) => number | bigint
+  getInfo: (handle: number | bigint, infoClass: number, buffer: Buffer, size: number) => number
+  closeHandle: (handle: number | bigint) => number
   // koffi function objects also carry `.async`
   findFirstFn: { async: (...args: unknown[]) => unknown }
 }
@@ -259,11 +382,24 @@ async function bindApi(): Promise<Api> {
   )
   const findClose = kernel32.func('int __stdcall FindClose(intptr_t hFindFile)')
   const getLastError = kernel32.func('uint32_t __stdcall GetLastError()')
+  const createFile = kernel32.func(
+    'intptr_t __stdcall CreateFileW(const char16_t *lpFileName, uint32_t dwDesiredAccess, ' +
+      'uint32_t dwShareMode, void *lpSecurityAttributes, uint32_t dwCreationDisposition, ' +
+      'uint32_t dwFlagsAndAttributes, void *hTemplateFile)',
+  )
+  const getInfo = kernel32.func(
+    'int __stdcall GetFileInformationByHandleEx(intptr_t hFile, int FileInformationClass, ' +
+      '_Out_ uint8_t *lpFileInformation, uint32_t dwBufferSize)',
+  )
+  const closeHandle = kernel32.func('int __stdcall CloseHandle(intptr_t hObject)')
   return {
     findFirst: findFirstFn,
     findNext,
     findClose,
     getLastError,
+    createFile,
+    getInfo,
+    closeHandle,
     findFirstFn,
   }
 }
@@ -287,6 +423,15 @@ async function buildLister(): Promise<DirectoryLister> {
 
   return {
     async list(dirPath): Promise<DirectoryListing> {
+      if (wantsFileIds(dirPath)) {
+        // One call per directory on this thread; the parallel walk (the usual path) does the same.
+        const withIds = listWithFileIds(api, dirPath)
+        if (withIds !== null) {
+          // The call blocks, so give the event loop a turn: a cancel must still be heard.
+          await new Promise<void>((resolve) => setImmediate(resolve))
+          return withIds
+        }
+      }
       const pattern = findPattern(dirPath)
       const data = emptyFindData()
       const handle = await openAsync(pattern, data)
