@@ -110,15 +110,15 @@ StorageIQ/
 
 Roadmap v3, approved 2026-11-19 ([spec](superpowers/specs/2026-11-19-phase-3-workspace-design.md) §2). It supersedes the phase order of roadmap v2; the Phase 2a scanner, IPC and drive code stay.
 
-| #   | Phase              | Status                                                                                  | Exit criterion                                                                                                                                                  |
-| --- | ------------------ | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Foundation         | **Done**                                                                                | Secure app shell, typed IPC, tests, installer, CI                                                                                                               |
-| 2a  | Core scanner       | **Done** (merged in PR #1)                                                              | Scans a drive in a utilityProcess with live progress, cancel and unreadable folders listed                                                                      |
-| 3   | Analyzer workspace | **Done** — [plan](superpowers/plans/2026-11-19-phase-3-workspace.md)                    | Ribbon, Select menu, virtualized column tree, file-type treemap with legend (Level 0–5, hideable), Explorer context menu, status bar; 1M-file perf limits in CI |
-| 4   | Side views         | **Done** — [plan](superpowers/plans/2026-11-28-phase-4-side-views.md)                   | Top files, file types, file age                                                                                                                                 |
-| 5   | Charts and export  | **Done** (0.4.0-beta.1) — [plan](superpowers/plans/2026-11-28-phase-5-charts-export.md) | Pie and bar charts; CSV and Excel export                                                                                                                        |
-| 6   | Delete and search  | **Done** (1.0.0) — [plan](superpowers/plans/2026-11-29-phase-6-search.md)               | Delete to Recycle Bin (shipped in 0.2.0-beta.2) and search (the Search tab with filters) complete the MVP and the first stable release, 1.0.0                   |
-| 7+  | Post-MVP           | Not started                                                                             | Honest totals (cloud-only files, hardlinks, real size of locked system files, reconciliation), duplicates, scan history, plain-language explanations, AI        |
+| #   | Phase              | Status                                                                                  | Exit criterion                                                                                                                                                                                                             |
+| --- | ------------------ | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Foundation         | **Done**                                                                                | Secure app shell, typed IPC, tests, installer, CI                                                                                                                                                                          |
+| 2a  | Core scanner       | **Done** (merged in PR #1)                                                              | Scans a drive in a utilityProcess with live progress, cancel and unreadable folders listed                                                                                                                                 |
+| 3   | Analyzer workspace | **Done** — [plan](superpowers/plans/2026-11-19-phase-3-workspace.md)                    | Ribbon, Select menu, virtualized column tree, file-type treemap with legend (Level 0–5, hideable), Explorer context menu, status bar; 1M-file perf limits in CI                                                            |
+| 4   | Side views         | **Done** — [plan](superpowers/plans/2026-11-28-phase-4-side-views.md)                   | Top files, file types, file age                                                                                                                                                                                            |
+| 5   | Charts and export  | **Done** (0.4.0-beta.1) — [plan](superpowers/plans/2026-11-28-phase-5-charts-export.md) | Pie and bar charts; CSV and Excel export                                                                                                                                                                                   |
+| 6   | Delete and search  | **Done** (1.0.0) — [plan](superpowers/plans/2026-11-29-phase-6-search.md)               | Delete to Recycle Bin (shipped in 0.2.0-beta.2) and search (the Search tab with filters) complete the MVP and the first stable release, 1.0.0                                                                              |
+| 7+  | Post-MVP           | Not started                                                                             | Honest totals (**done**: drive reconciliation, cloud-only files, WinSxS hardlinks; see [the spec](superpowers/specs/2026-12-30-honest-totals-design.md)), duplicates (done), scan history, plain-language explanations, AI |
 
 ### Phase 1 — Project Foundation (task checklist)
 
@@ -158,7 +158,7 @@ Still open before Phase 1 is fully closed:
 All automated gates are green locally (format, lint, typecheck, unit, E2E, packaged self-test); CI on GitHub has not run yet (no remote). Still pending: the owner's manual checks.
 
 - [ ] CI run green on GitHub (needs a remote)
-- [ ] Phase 2b: read the real size of locked system files (pagefile.sys, hiberfil.sys, swapfile.sys, DumpStack.log.tmp), which fail lstat with EPERM and are counted today as 0-byte files. Use the size from the directory listing (FindFirstFileExW through koffi) so totals include them.
+- [x] Phase 2b: the real size of locked system files (pagefile.sys, hiberfil.sys, swapfile.sys, DumpStack.log.tmp) comes from the directory listing (FindFirstFileExW through koffi), so totals include them.
 
 koffi 3.3.8 (runtime dependency, unpacked from the asar, `npmRebuild: false`).
 
