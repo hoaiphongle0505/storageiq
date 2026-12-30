@@ -89,6 +89,10 @@ export interface ScanTotals {
   bytes: number
   allocatedBytes: number
   errorCount: number
+  /** Files that are only in the cloud; known when the scan is done. */
+  cloudFiles: number
+  /** Hardlinks counted once; known when the scan is done. */
+  linkedFiles: number
 }
 
 export interface Banner {
@@ -137,6 +141,8 @@ const EMPTY_TOTALS: ScanTotals = {
   bytes: 0,
   allocatedBytes: 0,
   errorCount: 0,
+  cloudFiles: 0,
+  linkedFiles: 0,
 }
 
 export function actionError(error: unknown): string {
@@ -1276,15 +1282,28 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
     if (event.payload.scanId !== scanId) return
     if (event.kind === 'progress') {
       const { files, folders, bytes, allocatedBytes, errorCount, elapsedMs } = event.payload
-      store.setState({ totals: { files, folders, bytes, allocatedBytes, errorCount }, elapsedMs })
+      store.setState({
+        totals: {
+          files,
+          folders,
+          bytes,
+          allocatedBytes,
+          errorCount,
+          cloudFiles: 0,
+          linkedFiles: 0,
+        },
+        elapsedMs,
+      })
       throttledBump()
     } else if (event.kind === 'done') {
       const revision = bumpRevision(store.getState().revision)
       const { files, folders, bytes, allocatedBytes, errorCount, elapsedMs, errors, status } =
         event.payload
+      const cloudFiles = event.payload.cloudFiles ?? 0
+      const linkedFiles = event.payload.linkedFiles ?? 0
       store.setState({
         phase: status === 'complete' ? 'done' : 'canceled',
-        totals: { files, folders, bytes, allocatedBytes, errorCount },
+        totals: { files, folders, bytes, allocatedBytes, errorCount, cloudFiles, linkedFiles },
         errors,
         elapsedMs,
         revision,
@@ -1320,7 +1339,12 @@ export function createWorkspaceStore(api: StorageIQApi): WorkspaceStore {
     const state = store.getState()
     if (changed.scanId !== state.scanId) return
     store.setState({
-      totals: { ...changed.totals, errorCount: state.totals.errorCount },
+      totals: {
+        ...changed.totals,
+        errorCount: state.totals.errorCount,
+        cloudFiles: state.totals.cloudFiles,
+        linkedFiles: state.totals.linkedFiles,
+      },
       revision: bumpRevision(state.revision),
     })
     const { target, scanId } = state

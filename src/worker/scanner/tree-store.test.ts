@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { FILE_FLAG_CLOUD } from './walk'
 import { allocatedSize, MAX_SCAN_ERRORS, scanErrorReason, TreeStore } from './tree-store'
 
 const ROOT = 'C:\\Data'
@@ -265,5 +266,57 @@ describe('TreeStore future dates', () => {
     const store = new TreeStore(ROOT, 4096)
     store.file(0, 1, 'odd.txt', FUTURE)
     expect(store.folderModified(0)).toBe(FUTURE)
+  })
+})
+
+describe('hardlinks', () => {
+  it('count their bytes once and are listed with 0 bytes after the first', () => {
+    const store = new TreeStore(ROOT, 4096)
+    const a = store.folder(0, 'A', 1)
+    const b = store.folder(0, 'B', 1)
+    store.file(a, 10_000, 'x.dll', 2, 0, 77n)
+    store.file(b, 10_000, 'x.dll', 3, 0, 77n)
+    store.file(b, 5, 'other.dll', 3, 0, 78n)
+    store.file(b, 5, 'plain.dll', 3) // no ID: never matched
+    store.file(b, 5, 'plain2.dll', 3)
+    expect(store.fileSize(1)).toBe(0)
+    expect(store.fileSize(0)).toBe(10_000)
+    expect(store.totals().bytes).toBe(10_000 + 5 + 5 + 5)
+    expect(store.totals().files).toBe(5)
+    expect(store.linkedFileCount()).toBe(1)
+  })
+
+  it('forget the IDs when a folder is emptied for a refresh', () => {
+    const store = new TreeStore(ROOT, 4096)
+    const a = store.folder(0, 'A', 1)
+    store.file(a, 10, 'x.dll', 2, 0, 77n)
+    store.resetFolder(a)
+    store.file(a, 10, 'x.dll', 2, 0, 77n)
+    expect(store.linkedFileCount()).toBe(0)
+    expect(store.fileSize(1)).toBe(10)
+  })
+})
+
+describe('cloud-only files', () => {
+  it('keep their Size, take no Allocated, and are counted', () => {
+    const store = new TreeStore(ROOT, 4096)
+    const docs = store.folder(0, 'Docs', 1)
+    store.file(docs, 10_000, 'local.docx', 2)
+    store.file(docs, 10_000, 'cloud.docx', 3, FILE_FLAG_CLOUD)
+    expect(store.fileSize(1)).toBe(10_000)
+    expect(store.fileAllocated(0)).toBe(12_288)
+    expect(store.fileAllocated(1)).toBe(0)
+    expect(store.folderSize(docs)).toBe(20_000)
+    expect(store.folderAllocated(docs)).toBe(12_288)
+    expect(store.totals().allocatedBytes).toBe(12_288)
+    expect(store.cloudFileCount()).toBe(1)
+  })
+
+  it('are not counted once their folder was emptied for a refresh', () => {
+    const store = new TreeStore(ROOT, 4096)
+    const docs = store.folder(0, 'Docs', 1)
+    store.file(docs, 5, 'cloud.docx', 3, FILE_FLAG_CLOUD)
+    store.resetFolder(docs)
+    expect(store.cloudFileCount()).toBe(0)
   })
 })

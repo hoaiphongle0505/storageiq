@@ -21,6 +21,10 @@ export interface ResultBatch {
   sizes: Float64Array
   /** ms since epoch, 0 when unknown. */
   mtimes: Float64Array
+  /** `FILE_FLAG_*` bits per record (0 for folders). */
+  flags: Uint8Array
+  /** NTFS file ID per record, 0n when the listing had none. */
+  fileIds: BigUint64Array
   /** End offset (UTF-16 units) of each name inside `names`. */
   nameEnds: Uint32Array
   /** All names concatenated; a JS string, so lone surrogates of NTFS names survive cloning. */
@@ -45,6 +49,8 @@ export class BatchBuilder {
   private parents = new Uint32Array(INITIAL_CAPACITY)
   private sizes = new Float64Array(INITIAL_CAPACITY)
   private mtimes = new Float64Array(INITIAL_CAPACITY)
+  private flags = new Uint8Array(INITIAL_CAPACITY)
+  private fileIds = new BigUint64Array(INITIAL_CAPACITY)
   private nameEnds = new Uint32Array(INITIAL_CAPACITY)
   private names = ''
   private readonly errors: ResultBatch['errors'] = []
@@ -57,8 +63,15 @@ export class BatchBuilder {
     return this.count
   }
 
-  addFile(parentLocal: number, name: string, size: number, mtime: number): void {
-    this.push(KIND_FILE, parentLocal, name, size, mtime)
+  addFile(
+    parentLocal: number,
+    name: string,
+    size: number,
+    mtime: number,
+    flags = 0,
+    fileId = 0n,
+  ): void {
+    this.push(KIND_FILE, parentLocal, name, size, mtime, flags, fileId)
   }
 
   /** Returns the new folder's local index. */
@@ -89,6 +102,8 @@ export class BatchBuilder {
       parents: this.parents.slice(0, n),
       sizes: this.sizes.slice(0, n),
       mtimes: this.mtimes.slice(0, n),
+      flags: this.flags.slice(0, n),
+      fileIds: this.fileIds.slice(0, n),
       nameEnds: this.nameEnds.slice(0, n),
       names: this.names,
       errors: this.errors,
@@ -98,13 +113,23 @@ export class BatchBuilder {
     }
   }
 
-  private push(kind: number, parent: number, name: string, size: number, mtime: number): void {
+  private push(
+    kind: number,
+    parent: number,
+    name: string,
+    size: number,
+    mtime: number,
+    flags = 0,
+    fileId = 0n,
+  ): void {
     if (this.count === this.capacity) this.grow()
     const i = this.count
     this.kinds[i] = kind
     this.parents[i] = parent
     this.sizes[i] = size
     this.mtimes[i] = mtime
+    this.flags[i] = flags
+    this.fileIds[i] = fileId
     this.names += name
     this.nameEnds[i] = this.names.length
     this.count = i + 1
@@ -124,6 +149,10 @@ export class BatchBuilder {
     this.parents = widen(this.parents, (n) => new Uint32Array(n))
     this.sizes = widen(this.sizes, (n) => new Float64Array(n))
     this.mtimes = widen(this.mtimes, (n) => new Float64Array(n))
+    this.flags = widen(this.flags, (n) => new Uint8Array(n))
+    const ids = new BigUint64Array(next)
+    ids.set(this.fileIds)
+    this.fileIds = ids
     this.nameEnds = widen(this.nameEnds, (n) => new Uint32Array(n))
     this.capacity = next
   }
@@ -141,7 +170,7 @@ export function decodeBatch<D>(
 ): Array<{ handle: D; path: string }> {
   for (const error of batch.errors) sink.error(error.path, error.code, error.kind)
   const handles: D[] = [rootHandle]
-  const { kinds, parents, sizes, mtimes, nameEnds, names } = batch
+  const { kinds, parents, sizes, mtimes, flags, fileIds, nameEnds, names } = batch
   let start = 0
   for (let i = 0; i < batch.count; i += 1) {
     const end = nameEnds[i] ?? start
@@ -151,7 +180,7 @@ export function decodeBatch<D>(
     if (kinds[i] === KIND_FOLDER) {
       handles.push(sink.folder(parent, name, mtimes[i] ?? 0))
     } else {
-      sink.file(parent, sizes[i] ?? 0, name, mtimes[i] ?? 0)
+      sink.file(parent, sizes[i] ?? 0, name, mtimes[i] ?? 0, flags[i] ?? 0, fileIds[i] ?? 0n)
     }
   }
   if (batch.visited !== '') sink.visiting(batch.visited)
@@ -172,6 +201,8 @@ export function batchTransferList(batch: ResultBatch): ArrayBuffer[] {
     batch.parents.buffer,
     batch.sizes.buffer,
     batch.mtimes.buffer,
+    batch.flags.buffer,
+    batch.fileIds.buffer,
     batch.nameEnds.buffer,
     batch.pendingLocal.buffer,
   ] as ArrayBuffer[]

@@ -4,6 +4,12 @@ All notable changes to StorageIQ are listed here, newest first. The format follo
 
 ## [Unreleased]
 
+### Changed
+
+- When you scan a whole drive, the status bar now says how much of the space Windows reports in use the scan did not count (for example folders Windows would not let StorageIQ open). It stays quiet when the gap is under 1% of the drive.
+- Files that are only in the cloud (OneDrive Files On-Demand) keep their Size but no longer add to Allocated, because they take no space on this PC. The status bar says how many there are.
+- Hardlinks inside `C:\Windows\WinSxS` are counted once. Before, every link to the same data added its full size, so WinSxS looked larger than it is (on one PC, about 23,000 of 153,000 files and 1.7 GB of 24.6 GB). A link counted this way is still listed, with 0 bytes, and the status bar says how many there are.
+
 ## [1.5.0] - 2026-12-29
 
 ### Added
