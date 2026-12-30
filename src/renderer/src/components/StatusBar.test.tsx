@@ -37,6 +37,14 @@ describe('<StatusBar />', () => {
     expect(footer).toHaveTextContent('4,096 bytes per cluster (NTFS)')
   })
 
+  it('says how much of the space in use a finished drive scan did not count', async () => {
+    const { api } = await renderBar()
+    act(() => api.emitScanProgress(makeProgress({ files: 10 })))
+    expect(screen.getByRole('contentinfo')).not.toHaveTextContent('was not counted')
+    act(() => api.emitScanDone(makeDone()))
+    expect(await screen.findByText(/in use was not counted/)).toBeInTheDocument()
+  })
+
   it('says "Exporting…" while an export runs', async () => {
     const { workspace } = await renderBar()
     expect(screen.getByRole('contentinfo')).not.toHaveTextContent('Exporting…')

@@ -151,6 +151,9 @@ export const en = {
     excluded: (n: string) => `${n} excluded`,
     bytesPerCluster: (n: string) => `${n} bytes per cluster`,
     exporting: 'Exporting…',
+    uncounted: (size: string) => `${size} in use was not counted`,
+    uncountedTip:
+      'Windows reports more space in use than the scan found. The usual causes are folders Windows would not let StorageIQ open (such as System Volume Information), space the file system uses for itself, and files that changed during the scan.',
   },
   unreadable: {
     accessDenied: 'Windows didn’t give StorageIQ permission to open it.',
